@@ -1,13 +1,14 @@
 # Times Tabloom · Android test sürümü
 # main dalına her gönderimde ve Actions sekmesinden elle başlatınca çalışır:
 #   testler → sayfa (node build.js) → Capacitor Android projesi → simge ve açılış ekranları → APK
-# APK, deponun "Releases" bölümüne "test-N" adıyla eklenir; telefondan indirilip kurulur.
+# APK, deponun "Releases" bölümüne "test-N" adıyla eklenir; en yenisi her zaman .../releases/latest adresindedir.
 # İmza: ci/debug.keystore (yalnız test için; Play Store'a giden sürüm ayrı bir yükleme anahtarıyla imzalanır).
 name: Android test sürümü
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
@@ -77,6 +78,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "test-${{ github.run_number }}" "tabloom-test-${{ github.run_number }}.apk" \
-            --target "${{ github.sha }}" --prerelease \
+            --target "${{ github.sha }}" --latest \
             --title "Tabloom test ${{ github.run_number }}" \
             --notes "Android test sürümü 1.0.${{ github.run_number }}. Telefonda bu sayfadan APK dosyasını indirip açın; Android bilinmeyen kaynaktan kurulum izni ister. Sonraki test sürümleri bunun üzerine kurulur, ilerleme silinmez."

@@ -7,7 +7,7 @@ Uygulama internete bağlanmaz; ilerleme yalnız cihazda kalır.
 
 Her gönderimde GitHub Actions uygulamayı derler ve APK dosyasını bu deponun **Releases** bölümüne `test-N` adıyla ekler.
 
-1. Telefonda deponun Releases sayfasını açın, en üstteki `tabloom-test-N.apk` dosyasına dokunun.
+1. Telefonda https://github.com/pekerakademi/Tabloom/releases/latest adresini açın, `tabloom-test-N.apk` dosyasına dokunun.
 2. İndirme bitince dosyayı açın. Android, bu kaynaktan uygulama kurmaya izin vermenizi ister; izin verin.
 3. Sonraki test sürümleri öncekinin üzerine kurulur, ilerleme silinmez.
 

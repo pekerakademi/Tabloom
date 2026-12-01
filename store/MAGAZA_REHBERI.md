@@ -48,7 +48,7 @@ Değiştirmek için yalnız `src/config.js` düzenlenir; sonra `node build.js`.
 
 ## 3. Derleme
 
-**GitHub ile (kurulum gerekmez):** Proje `tabloom` deposundadır. `main` dalına her gönderimde `.github/workflows/android.yml` çalışır: testler → `node build.js` → `npx cap add android` → simge ve açılış ekranları (`store/assets`) → `npx cap sync android` → APK. APK deponun Releases bölümüne `test-N` adıyla eklenir; telefondan indirilip kurulur. Sürüm numarası çalıştırma sayısından gelir (`1.0.N`, versionCode N). Test sürümleri `ci/debug.keystore` ile imzalanır; böylece yeni test sürümü eskisinin üzerine kurulur. Capacitor 8.6.x kullanılır (9.0.0, 30.11.2026’da çıktı; oturunca geçilebilir).
+**GitHub ile (kurulum gerekmez):** Proje `pekerakademi/Tabloom` deposundadır (herkese açık). En yeni test sürümü: https://github.com/pekerakademi/Tabloom/releases/latest `main` dalına her gönderimde (yalnız `.md` belgeleri değiştiyse çalışmaz) `.github/workflows/android.yml` çalışır: testler → `node build.js` → `npx cap add android` → simge ve açılış ekranları (`store/assets`) → `npx cap sync android` → APK. APK deponun Releases bölümüne `test-N` adıyla eklenir; telefondan indirilip kurulur. Sürüm numarası çalıştırma sayısından gelir (`1.0.N`, versionCode N). Test sürümleri `ci/debug.keystore` ile imzalanır; böylece yeni test sürümü eskisinin üzerine kurulur. Capacitor 8.6.x kullanılır (9.0.0, 30.11.2026’da çıktı; oturunca geçilebilir).
 
 Test imzası kaybolursa yeniden üretilir (yeni imzalı test sürümü eskisinin üzerine kurulmaz; önce eskisi kaldırılır):
 
