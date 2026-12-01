@@ -1,0 +1,740 @@
+// Çarpım tablosu oyunu — arayüz. Bütün metinler dil dosyalarından (CT_I18N) gelir; burada görünür metin yazılmaz.
+{
+  'use strict';
+  const P = CT_PROFILES[typeof CT_PROFILE !== 'undefined' ? CT_PROFILE : 'web'];
+  const N_EXAM = 20, N_DUEL = 15, BATCH = 5;
+  const RANK = { r: 0, y: 1, h: 2, n: 3, g: 4 };
+  const RANGE = { 1: '1–10 × 1–10', 2: '1–10 × 11–20', 3: '11–20 × 1–10', 4: '11–20 × 11–20' };
+  const app = document.getElementById('app'), homeBtn = document.getElementById('homeBtn'), langSel = document.getElementById('langSel');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- kayıt (yalnız bu cihazda) ----------
+  const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+  let S = {}; try { S = JSON.parse(localStorage.getItem(P.storageKey)) || {}; } catch (e) { S = {}; }
+  if (!S || typeof S !== 'object') S = {};
+  if (!S.f || typeof S.f !== 'object') S.f = {};
+  // eski kayıtları yeni biçime taşı: [kademe, süre, gün]
+  (() => {
+    const T = today(), valid = new Set(CT.KEYS);
+    Object.keys(S.f).forEach((k) => {
+      const h = (Array.isArray(S.f[k]) ? S.f[k] : []).filter(Array.isArray).map((e) => [typeof e[0] === 'number' ? CT.tierOf(e[0], e[1], CT.limits(k, 'x')) : e[0], +e[1] || 0, typeof e[2] === 'number' ? e[2] : T]).filter((e) => 'ghyr'.includes(e[0]));
+      if (valid.has(k) && h.length) S.f[k] = h.slice(-6); else delete S.f[k];
+    });
+  })();
+  const save = () => { try { localStorage.setItem(P.storageKey, JSON.stringify(S)); } catch (e) { /* kayıt yoksa da oyun çalışır */ } };
+  const record = (k, tier, ds) => { const h = S.f[k] || []; h.push([tier, ds, today()]); S.f[k] = h.slice(-6); };
+  const recorder = (al) => (q, a) => record(q.key, CT.tierOf(a.res, a.ds, q, al), a.ds);
+  const ezDays = (k) => new Set((S.f[k] || []).filter((e) => e[0] === 'g').map((e) => e[2])).size;
+  const lastDay = (k) => { const h = S.f[k]; return h && h.length ? h[h.length - 1][2] : -1; };
+  // tablo durumu: son cevap; ezber iki farklı günde olduysa kalıcı (g), yoksa n
+  const statusOf = (k) => { const h = S.f[k]; if (!h || !h.length) return ''; const l = h[h.length - 1][0]; return l !== 'g' ? l : ezDays(k) >= 2 ? 'g' : 'n'; };
+  // hedefe ulaşmamış işlemler: önce tekrar, sonra uzun süren, sonra ezberlenecek
+  const weakKeys = () => Object.keys(S.f).filter((k) => { const s = statusOf(k); return s && s !== 'n' && !CT.meets(s, k); }).sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
+
+  // ---------- dil ----------
+  let LANG = P.defaultLang;
+  const pickLang = () => {
+    if (S.lang && P.langs.includes(S.lang) && CT_I18N[S.lang]) return S.lang;
+    if (P.autoLang) { const nav = (navigator.languages || [navigator.language || '']).map((l) => String(l).slice(0, 2).toLowerCase()); const hit = nav.find((l) => P.langs.includes(l) && CT_I18N[l]); if (hit) return hit; }
+    return P.langs.includes(P.defaultLang) ? P.defaultLang : P.langs[0];
+  };
+  const dig = (o, path) => path.split('.').reduce((x, k) => (x && typeof x === 'object' ? x[k] : undefined), o);
+  const loc = () => CT_I18N[LANG].meta.locale;
+  // t: düz metin (mesajlar için); th: sayfaya yazılacak, kaçışlı metin
+  function t(path, vars) {
+    let v = dig(CT_I18N[LANG], path); if (v === undefined) v = dig(CT_I18N[P.langs[0]], path); if (v === undefined) return path;
+    if (v && typeof v === 'object') { let cat = 'other'; try { cat = new Intl.PluralRules(loc()).select(vars && vars.n !== undefined ? +vars.n : 0); } catch (e) { /* eski tarayıcı */ } v = v[cat] !== undefined ? v[cat] : v.other; }
+    return String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m));
+  }
+  const th = (path, vars) => esc(t(path, vars));
+  const fmt1 = (x) => { try { return new Intl.NumberFormat(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x); } catch (e) { return x.toFixed(1); } };
+  const sec = (ds) => fmt1(ds / 10);
+  const dateTxt = (d) => { try { return d.toLocaleString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return d.toISOString(); } };
+  const dayTxt = (day) => { const d = new Date(day * 864e5); try { return d.toLocaleDateString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return d.toISOString().slice(0, 10); } };
+  const lower = (s) => { try { return s.toLocaleLowerCase(loc()); } catch (e) { return s.toLowerCase(); } };
+  const opSym = (o) => CT_I18N[LANG].meta.ops[o] || (o === 'x' ? '×' : '÷');
+  const kTxt = (k) => CT.pair(k).join(' ' + opSym('x') + ' ');
+  const partTxt = (p) => (p === 'x' || p === 'd' ? opSym(p) : String(p));
+  const qShort = (q) => { const p = q.parts.map((x) => (x === null ? '□' : partTxt(x))); return (q.parts[4] === null ? p.slice(0, 3) : p).join(' '); };
+  const hintTxt = (h) => (h.pre ? t('hint.' + h.pre.t, h.pre.v) + ' ' : '') + t('hint.' + h.main.t, h.main.v);
+  const tablesTxt = (ts) => { const s = ts.slice().sort((a, b) => a - b), out = []; for (let i = 0; i < s.length;) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; out.push(j - i >= 2 ? s[i] + '–' + s[j] : s.slice(i, j + 1).join(', ')); i = j + 1; } return out.join(', '); };
+  const opsTxt = (os) => CT.OPS.filter((o) => os.includes(o)).map((o) => t('set.opName.' + o)).join(', ');
+  const regTxt = (rs) => { const s = rs.slice().sort(), out = []; s.forEach((g) => { if (g === 3 && s.includes(2)) return; out.push(g === 2 && s.includes(3) ? '2–3' : String(g)); }); return t('region.list', { list: out.join(', ') }); };
+  const linkRegions = (rs) => { const s = new Set(rs); if (s.has(2) || s.has(3)) { s.add(2); s.add(3); } return [...s].sort(); };
+  const setTxt = (s) => `${regTxt(s.regions)} · ${t('set.tablesLabel')}: ${tablesTxt(s.tables)} · ${opsTxt(s.ops)}`;
+  // logo işareti: dört yaprak bir × çizer ve çiçek gibi açar (store/logo/make_logo.py ile aynı geometri)
+  const LEAF = 'M3.3,0 L6.5,0 A40,40 0 0 1 46.5,40 L46.5,43.3 A3.3,3.3 0 0 1 43.3,46.5 L40,46.5 A40,40 0 0 1 0,6.5 L0,3.3 A3.3,3.3 0 0 1 3.3,0 Z';
+  const MARK = '<svg viewBox="0 0 100 100" aria-hidden="true">' + [0, 1, 2, 3].map((i) => `<path class="l${i + 1}" d="${LEAF}" transform="rotate(${90 * i} 50 50) translate(53.5 53.5)"/>`).join('') + '<circle class="ld" cx="50" cy="50" r="9.3"/></svg>';
+  function applyLang() {
+    document.documentElement.lang = LANG; document.documentElement.dir = CT_I18N[LANG].meta.dir || 'ltr';
+    document.title = P.brand + ' · ' + t('app.title');
+    $('logo').innerHTML = MARK + '<span>' + esc(P.brand.slice(0, P.brandSplit || 0)) + '<b>' + esc(P.brand.slice(P.brandSplit || 0)) + '</b></span>'; homeBtn.textContent = t('app.home');
+    $('foot').innerHTML = th('app.footerPlain') + '<br>' + esc(P.brand);
+    const langs = P.langs.filter((l) => CT_I18N[l]);
+    langSel.hidden = langs.length < 2; langSel.setAttribute('aria-label', t('app.lang'));
+    langSel.innerHTML = langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('');
+  }
+  langSel.addEventListener('change', () => { LANG = langSel.value; S.lang = LANG; save(); applyLang(); home(); });
+
+  // ---------- ekran ----------
+  let nav = 0, keyH = null, atHome = false;
+  const show = (html, withHome = true) => { nav++; keyH = null; atHome = false; app.innerHTML = html; homeBtn.hidden = !withHome; window.scrollTo(0, 0); };
+  document.addEventListener('keydown', (e) => { if (!keyH || (e.target && e.target.closest && e.target.closest('input,textarea,select'))) return; if (/^[0-9]$/.test(e.key)) { keyH(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { keyH('del'); e.preventDefault(); } else if (e.key === 'Enter') { keyH('ok'); e.preventDefault(); } });
+  const newSeed = () => (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
+
+  // ---------- dışarı açılan yollar (mağaza sürümünde büyükler için kapı) ----------
+  let gateUntil = 0;
+  // Büyükler kapısı (mağaza sürümü): Apple'ın istediği “yetişkin düzeyinde görev” — iki basamaklı iki sayının çarpımı (13–49, onluk olmayan)
+  function gateTask() { const r = () => { let v; do v = 13 + Math.floor(Math.random() * 37); while (v % 10 === 0); return v; }; const a = r(); let b; do b = r(); while (b === a); return { a, b }; }
+  function gate(go) {
+    if (!P.parentalGate || Date.now() < gateUntil) return go();
+    let q = gateTask();
+    const ov = document.createElement('div'); ov.className = 'ovl';
+    ov.innerHTML = `<div class="card" role="dialog" aria-modal="true"><h2 style="margin-top:2px">${th('gate.title')}</h2><p>${th('gate.text')}</p><p class="gq" id="gq"></p><input type="text" inputmode="numeric" id="gy" maxlength="5" autocomplete="off" placeholder="${th('gate.ph')}"><div class="err" id="gerr"></div><div class="row2"><button type="button" class="btn ghost" id="gx">${th('gate.cancel')}</button><button type="button" class="btn" id="gg">${th('gate.go')}</button></div></div>`;
+    const show = () => { ov.querySelector('#gq').textContent = q.a + ' × ' + q.b + ' = ?'; };
+    show(); document.body.appendChild(ov); const prevKey = keyH; keyH = null;
+    const close = () => { ov.remove(); keyH = prevKey; };
+    ov.querySelector('#gx').addEventListener('click', close);
+    ov.querySelector('#gg').addEventListener('click', () => { const inp = ov.querySelector('#gy'), v = +inp.value.replace(/\D/g, ''); if (v === q.a * q.b) { gateUntil = Date.now() + 10 * 60000; close(); go(); } else { q = gateTask(); show(); inp.value = ''; ov.querySelector('#gerr').textContent = t('gate.err'); } });
+  }
+  const openExt = (url) => gate(() => { try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser) { Capacitor.Plugins.Browser.open({ url }); return; } } catch (e) { /* tarayıcıda açılır */ } window.open(url, '_blank', 'noopener'); });
+  function copyText(text, btn, box) {
+    const done = () => { if (btn) btn.textContent = t('duel.copied'); };
+    const sel = () => { if (!box) return; const r = document.createRange(); r.selectNodeContents(box); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); if (btn) btn.textContent = t('duel.selected'); };
+    try { navigator.clipboard.writeText(text).then(done, sel); } catch (e) { sel(); }
+  }
+  async function nativeShare(text, btn, box) {
+    try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share) { await Capacitor.Plugins.Share.share({ text }); return; } if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { /* vazgeçildi ya da desteklenmiyor */ }
+    copyText(text, btn, box);
+  }
+  const waLink = (msg, no) => 'https://wa.me/' + (no || '') + '?text=' + encodeURIComponent(msg);
+  // mesaj gönderme düğmesi: web’de WhatsApp bağlantısı, mağazada paylaşma ekranı
+  function sendBtn(id, label, msg, no) {
+    if (P.share === 'whatsapp' && !P.parentalGate) return `<a class="btn wa" id="${id}" href="${waLink(msg, no)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    return `<button type="button" class="btn wa" id="${id}">${esc(label)}</button>`;
+  }
+  function bindSend(id, msg, no, box) {
+    const b = $(id); if (!b || b.tagName === 'A') return;
+    b.addEventListener('click', () => (P.share === 'whatsapp' || no ? openExt(waLink(msg, no)) : gate(() => nativeShare(msg, b, box))));
+  }
+  // sonucu herkese gönderme (öğretmen, arkadaş, aile): web’de WhatsApp’ta kişiyi kullanıcı seçer; ayrıca başka uygulama ve kopyalama
+  const webShare = () => P.share === 'whatsapp' && !!navigator.share;
+  function sendBlock(label, note, msg, no) {
+    return `${sendBtn('wa', label, msg, no || '')}<p class="note">${esc(note)}</p>
+      <div class="row2">${webShare() ? `<button type="button" class="btn ghost" id="oth">${th('share.app')}</button>` : ''}<button type="button" class="btn ghost" id="cpm"${webShare() ? '' : ' style="grid-column:1/-1"'}>${th('share.copy')}</button></div>
+      <details><summary>${th('share.show')}</summary><div class="codebox" id="mb">${esc(msg)}</div></details>`;
+  }
+  function bindBlock(msg, no) {
+    bindSend('wa', msg, no || '', $('mb'));
+    if ($('oth')) $('oth').addEventListener('click', () => nativeShare(msg, $('oth'), $('mb')));
+    $('cpm').addEventListener('click', () => { const d = $('mb').closest('details'); if (d) d.open = true; copyText(msg, $('cpm'), $('mb')); });
+  }
+
+  // ---------- tablo çizimleri ----------
+  function grid(g, stat, dim) {
+    const [r0, c0] = CT.REG[g];
+    let h = `<div class="tbl" role="img" aria-label="${th('region.name', { g })}"><div class="c">${esc(opSym('x'))}</div>`;
+    for (let j = c0; j < c0 + 10; j++) h += `<div class="h">${j}</div>`;
+    for (let i = r0; i < r0 + 10; i++) { h += `<div class="h">${i}</div>`; for (let j = c0; j < c0 + 10; j++) { const s = stat(CT.key(i, j)) || ''; h += `<div class="${s ? 't-' + s : ''}${!s && dim && dim(i, j) ? ' f' : ''}">${i * j}</div>`; } }
+    return h + '</div>';
+  }
+  function mini(g, stat) { const [r0, c0] = CT.REG[g]; let h = '<span class="mini" aria-hidden="true">'; for (let i = r0; i < r0 + 10; i++) for (let j = c0; j < c0 + 10; j++) { const s = stat(CT.key(i, j)); h += `<i class="${s ? 't-' + s : ''}"></i>`; } return h + '</span>'; }
+  const hits = (g, stat) => { const [r0, c0] = CT.REG[g]; let n = 0; for (let i = r0; i < r0 + 10; i++) for (let j = c0; j < c0 + 10; j++) { const k = CT.key(i, j); if (CT.meets(stat(k), k)) n++; } return n; };
+  // dört bölge, 20 × 20 tablonun yerleşimiyle (sol üst, sağ üst, sol alt, sağ alt)
+  const board = (id, stat, sel) => `<div class="board" id="${id}">` + CT.REGIONS.map((g) => `<button type="button" class="tile${sel.includes(g) ? ' on' : ''}" data-g="${g}" aria-pressed="${sel.includes(g)}"><span class="tl"><b>${th('region.name', { g })}</b><span class="ck">✓</span></span><span class="tr">${RANGE[g]}</span>${mini(g, stat)}</button>`).join('') + '</div>';
+  // kind 'status': tablo durumları (kalıcı ezber dâhil) · 'tier': bu oturumdaki cevap kademeleri
+  const legend = (kind) => { const ks = kind === 'tier' ? ['g', 'h', 'y', 'r'] : ['g', 'n', 'h', 'y', 'r'];
+    return `<div class="legend">${ks.map((s) => `<span><i class="t-${s}" style="${s === 'n' ? '' : 'background:var(' + { g: '--ok', h: '--calc', y: '--slow', r: '--bad' }[s] + ')'}"></i>${th((kind === 'tier' ? 'tier.' : 'status.') + s)}</span>`).join('')}</div><p class="note">${th('rules.times')} ${th('rules.target')}</p>`; };
+  const rulesBox = () => `<details><summary>${th('rules.summary')}</summary><p class="note">${th('rules.points')} ${th('rules.times')} ${th('rules.tie')}</p></details>`;
+  // bir tablonun bölgelerini ve sayılı ayrıntısını gösteren ortak parça (ana sayfa ve kod görüntüleme)
+  function mapView(id, stat, det, onPick) {
+    const draw = () => { $(id + '-d').innerHTML = `<h2 style="margin-top:2px">${th('region.name', { g: det })} <span class="muted" style="font-weight:400">· ${RANGE[det]} · ${th('map.onTarget', { n: hits(det, stat) })}</span></h2>${grid(det, stat)}`; document.querySelectorAll('#' + id + ' .tile').forEach((b) => setOn(b, +b.dataset.g === det)); };
+    return { board: board(id, stat, [det]), detail: `<div id="${id}-d"></div>`,
+      bind: () => { draw(); $(id).addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; det = +b.dataset.g; draw(); if (onPick) onPick(det); }); } };
+  }
+
+  // ---------- ayarlar ----------
+  const setOn = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); };
+  const chipsHTML = (id, items, on) => `<div class="chips" id="${id}">` + items.map(([v, txt]) => `<button type="button" class="chip${on.includes(v) ? ' on' : ''}" data-v="${v}" aria-pressed="${on.includes(v)}">${esc(txt)}</button>`).join('') + '</div>';
+  function bindChips(id) { $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) setOn(b, !b.classList.contains('on')); }); }
+  const chipVals = (id) => [...document.querySelectorAll('#' + id + ' .chip.on:not([hidden])')].map((b) => b.dataset.v);
+  const PRESETS = [['2-5', '2–5'], ['6-9', '6–9'], ['11-15', '11–15'], ['16-20', '16–20'], ['all', null]];
+  const settingsHTML = (st) => `<span class="l">${th('set.regions')} <small>${th('set.regionsMany')}</small></span>${board('rg', statusOf, st.regions)}<p class="note">${th('region.pairNote')}</p>
+    <span class="l">${th('set.tables')}</span>${chipsHTML('tb', CT.TABLES.map((x) => [String(x), String(x)]), st.tables.map(String))}
+    <div class="chips" id="pre" style="margin-top:8px">${PRESETS.map(([p, txt]) => `<button type="button" class="chip sm" data-p="${p}">${txt ? esc(txt) : th('set.all')}</button>`).join('')}</div>
+    <span class="l">${th('set.ops')}</span>${chipsHTML('op', CT.OPS.map((o) => [o, t('set.op.' + o)]), st.ops)}`;
+  const selRegions = () => [...document.querySelectorAll('#rg .tile.on')].map((b) => +b.dataset.g);
+  const numbersIn = (rs) => { const s = new Set(); rs.forEach((g) => { const [r0, c0] = CT.REG[g]; for (let v = 0; v < 10; v++) { s.add(r0 + v); s.add(c0 + v); } }); return s; };
+  function syncTables() {
+    const rs = selRegions(); if (!rs.length) return;
+    const pr = numbersIn(rs);
+    document.querySelectorAll('#tb .chip').forEach((c) => { c.hidden = !pr.has(+c.dataset.v); });
+    document.querySelectorAll('#pre .chip').forEach((c) => { if (c.dataset.p === 'all') return; const [a, z] = c.dataset.p.split('-').map(Number); c.hidden = !pr.has(a) && !pr.has(z); });
+    if (!document.querySelector('#tb .chip.on:not([hidden])')) document.querySelectorAll('#tb .chip:not([hidden])').forEach((c) => setOn(c, true));
+  }
+  function bindSettings() {
+    $('rg').addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; const on = !b.classList.contains('on'), g = +b.dataset.g, pr = g === 2 ? 3 : g === 3 ? 2 : 0; document.querySelectorAll('#rg .tile').forEach((x) => { if (+x.dataset.g === g || +x.dataset.g === pr) setOn(x, on); }); syncTables(); });
+    bindChips('tb'); bindChips('op');
+    $('pre').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const p = b.dataset.p, [a, z] = p === 'all' ? [1, 20] : p.split('-').map(Number); document.querySelectorAll('#tb .chip').forEach((c) => setOn(c, +c.dataset.v >= a && +c.dataset.v <= z)); syncTables(); });
+    syncTables();
+  }
+  const readSettings = () => ({ regions: selRegions(), tables: chipVals('tb').map(Number), ops: chipVals('op') });
+  const checkSettings = (s) => (!s.regions.length ? t('set.errRegion') : !s.tables.length || !s.ops.length ? t('set.errTable') : !CT.cellsOf(s.regions, s.tables).length ? t('set.errEmpty') : '');
+  const valid = (a, all) => Array.isArray(a) && a.length && a.every((v) => all.includes(v));
+  const lastSettings = () => ({ regions: valid(S.regions, CT.REGIONS) ? linkRegions(S.regions) : [1], tables: valid(S.tables, CT.TABLES) ? S.tables : CT.TABLES.slice(), ops: valid(S.ops, CT.OPS) ? S.ops : ['x', 'e', 'd'] });
+  const keep = (s) => { S.regions = s.regions; S.tables = s.tables; S.ops = s.ops; };
+  const nameField = (id, val, label) => `<label class="l" for="${id}">${th(label)}</label><input type="text" id="${id}" maxlength="18" autocomplete="off" value="${esc(val || '')}" placeholder="${th('set.namePh')}">`;
+
+  // ---------- oynatıcı ----------
+  // qs: sorular; o: { top, who, al (yazma payı), warm, onAnswer(q, a), onDone(ans) }
+  function play(qs, o) {
+    let i = 0, typed = '', t0 = 0, lock = false; const ans = [];
+    const draw = () => {
+      const q = qs[i];
+      show(`<div class="qtop"><span>${esc(o.top ? o.top(i) : t('play.q') + ' ' + (i + 1) + ' / ' + qs.length)}</span>${o.who ? `<b>${esc(o.who)}</b>` : ''}</div><div class="bar"><i style="width:${(i / qs.length) * 100}%"></i></div>
+        <div class="q" id="q" aria-live="polite">${q.parts.map((p) => (p === null ? '<span class="slot" id="slot">&nbsp;</span>' : esc(partTxt(p)))).join(' ')}</div>
+        <div class="fb" id="fb"></div><div class="hint" id="hint" hidden></div><button type="button" class="btn" id="nextBtn" hidden>${th('play.next')}</button>
+        <div class="keys" id="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" class="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="key del" data-k="del" aria-label="${th('play.del')}">${th('play.del')}</button><button type="button" class="key" data-k="0">0</button><button type="button" class="key ok" data-k="ok">${th('play.ok')}</button></div>
+        ${o.warm ? '' : `<button type="button" class="lnk skip" id="skip">${th('play.skip')}</button>`}`);
+      $('keys').addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b && keyH) keyH(b.dataset.k); });
+      if ($('skip')) $('skip').addEventListener('click', () => submit(true));
+      keyH = (k) => { if (lock) return; if (k === 'ok') return submit(false); if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < 3) typed = (typed === '0' ? '' : typed) + k; $('slot').innerHTML = typed || '&nbsp;'; };
+      typed = ''; lock = false; t0 = performance.now();
+    };
+    const submit = (skip) => {
+      if (lock || (!skip && typed === '')) return;
+      lock = true; const q = qs[i], at = nav;
+      const ds = Math.max(1, Math.round((performance.now() - t0) / 100));
+      const res = skip ? 2 : +typed === q.ans ? 1 : 0;
+      const a = { res, ds, v: skip ? '' : typed }; ans.push(a); o.onAnswer && o.onAnswer(q, a);
+      const slot = $('slot'), fb = $('fb');
+      let moved = false;
+      const advance = () => { if (moved || nav !== at) return; moved = true; i++; if (i < qs.length) draw(); else { keyH = null; o.onDone(ans); } };
+      if (o.warm) { // ısınma: puan ve ipucu yok
+        if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ok'; fb.textContent = t('play.fbWarmOk'); }
+        else { slot.classList.add('no'); fb.className = 'fb no'; fb.textContent = t('warm.retry', { v: q.ans }); }
+        setTimeout(advance, res === 1 ? 450 : 1200); return;
+      }
+      const tier = CT.tierOf(res, ds, q, o.al);
+      if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ' + (tier === 'y' ? 'mid' : 'ok'); fb.textContent = t(tier === 'g' ? 'play.fbG' : tier === 'h' ? 'play.fbH' : 'play.fbY') + ' +' + CT.PTS[tier]; }
+      else { slot.classList.add('no'); slot.textContent = q.ans; fb.className = 'fb no'; fb.textContent = res === 2 ? t('play.fbSkip', { a: q.ans }) : t('play.fbWrong', { v: typed, a: q.ans }); }
+      if (res !== 1 || tier === 'y') { // yanlıştan ya da uzun süren cevaptan sonra strateji ipucu; “Devam”la geçilir
+        $('hint').innerHTML = `<b>${th('play.hintTitle')}</b> ${esc(hintTxt(CT.hintOf(q)))}`; $('hint').hidden = false;
+        $('keys').classList.add('dim'); $('nextBtn').hidden = false; $('nextBtn').addEventListener('click', advance);
+        if ($('skip')) $('skip').hidden = true;
+        keyH = (k) => { if (k === 'ok') advance(); };
+      } else setTimeout(advance, 650);
+    };
+    draw();
+  }
+
+  // ---------- ısınma: yazma payı ----------
+  function warm(name, done) {
+    const tasks = CT.warmTasks(newSeed()), items = []; let i = 0, tries = 0;
+    const step = () => {
+      if (i >= tasks.length) return done(CT.warmAllow(items));
+      const v = tasks[i], q = { parts: [v, '→', null], ans: v };
+      play([q], { warm: true, who: name, top: () => t('warm.label') + ' ' + (i + 1) + ' / ' + tasks.length,
+        onAnswer: (q2, a) => { if (a.res === 1) { items.push({ v, ds: a.ds }); i++; tries = 0; } else if (++tries >= 2) { i++; tries = 0; } }, onDone: step });
+    };
+    show(`<h2>${name ? th('warm.who', { name }) : th('warm.title')}</h2><p>${th('warm.text')}</p><button type="button" class="btn" id="go">${th('warm.go')}</button>`, !name);
+    $('go').addEventListener('click', step);
+  }
+  function warmReady(a, go) { show(`<h2>${th('warm.readyTitle')}</h2><p>${a ? th('warm.added', { s: sec(a) }) : th('warm.none')}</p><button type="button" class="btn" id="go">${th('warm.go')}</button>`); $('go').addEventListener('click', go); }
+  // bu cihazın sahibi için ısınma günde bir kez yapılır
+  function ensureWarm(next) {
+    if (S.warm && S.warm.day === today()) return next(S.warm.a || 0);
+    warm('', (a) => { S.warm = { day: today(), a }; save(); warmReady(a, () => next(a)); });
+  }
+
+  // ---------- günün tekrarı ----------
+  function dailyKeys() {
+    const T = today(), keys = Object.keys(S.f), out = [];
+    const add = (arr) => arr.forEach((k) => { if (out.length < BATCH && !out.includes(k)) out.push(k); });
+    add(keys.filter((k) => statusOf(k) === 'n' && !(S.f[k] || []).some((e) => e[0] === 'g' && e[2] === T)).sort((a, b) => lastDay(a) - lastDay(b))); // başka bir gün teyit
+    add(weakKeys().filter((k) => lastDay(k) < T).concat(weakKeys())); // hedefte olmayanlar (bugün sorulmamışlar önce)
+    add(keys.filter((k) => statusOf(k) === 'g' && T - lastDay(k) >= 7).sort((a, b) => lastDay(a) - lastDay(b))); // kalıcı ama uzun süredir sorulmayan
+    if (out.length < BATCH) { // yeni işlemler: son seçilen bölge ve tablolardan, kolaydan zora
+      const st = lastSettings(), fresh = [...new Set(CT.cellsOf(st.regions, st.tables).map((c) => c.k))].filter((k) => !S.f[k]).sort((a, b) => CT.easeOf(a) - CT.easeOf(b));
+      add(fresh.length ? fresh : CT.KEYS.filter((k) => !S.f[k]).sort((a, b) => CT.easeOf(a) - CT.easeOf(b)));
+    }
+    return out;
+  }
+
+  // ---------- ana sayfa ----------
+  function home() {
+    const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = S.daily && S.daily.day === today();
+    const mv = mapView('hb', statusOf, 1, () => $('detc').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    show(`<h1>${th('app.title')}</h1><p class="muted">${th('app.intro')}</p>
+      <div class="card"><h2 style="margin-top:2px">${th('map.title')} <span class="muted" style="font-weight:400">· ${th('map.tapHint')}</span></h2>${mv.board}</div>
+      ${dk.length ? `<div class="card daily"><div><h2>${th('daily.title')}</h2><p class="${doneToday ? 'ok-line' : 'muted'}">${doneToday ? th('daily.done') : th('daily.desc', { n: dk.length })}</p></div><button type="button" class="btn${doneToday ? ' ghost' : ' gold'}" id="daily">${th(doneToday ? 'daily.again' : 'daily.start')}</button></div>` : ''}
+      <div class="row2 tiles"><button type="button" class="btn" id="exam">${th('mode.exam')}<small>${th('mode.examSub', { n: N_EXAM })}</small></button><button type="button" class="btn" id="duel">${th('mode.duel')}<small>${th('mode.duelSub', { n: N_DUEL })}</small></button></div>
+      <button type="button" class="btn ghost" id="code">${th('mode.code')}</button>
+      <div class="card" id="detc">${mv.detail}${legend('status')}
+      ${seen ? '' : `<p class="note">${th('map.empty')}</p>`}
+      ${wk.length ? `<button type="button" class="btn gold" id="prac">${th('map.practice')} <small>${th('map.practiceCount', { n: wk.length })}</small></button>` : ''}
+      ${seen ? `<button type="button" class="lnk" id="move">${th('map.move')}</button><br><button type="button" class="lnk" id="reset">${th('map.reset')}</button>` : ''}</div>
+      <p style="text-align:center"><button type="button" class="lnk" id="tch">${th('hw.teacherLink')}</button></p>`, false);
+    atHome = true;
+    mv.bind();
+    if ($('daily')) $('daily').addEventListener('click', () => practice(dk, lastSettings().ops, 'daily'));
+    $('exam').addEventListener('click', examSetup); $('duel').addEventListener('click', duelSetup); $('code').addEventListener('click', () => codeScreen());
+    if ($('prac')) $('prac').addEventListener('click', () => practice(wk, lastSettings().ops, 'practice'));
+    if ($('move')) $('move').addEventListener('click', moveScreen);
+    $('tch').addEventListener('click', teacherHub);
+    if ($('reset')) $('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { S.f = {}; S.daily = null; save(); home(); } else { b.dataset.sure = '1'; b.textContent = t('map.resetSure'); } });
+  }
+
+  // ---------- sınav ----------
+  function examSetup() {
+    const st = lastSettings();
+    show(`<h2>${th('exam.title')}</h2><p class="muted">${th('exam.desc', { n: N_EXAM })}</p>
+      <div class="card">${nameField('nm', S.name, 'set.name')}<p class="note">${th('set.nameNote')}</p>${settingsHTML(st)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
+    bindSettings();
+    $('go').addEventListener('click', () => {
+      const s = readSettings(), nm = CT.cleanName($('nm').value), bad = checkSettings(s);
+      if (bad) { $('err').textContent = bad; return; }
+      S.name = nm; keep(s); save();
+      ensureWarm((al) => { const qs = CT.makeSet(newSeed(), s.regions, s.tables, s.ops, N_EXAM); play(qs, { who: nm, al, onAnswer: recorder(al), onDone: (ans) => { save(); examResult(qs, ans, s, nm, al); } }); });
+    });
+  }
+  // sonuç kartı: sınav, ödev ve öğretmen görünümünde ortak
+  function resultCard(qs, ans, s, al) {
+    const tiers = qs.map((q, i) => CT.tierOf(ans[i].res, ans[i].ds, q, al)), st = {}, T = new Set(s.tables);
+    qs.forEach((q, i) => { const p = st[q.key]; st[q.key] = !p || RANK[tiers[i]] < RANK[p] ? tiers[i] : p; });
+    const cnt = { g: 0, h: 0, y: 0, r: 0 }; tiers.forEach((x) => cnt[x]++);
+    const ok = qs.length - cnt.r, pts = CT.total(ans, qs, al), maxP = qs.length * CT.PTS.g;
+    const red = {}; qs.forEach((q, i) => { if (tiers[i] === 'r') red[q.key] = (red[q.key] || 0) + 1; });
+    const redK = Object.keys(red), slowK = Object.keys(st).filter((k) => st[k] === 'y'), memoK = Object.keys(st).filter((k) => st[k] === 'h' && CT.targetOf(k) === 'g'), weak = redK.concat(slowK, memoK);
+    const shown = s.regions.slice().sort().filter((g) => !(g === 3 && s.regions.includes(2)));
+    const grids = shown.map((g) => `<p class="rgt">${g === 2 && s.regions.includes(3) ? th('region.pairGrid') : th('region.name', { g }) + ' · ' + RANGE[g]}</p>${grid(g, (k) => st[k], (i, j) => !T.has(i) && !T.has(j))}`).join('');
+    const chip = (x, c) => `<span style="background:var(${c});color:${x === 'h' ? 'var(--calcInk)' : x === 'y' ? 'var(--slowInk)' : '#fff'}">${th('tier.' + x)} ${cnt[x]}</span>`;
+    const tag = (k, n) => `<span>${esc(kTxt(k))}${n > 1 ? ' (' + th('exam.times', { n }) + ')' : ''}</span>`;
+    const html = `<div class="big">${ok}<span class="of"> ${th('exam.correct', { n: qs.length })}</span></div>
+      <div class="tiers">${chip('g', '--ok')}${chip('h', '--calc')}${chip('y', '--slow')}${chip('r', '--bad')}</div><p class="muted" style="margin-top:4px">${th('exam.points', { p: pts, max: maxP })}${al ? ' · ' + th('exam.warmNote', { s: sec(al) }) : ''}</p>
+      <div class="card"><h2 style="margin-top:2px">${th('exam.thisExam')}</h2>${grids}${legend('tier')}
+      ${redK.length ? `<p style="margin-top:14px"><b>${th('exam.redo')}</b></p><div class="tags">${redK.map((k) => tag(k, red[k])).join('')}</div>` : ''}
+      ${slowK.length ? `<p style="margin-top:12px"><b>${th('exam.faster')}</b></p><div class="tags">${slowK.map((k) => tag(k, 1)).join('')}</div>` : ''}
+      ${memoK.length ? `<p style="margin-top:12px"><b>${th('exam.memo')}</b> <span class="muted">${th('exam.memoNote')}</span></p><div class="tags">${memoK.map((k) => tag(k, 1)).join('')}</div>` : ''}
+      ${!weak.length ? `<p style="margin-top:12px">${th('exam.allGood')}</p>` : ''}</div>`;
+    return { html, weak, cnt, ok, pts, maxP, red, redK, slowK, memoK, n: qs.length };
+  }
+  // sonuç mesajının ortak satırları
+  function reportLines(R, al) {
+    const list = (ks) => (ks.length ? ks.map(kTxt).join(', ') : t('report.none'));
+    const redList = R.redK.length ? R.redK.map((k) => kTxt(k) + (R.red[k] > 1 ? ' (' + t('exam.times', { n: R.red[k] }) + ')' : '')).join(', ') : t('report.none');
+    return [t('report.result', { ok: R.ok, n: R.n, p: R.pts, max: R.maxP }), t('report.tiers', R.cnt), t('report.redo', { list: redList }), t('report.slow', { list: list(R.slowK) }), t('report.memo', { list: list(R.memoK) })].concat(al ? [t('report.warm', { s: sec(al) })] : []);
+  }
+  const moodKey = (ok, n) => (ok >= n * 0.9 ? 'exam.msgHigh' : ok >= n * 0.7 ? 'exam.msgMid' : 'exam.msgLow');
+  function examResult(qs, ans, s, nm, al) {
+    const R = resultCard(qs, ans, s, al);
+    const msg = [P.brand + ' · ' + t('report.head'), t('report.nick', { name: nm || '—' }), setTxt(s)].concat(reportLines(R, al), [t('report.date', { d: dateTxt(new Date()) })]).join('\n');
+    show(`<p class="muted" style="margin-bottom:0">${th(moodKey(R.ok, R.n))}</p>${R.html}
+      ${R.weak.length ? `<button type="button" class="btn gold" id="prac">${th('exam.practice')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
+      ${sendBlock(t('exam.share'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
+      <div class="row2"><button type="button" class="btn ghost" id="again">${th('exam.again')}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button></div>`);
+    bindBlock(msg);
+    if ($('prac')) $('prac').addEventListener('click', () => practice(R.weak, s.ops, 'practice'));
+    $('again').addEventListener('click', examSetup); $('hm').addEventListener('click', home);
+  }
+
+  // ---------- çalışma ve günün tekrarı: 5’erli turlar; her işlem hedefine ulaşana kadar ----------
+  // doğru ama hedefin altında kalan işlem en çok üç kez sorulur
+  function practice(keys, ops, kind, back) {
+    const rest = keys.slice();
+    ensureWarm((al) => {
+      const round = () => {
+        const batch = rest.splice(0, BATCH), total = batch.length, queue = batch.map((k) => ({ k, n: 0 })).sort(() => Math.random() - 0.5); let done = 0;
+        const label = t(kind === 'daily' ? 'daily.label' : 'practice.label');
+        const step = () => {
+          if (!queue.length) {
+            save();
+            if (kind === 'daily') { S.daily = { day: today() }; save(); show(`<h2>${th('daily.endTitle')}</h2><p>${th('daily.endText')}</p><button type="button" class="btn" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
+            else show(`<h2>${th('practice.endTitle', { n: total })}</h2><p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
+              ${back ? `<button type="button" class="btn gold" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'gold'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn${back ? ' ghost' : ''}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
+            if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', examSetup); return;
+          }
+          const it = queue.shift(), q = CT.makeOne(newSeed(), it.k, ops);
+          play([q], { al, top: () => t('practice.progress', { label, d: done, n: total }),
+            onAnswer: (q2, a) => { const x = CT.tierOf(a.res, a.ds, q2, al); record(it.k, x, a.ds); it.n++; const st = statusOf(it.k); if (CT.meets(st, it.k) || st === 'n' || (a.res === 1 && it.n >= 3)) done++; else queue.splice(Math.min(2, queue.length), 0, it); }, onDone: step });
+          const bar = document.querySelector('.bar i'); if (bar) bar.style.width = (done / total) * 100 + '%';
+        };
+        step();
+      };
+      round();
+    });
+  }
+
+  // ---------- rövanş ----------
+  function duelSetup() {
+    const st = lastSettings();
+    show(`<h2>${th('duel.title')}</h2><p class="muted">${th('duel.desc', { n: N_DUEL })}</p>${rulesBox()}
+      <div class="card"><span class="l">${th('duel.how')}</span>${chipsHTML('wh', [['uzak', t('duel.remote')], ['yakin', t('duel.near')]], ['uzak'])}
+      ${nameField('n0', S.name, 'set.name')}<div id="n1box" hidden>${nameField('n1', '', 'set.name2')}</div>
+      <p class="note">${th('set.nameNote2')}</p>${settingsHTML(st)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
+    bindSettings();
+    $('wh').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; $('wh').querySelectorAll('.chip').forEach((c) => setOn(c, c === b)); $('n1box').hidden = b.dataset.v !== 'yakin'; });
+    $('go').addEventListener('click', () => {
+      const s = readSettings(), near = chipVals('wh')[0] === 'yakin', a = CT.cleanName($('n0').value), b = CT.cleanName($('n1').value), bad = checkSettings(s);
+      if (bad) return ($('err').textContent = bad);
+      if (!a || (near && !b)) return ($('err').textContent = t(near ? 'duel.errNames' : 'duel.errName'));
+      if (near && lower(a) === lower(b)) return ($('err').textContent = t('duel.errSame'));
+      S.name = a; keep(s); save();
+      const D = { regions: s.regions, tables: s.tables, ops: s.ops, n: N_DUEL, names: [a, near ? b : ''], wins: [0, 0], al: near ? [null, null] : [0, 0], last: null, cur: null };
+      if (near) nearRound(D, 0); else playAndInvite(D, 0);
+    });
+  }
+  const qsOf = (D, seed) => CT.makeSet(seed, D.regions, D.tables, D.ops, D.n);
+  const alOf = (D) => [D.al && D.al[0] ? D.al[0] : 0, D.al && D.al[1] ? D.al[1] : 0];
+  // bu cihazdaki oyuncu yeni bir tur oynar, sonra arkadaşına gönderir
+  function playAndInvite(D, me) {
+    ensureWarm((al) => {
+      const seed = newSeed(), qs = qsOf(D, seed), D1 = Object.assign({}, D, { al: alOf(D) }); D1.al[me] = al;
+      play(qs, { who: D.names[me], al, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => { save(); share(Object.assign(D1, { cur: { seed, by: me, ans: CT.ansEnc(ans) } }), me, ans, qs); } });
+    });
+  }
+  function inviteText(D) {
+    const code = CT.encode(D);
+    return P.pageUrl ? { tail: '\n' + t('duel.msgOpenLink') + '\n' + P.pageUrl + '#d-' + code + '\n' + t('duel.msgPasteLink'), code } : { tail: '\n' + t('duel.msgPasteCode') + '\nD-' + code, code };
+  }
+  function share(D, me, myAns, qs) {
+    const other = D.names[1 - me], al = alOf(D), inv = inviteText(D);
+    let msg, head;
+    const series = t('duel.msgSeries', { a: D.names[0], w0: D.wins[0], w1: D.wins[1], b: D.names[1] });
+    if (D.cur) {
+      head = `<div class="big">${CT.total(myAns, qs, al[me])}</div><p class="muted">${th('duel.myPoints', { ok: myAns.filter((x) => x.res === 1).length, n: D.n })}</p><h2>${th('duel.invite')}</h2><p>${th('duel.inviteText')}</p>`;
+      msg = t('duel.msgInvite', { name: D.names[me], set: setTxt(D), n: D.n }) + (D.last ? '\n' + series : '') + inv.tail;
+    } else {
+      const lq = qsOf(D, D.last.seed), a0 = CT.ansDec(D.last.a[0]), a1 = CT.ansDec(D.last.a[1]), w = CT.winner(a0, a1, lq, al);
+      head = `<h2>${th('duel.sendResult')}</h2><p>${th('duel.sendResultText', { name: other })}</p>`;
+      msg = t('duel.msgResult', { a: D.names[0], s0: CT.total(a0, lq, al[0]), s1: CT.total(a1, lq, al[1]), b: D.names[1] }) + (w === null ? t('duel.msgTie') : t('duel.msgWon', { name: D.names[w] })) + '\n' + series + (P.pageUrl ? '\n' + t('duel.msgResultLink') : '') + inv.tail;
+    }
+    show(`${head}${sendBtn('wa', t(P.share === 'whatsapp' ? 'duel.sendWa' : 'duel.share'), msg, '')}
+      <button type="button" class="btn ghost" id="cp">${th('duel.copy')}</button><div class="codebox" id="cb">${esc(msg)}</div>
+      <p class="note">${th('duel.sendNote')}</p><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+    bindSend('wa', msg, '', $('cb'));
+    $('cp').addEventListener('click', () => copyText(msg, $('cp'), $('cb')));
+    $('hm').addEventListener('click', home);
+  }
+  // davet mesajı (#d- ya da D-) ya da tablo kodu (T1-) yapıştırma
+  function codeScreen(err) {
+    show(`<h2>${th('code.title')}</h2><p>${th('code.text')}</p><textarea id="tx" rows="5" placeholder="${th('code.ph')}"></textarea><div class="err" id="err">${err ? esc(err) : ''}</div><button type="button" class="btn" id="go">${th('code.open')}</button>`);
+    $('go').addEventListener('click', () => {
+      const v = $('tx').value, p = v.match(/T1-[0-9a-z]+-[0-9a-z]*/), m = v.match(/(?:#d-|\bD-)([0-9A-Za-z]+)/), o = v.match(/(?:#o-|\bO-)([0-9A-Za-z]+)/), r = v.match(/(?:#r-|\bR-)([0-9A-Za-z]+)/);
+      if (p) return progressOpen(p[0]);
+      if (r) { const x = hwImport(v); if (!x.added) return ($('err').textContent = t('code.errBad')); return hwResults(x.lastId, x); }
+      if (o) return hwOpen(o[1]);
+      if (!m) return ($('err').textContent = t('code.errNone'));
+      openCode(m[1]);
+    });
+  }
+  function openCode(c) { let D; try { D = CT.decode(c); } catch (e) { return codeScreen(t('code.errBad')); } receive(D); }
+  function lastBlock(D) {
+    if (!D.last) return '';
+    const al = alOf(D), lq = qsOf(D, D.last.seed), a0 = CT.ansDec(D.last.a[0]), a1 = CT.ansDec(D.last.a[1]), w = CT.winner(a0, a1, lq, al);
+    return `<div class="card"><p class="muted" style="margin:0">${th('duel.prev')}</p><div class="vs"><div><div class="big" style="font-size:40px">${CT.total(a0, lq, al[0])}</div><div class="n">${esc(D.names[0])}</div></div><div class="dash">–</div><div><div class="big" style="font-size:40px">${CT.total(a1, lq, al[1])}</div><div class="n">${esc(D.names[1])}</div></div></div>
+      <p class="muted" style="text-align:center;margin-bottom:0">${w === null ? th('duel.tie') : th('duel.took', { name: D.names[w] })} · ${th('duel.series', { a: D.names[0], w0: D.wins[0], w1: D.wins[1], b: D.names[1] })}</p></div>`;
+  }
+  function receive(D) {
+    if (!D.cur) return duelResult(D, null);
+    const me = 1 - D.cur.by, from = D.names[D.cur.by];
+    show(`<h2>${th('duel.invited', { name: from })}</h2><p>${th('duel.invitedText', { set: setTxt(D), n: D.n, name: from })}</p>${lastBlock(D)}
+      <div class="card">${D.names[me] ? `<p style="margin:0">${th('duel.you')} <b>${esc(D.names[me])}</b></p>` : nameField('nm', S.name, 'set.name')}${rulesBox()}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
+    $('go').addEventListener('click', () => {
+      const D2 = Object.assign({}, D, { names: D.names.slice(), wins: D.wins.slice(), al: alOf(D) });
+      if (!D2.names[me]) { let nm = CT.cleanName($('nm').value); if (!nm) return ($('err').textContent = t('duel.errName')); if (lower(nm) === lower(from)) nm = (nm + ' 2').slice(0, 18); D2.names[me] = nm; S.name = nm; save(); }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* önemli değil */ }
+      ensureWarm((al) => {
+        D2.al[me] = al; const qs = qsOf(D2, D2.cur.seed);
+        play(qs, { who: D2.names[me], al, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
+          save(); const a = []; a[D2.cur.by] = D2.cur.ans; a[me] = CT.ansEnc(ans);
+          const w = CT.winner(CT.ansDec(a[0]), CT.ansDec(a[1]), qs, D2.al); if (w !== null) D2.wins[w]++;
+          duelResult(Object.assign(D2, { last: { seed: D2.cur.seed, a }, cur: null }), me);
+        } });
+      });
+    });
+  }
+  function cmpTable(qs, a0, a1, D) {
+    const al = alOf(D);
+    const cell = (x, y, q, ax, ay) => { const px = CT.pts(x.res, x.ds, q, ax), py = CT.pts(y.res, y.ds, q, ay), win = x.res === 1 && (px > py || (px === py && x.ds - ax < y.ds - ay)); return `<td class="${x.res === 1 ? (win ? 'w' : '') : 'x'}">${x.res === 1 ? '+' + px + ' · ' + esc(sec(x.ds)) + ' ' + th('play.sec') : x.res === 2 ? th('duel.skipped') : '✗'}</td>`; };
+    return `<table class="cmp"><thead><tr><th>${th('duel.q')}</th><th>${esc(D.names[0])}</th><th>${esc(D.names[1])}</th></tr></thead><tbody>` +
+      qs.map((q, i) => `<tr><td>${esc(qShort(q))}</td>${cell(a0[i], a1[i], q, al[0], al[1])}${cell(a1[i], a0[i], q, al[1], al[0])}</tr>`).join('') + '</tbody></table>' +
+      `<p class="note">${th('duel.allow', { a: D.names[0], s0: sec(al[0]), b: D.names[1], s1: sec(al[1]) })}</p>`;
+  }
+  function resultHead(D, a0, a1, qs) {
+    const al = alOf(D), w = CT.winner(a0, a1, qs, al), s0 = CT.total(a0, qs, al[0]), s1 = CT.total(a1, qs, al[1]);
+    return `<div class="win">${w === null ? th('duel.tieBang') : th('duel.won', { name: D.names[w] })}</div>${s0 === s1 && w !== null ? `<p class="muted" style="text-align:center;margin:0">${th('duel.tieNote')}</p>` : ''}
+      <div class="vs"><div><div class="big">${s0}</div><div class="n">${esc(D.names[0])}</div></div><div class="dash">–</div><div><div class="big">${s1}</div><div class="n">${esc(D.names[1])}</div></div></div>
+      <p class="muted" style="text-align:center">${th('duel.series', { a: D.names[0], w0: D.wins[0], w1: D.wins[1], b: D.names[1] })}</p>`;
+  }
+  // uzaktan rövanşta bir turun sonucu; me: bu cihazdaki oyuncu (bilinmiyorsa null)
+  function duelResult(D, me) {
+    const a0 = CT.ansDec(D.last.a[0]), a1 = CT.ansDec(D.last.a[1]), qs = qsOf(D, D.last.seed);
+    const btns = me === null
+      ? D.names.map((n, i) => `<button type="button" class="btn" data-me="${i}">${th('duel.startAs', { name: n })}</button>`).join('')
+      : `<button type="button" class="btn gold" id="rv">${th('duel.rematch')}</button><button type="button" class="btn ghost" id="snd">${th('duel.onlyResult')}</button>`;
+    show(`${resultHead(D, a0, a1, qs)}<div class="card">${cmpTable(qs, a0, a1, D)}</div>${btns}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+    if (me === null) document.querySelectorAll('[data-me]').forEach((b) => b.addEventListener('click', () => { const m = +b.dataset.me; S.name = D.names[m]; save(); playAndInvite(D, m); }));
+    else { $('rv').addEventListener('click', () => playAndInvite(D, me)); $('snd').addEventListener('click', () => share(D, me)); }
+    $('hm').addEventListener('click', home);
+  }
+  // aynı telefonda: first önce oynar, telefon diğerine geçer; ikinci oyuncu ilk turunda kendi ısınmasını yapar
+  function nearRound(D, first) {
+    const second = 1 - first, ans = [];
+    const needWarm = (idx, cb) => { if (D.al[idx] !== null && D.al[idx] !== undefined) return cb(); if (idx === 0) ensureWarm((a) => { D.al[0] = a; cb(); }); else warm(D.names[1], (a) => { D.al[1] = a; warmReady(a, cb); }); };
+    const seed = newSeed(), qs = qsOf(D, seed);
+    const turn = (idx, then) => needWarm(idx, () => play(qs, { who: D.names[idx], al: D.al[idx], top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onDone: (a) => { ans[idx] = a; then(); } }));
+    turn(first, () => {
+      show(`<h2>${th('duel.nextPlayer', { name: D.names[second] })}</h2><p>${th('duel.handoff', { name: D.names[first] })}</p><button type="button" class="btn" id="go">${th('duel.ready')}</button>`, false);
+      $('go').addEventListener('click', () => turn(second, () => {
+        const w = CT.winner(ans[0], ans[1], qs, alOf(D)); if (w !== null) D.wins[w]++;
+        show(`${resultHead(D, ans[0], ans[1], qs)}<div class="card">${cmpTable(qs, ans[0], ans[1], D)}</div>
+          <button type="button" class="btn gold" id="rv">${th('duel.rematchNear', { name: D.names[second] })}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+        $('rv').addEventListener('click', () => nearRound(D, second)); $('hm').addEventListener('click', home);
+      }));
+    });
+  }
+
+  // ---------- tabloyu taşıma ve öğretmene gösterme ----------
+  const summary = () => { const sum = {}; Object.keys(S.f).forEach((k) => { const s = statusOf(k); if (s) sum[k] = { s, z: Math.min(2, ezDays(k)), d: lastDay(k) }; }); return sum; };
+  // koddaki özetten aynı durumu veren kayıt üret
+  const histFrom = (x) => {
+    if (x.s === 'g') return [['g', 0, x.d - 1], ['g', 0, x.d]];
+    if (x.s === 'n') return [['g', 0, x.d]];
+    const h = []; for (let i = x.z; i >= 1; i--) h.push(['g', 0, x.d - i]); h.push([x.s, 0, x.d]); return h;
+  };
+  function moveScreen() {
+    const code = CT.encodeProgress(summary(), today()), msg = t('move.msg', { name: S.name || '—' }) + '\n' + code;
+    show(`<h2>${th('move.title')}</h2><p>${th('move.text')}</p><div class="codebox" id="cb">${esc(code)}</div>
+      <button type="button" class="btn ghost" id="cp">${th('move.copy')}</button>${sendBlock(t('move.send'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
+      <div class="card"><h2 style="margin-top:2px">${th('move.loadTitle')}</h2><p class="muted">${th('move.loadText')}</p><textarea id="tx" rows="4" placeholder="${th('code.ph')}"></textarea><div class="err" id="err"></div>
+      <div class="row2"><button type="button" class="btn ghost" id="vw">${th('move.view')}</button><button type="button" class="btn" id="ld">${th('move.load')}</button></div></div>`);
+    $('cp').addEventListener('click', () => copyText(code, $('cp'), $('cb')));
+    bindBlock(msg);
+    const read = () => { const m = $('tx').value.match(/T1-[0-9a-z]+-[0-9a-z]*/); if (!m) { $('err').textContent = t('code.errNone'); return null; } try { return { code: m[0], p: CT.decodeProgress(m[0]) }; } catch (e) { $('err').textContent = t('code.errBad'); return null; } };
+    $('vw').addEventListener('click', () => { const r = read(); if (r) viewProgress(r.p); });
+    $('ld').addEventListener('click', () => { const r = read(); if (r) confirmLoad(r.p); });
+  }
+  function progressOpen(code) {
+    let p; try { p = CT.decodeProgress(code); } catch (e) { return codeScreen(t('code.errBad')); }
+    viewProgress(p, true);
+  }
+  function viewProgress(p, offerLoad) {
+    const stat = (k) => (p.sum[k] ? p.sum[k].s : ''), cnt = { g: 0, n: 0, h: 0, y: 0, r: 0 };
+    Object.keys(p.sum).forEach((k) => { cnt[p.sum[k].s]++; });
+    const mv = mapView('pv', stat, 1);
+    show(`<h2>${th('move.viewTitle')}</h2><p class="muted">${th('move.viewDate', { d: dayTxt(p.day) })}</p><p>${th('move.counts', cnt)}</p>
+      <div class="card">${mv.board}${mv.detail}${legend('status')}<p class="note">${th('move.viewNote')}</p></div>${offerLoad ? `<button type="button" class="btn" id="ld">${th('move.load')}</button>` : ''}`);
+    mv.bind();
+    if ($('ld')) $('ld').addEventListener('click', () => confirmLoad(p));
+  }
+  function confirmLoad(p) {
+    show(`<h2>${th('move.loadTitle')}</h2><p>${th('move.sure')}</p><button type="button" class="btn" id="yes">${th('move.yes')}</button><button type="button" class="btn ghost" id="no">${th('app.home')}</button>`);
+    $('yes').addEventListener('click', () => { S.f = {}; Object.keys(p.sum).forEach((k) => { S.f[k] = histFrom(p.sum[k]); }); save(); show(`<h2>${th('move.loaded')}</h2><button type="button" class="btn" id="hm">${th('app.home')}</button>`); $('hm').addEventListener('click', home); });
+    $('no').addEventListener('click', home);
+  }
+
+  // ---------- ödev (1.12.2026): öğretmen hazırlar, öğrenci çözer, sonuç öğretmene döner ----------
+  // kayıtlar yalnız bu cihazda: S.tw öğretmenin ödevleri, S.hw öğrencinin denemeleri, S.tr öğretmene gelen sonuçlar
+  const HW_GOALS = [0, 0.6, 0.8, 1];
+  const newId = () => { let x = ''; for (let i = 0; i < 6; i++) x += '0123456789abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 36)]; return x; };
+  const dayFromInput = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; };
+  const inputFromDay = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
+  const hwRec = (H) => { S.hw = S.hw || {}; return S.hw[H.id] || (S.hw[H.id] = { tries: 0, best: null, name: '' }); };
+  function teacherHub() {
+    const list = (S.tw || []).slice().reverse();
+    show(`<h2>${th('hw.hubTitle')}</h2><p>${th('hw.hubText')}</p>
+      <button type="button" class="btn" id="new">${th('hw.new')}</button><button type="button" class="btn ghost" id="res">${th('hw.results')}</button>
+      ${list.length ? `<h2>${th('hw.mine')}</h2>` + list.map((h) => `<div class="card hwi"><b>${esc(h.title)}</b><p class="muted" style="margin:2px 0 8px">${th('hw.itemLine', { n: h.n })}${h.due ? ' · ' + th('hw.msgDue', { d: dayTxt(h.due) }) : ''}</p>
+        <div class="row2"><button type="button" class="btn ghost" data-share="${esc(h.code)}">${th('hw.resend')}</button><button type="button" class="btn ghost" data-res="${esc(h.id)}">${th('hw.seeResults')}</button></div></div>`).join('') : ''}`);
+    $('new').addEventListener('click', hwCreate); $('res').addEventListener('click', () => hwResults());
+    document.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => { try { hwShare(CT.decodeHW(b.dataset.share), b.dataset.share); } catch (e) { /* bozuk kayıt */ } }));
+    document.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => hwResults(b.dataset.res)));
+  }
+  function hwCreate() {
+    const st = lastSettings(); let n = 20, goal = 0.8;
+    show(`<h2>${th('hw.createTitle')}</h2>
+      <div class="card"><label class="l" for="tn" style="margin-top:0">${th('hw.teacherName')}</label><input type="text" id="tn" maxlength="30" autocomplete="off" value="${esc(S.tname || '')}" placeholder="${th('hw.teacherPh')}">
+      <label class="l" for="tt">${th('hw.title')}</label><input type="text" id="tt" maxlength="40" autocomplete="off" placeholder="${th('hw.titlePh')}">
+      ${settingsHTML(st)}
+      <span class="l">${th('hw.count')}</span>${chipsHTML('cn', CT.HW_N.map((x) => [String(x), String(x)]), [String(n)])}
+      <span class="l">${th('hw.goal')}</span><div class="chips" id="gl"></div>
+      <label class="l" for="du">${th('hw.due')}</label><input type="date" id="du" min="${inputFromDay(today())}">
+      <label class="l" for="tw">${th('hw.wa')}</label><input type="tel" id="tw" inputmode="tel" maxlength="20" autocomplete="off" value="${esc(S.twa || '')}" placeholder="${th('hw.waPh')}"><p class="note">${th('hw.waNote')}</p>
+      <div class="err" id="err"></div><button type="button" class="btn" id="go">${th('hw.create')}</button></div>`);
+    bindSettings();
+    const drawGoals = () => { $('gl').innerHTML = HW_GOALS.map((g) => `<button type="button" class="chip${g === goal ? ' on' : ''}" data-g="${g}" aria-pressed="${g === goal}">${g ? th('hw.goalN', { n: Math.round(g * n) }) : th('hw.goalNone')}</button>`).join(''); };
+    drawGoals();
+    $('cn').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; n = +b.dataset.v; document.querySelectorAll('#cn .chip').forEach((c) => setOn(c, c === b)); drawGoals(); });
+    $('gl').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; goal = +b.dataset.g; drawGoals(); });
+    $('go').addEventListener('click', () => {
+      const s = readSettings(), bad = checkSettings(s), tn = CT.cleanText($('tn').value, 30), tt = CT.cleanText($('tt').value, 40), waRaw = $('tw').value.trim(), wa = CT.cleanPhone(waRaw), due = dayFromInput($('du').value);
+      const err = bad || (!tn ? t('hw.errTeacher') : !tt ? t('hw.errTitle') : waRaw && !wa ? t('hw.errWa') : due && due < today() ? t('hw.errDue') : '');
+      if (err) { $('err').textContent = err; return; }
+      const H = { id: newId(), regions: s.regions, tables: s.tables, ops: s.ops, n, goal: Math.round(goal * n), due, made: today(), title: tt, teacher: tn, wa };
+      const code = CT.encodeHW(H);
+      S.tname = tn; S.twa = wa; keep(s); S.tw = (S.tw || []).concat([{ id: H.id, code, title: tt, n, due }]).slice(-30); save();
+      hwShare(H, code);
+    });
+  }
+  function hwShare(H, code) {
+    const lines = [t('hw.msgInvite', { teacher: H.teacher, title: H.title }), t('hw.msgSet', { set: setTxt(H), n: H.n })];
+    if (H.due) lines.push(t('hw.msgDue', { d: dayTxt(H.due) }));
+    if (H.goal) lines.push(t('hw.goalLine', { n: H.goal }));
+    const msg = lines.join('\n') + (P.pageUrl ? '\n' + t('hw.msgOpen') + '\n' + P.pageUrl + '#o-' + code + '\n' + t('duel.msgPasteLink') : '\n' + t('duel.msgPasteCode') + '\nO-' + code);
+    show(`<h2>${th('hw.readyTitle')}</h2><p>${th('hw.readyText')}</p>${sendBlock(t('hw.sendClass'), t(P.share === 'whatsapp' ? 'hw.sendClassNote' : 'exam.shareNote'), msg)}
+      <button type="button" class="btn ghost" id="hub">${th('hw.hubTitle')}</button>`);
+    bindBlock(msg); $('hub').addEventListener('click', teacherHub);
+  }
+  // öğrenci tarafı
+  function hwOpen(code) { let H; try { H = CT.decodeHW(code); } catch (e) { return codeScreen(t('code.errBad')); } hwHome(H, code); }
+  function hwHome(H, code) {
+    const rec = (S.hw && S.hw[H.id]) || { tries: 0, best: null, name: '' }, b = rec.best, late = H.due && today() > H.due;
+    show(`<p class="muted" style="margin-bottom:0">${th('hw.studentTitle', { teacher: H.teacher })}</p><h1>${esc(H.title)}</h1>
+      <div class="card"><p style="margin-top:0">${esc(setTxt(H))} · ${th('hw.itemLine', { n: H.n })}</p>
+      ${H.due ? `<p class="${late ? 'late' : 'muted'}">${late ? th('hw.lateLine', { d: dayTxt(H.due) }) : th('hw.msgDue', { d: dayTxt(H.due) })}</p>` : ''}
+      ${H.goal ? `<p>${th('hw.goalLine', { n: H.goal })}</p>` : ''}
+      ${b ? `<p class="ok-line">${th('hw.best', { ok: b.ok, n: H.n, p: b.pts, k: rec.tries })}</p>` : ''}
+      <label class="l" for="nm">${th('hw.nameLabel')}</label><input type="text" id="nm" maxlength="18" autocomplete="off" value="${esc(rec.name || S.name || '')}" placeholder="${th('set.namePh')}"><p class="note">${th('hw.nameNote')}</p>
+      <div class="err" id="err"></div><button type="button" class="btn" id="go">${th(b ? 'hw.retry' : 'hw.start')}</button>
+      ${b ? `<button type="button" class="btn wa" id="snd">${th('hw.sendBest')}</button>` : ''}</div>`);
+    $('go').addEventListener('click', () => { const nm = CT.cleanName($('nm').value); if (!nm) { $('err').textContent = t('hw.errName'); return; } const r = hwRec(H); r.name = nm; S.name = nm; save(); hwPlay(H, code); });
+    if ($('snd')) $('snd').addEventListener('click', () => hwSend(H, code));
+  }
+  function hwPlay(H, code) {
+    ensureWarm((al) => {
+      const seed = newSeed(), qs = CT.makeSet(seed, H.regions, H.tables, H.ops, H.n);
+      play(qs, { who: hwRec(H).name, al, top: (i) => t('hw.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
+        const r = hwRec(H), a = CT.ansEnc(ans), cur = CT.hwScore(H, seed, a, al);
+        r.tries++; const isBest = CT.better(cur, r.best);
+        if (isBest) r.best = { seed, ans: a, al, ok: cur.ok, pts: cur.pts, time: cur.time };
+        save(); hwAfter(H, code, qs, ans, al, isBest);
+      } });
+    });
+  }
+  // öğretmene giden mesaj: en iyi deneme, deneme sayısı, geç teslim ve sonuç kodu
+  function hwSendParts(H) {
+    const r = hwRec(H), b = r.best; if (!b) return { html: '', msg: '' };
+    const sc = CT.hwScore(H, b.seed, b.ans, b.al), R = resultCard(sc.qs, sc.ans, H, b.al), day = today();
+    const code = CT.encodeHR({ hw: H, name: r.name, seed: b.seed, ans: b.ans, al: b.al, tries: r.tries, day });
+    const lines = [P.brand + ' · ' + t('hw.rHead'), t('hw.rHw', { title: H.title, teacher: H.teacher }), t('hw.rStudent', { name: r.name })].concat(reportLines(R, b.al));
+    if (H.goal) lines.push(t(R.ok >= H.goal ? 'hw.rGoalMet' : 'hw.rGoalNot', { n: H.goal }));
+    lines.push(t('hw.rTries', { k: r.tries }));
+    if (H.due && day > H.due) lines.push(t('hw.rLate', { d: dayTxt(H.due) }));
+    lines.push(t('report.date', { d: dateTxt(new Date()) }));
+    const msg = lines.join('\n') + (P.pageUrl ? '\n' + t('hw.rLink') + '\n' + P.pageUrl + '#r-' + code : '\n' + t('hw.rCode') + '\nR-' + code);
+    const note = H.wa ? t('hw.sendDirect', { teacher: H.teacher }) : t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote');
+    return { html: `<h2>${th('hw.sendTitle')}</h2><p class="muted">${th('hw.sendBestNote')}</p>` + sendBlock(t('hw.sendBest'), note, msg, H.wa), msg };
+  }
+  function hwAfter(H, code, qs, ans, al, isBest) {
+    const R = resultCard(qs, ans, H, al), r = hwRec(H), met = !H.goal || R.ok >= H.goal, hs = hwSendParts(H);
+    show(`<p class="muted" style="margin-bottom:0">${esc(H.title)} · ${th('hw.tryN', { k: r.tries })}</p>${R.html}
+      <div class="card">${H.goal ? `<p style="margin-top:0"><b>${met ? th('hw.goalMet') : th('hw.goalNot', { g: H.goal, ok: R.ok })}</b></p>` : ''}
+      ${r.tries > 1 ? `<p class="muted">${th(isBest ? 'hw.newBest' : 'hw.keptBest', { ok: r.best.ok, n: H.n })}</p>` : ''}
+      ${R.weak.length ? `<button type="button" class="btn ${met ? 'ghost' : 'gold'}" id="prac">${th('hw.practiceFirst')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
+      <button type="button" class="btn ghost" id="again">${th('hw.retry')}</button></div>
+      ${hs.html}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+    bindBlock(hs.msg, H.wa);
+    if ($('prac')) $('prac').addEventListener('click', () => practice(R.weak, H.ops, 'practice', { label: t('hw.backToHw'), go: () => hwHome(H, code) }));
+    $('again').addEventListener('click', () => hwPlay(H, code)); $('hm').addEventListener('click', home);
+  }
+  function hwSend(H, code) {
+    const hs = hwSendParts(H);
+    show(`<p class="muted" style="margin-bottom:0">${esc(H.title)}</p>${hs.html}<button type="button" class="btn ghost" id="bk">${th('hw.backToHw')}</button>`);
+    bindBlock(hs.msg, H.wa); $('bk').addEventListener('click', () => hwHome(H, code));
+  }
+  // öğretmen tarafı: gelen mesajlar (bir ya da birkaç tane) yapıştırılır
+  const fillT = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
+  // mesajdaki sonuç satırı koddan çıkan sonuçla aynı mı? (her dilin satır biçimiyle bakılır)
+  function textEdited(chunk, sc, n) {
+    const v = { ok: sc.ok, n, p: sc.pts, max: n * CT.PTS.g }; let seen = false;
+    for (const l of Object.keys(CT_I18N)) { const tpl = CT_I18N[l].report.result, pre = tpl.split('{')[0]; if (pre && chunk.includes(pre)) { seen = true; if (chunk.includes(fillT(tpl, v))) return false; } }
+    return seen;
+  }
+  function hwImport(text) {
+    const re = /(?:#r-|\bR-)([0-9A-Za-z]+)/g; let m, prev = 0, added = 0, bad = 0, lastId = null;
+    S.tr = S.tr || {};
+    while ((m = re.exec(text))) {
+      const chunk = text.slice(prev, m.index); prev = m.index + m[0].length;
+      let R; try { R = CT.decodeHR(m[1]); } catch (e) { bad++; continue; }
+      const sc = CT.hwScore(R.hw, R.seed, R.ans, R.al), edited = !R.valid || textEdited(chunk, sc, R.hw.n);
+      const g = S.tr[R.hw.id] || (S.tr[R.hw.id] = { title: R.hw.title, items: {} });
+      const k = lower(R.name), old = g.items[k]; let oldR = null;
+      if (old) { try { oldR = CT.decodeHR(old.code); } catch (e) { oldR = null; } }
+      if (!oldR || R.tries > oldR.tries || (R.tries === oldR.tries && R.day >= oldR.day)) g.items[k] = { code: m[1], edited };
+      added++; lastId = R.hw.id;
+    }
+    save(); return { added, bad, lastId };
+  }
+  function classRows(g) {
+    return Object.keys(g.items).map((k) => {
+      const it = g.items[k]; let R; try { R = CT.decodeHR(it.code); } catch (e) { return null; }
+      const sc = CT.hwScore(R.hw, R.seed, R.ans, R.al);
+      return { k, R, sc, edited: it.edited || !R.valid, late: !!(R.hw.due && R.day > R.hw.due), met: !R.hw.goal || sc.ok >= R.hw.goal };
+    }).filter(Boolean).sort((a, b) => b.sc.ok - a.sc.ok || b.sc.pts - a.sc.pts || a.R.name.localeCompare(b.R.name));
+  }
+  function classView(g, rows) {
+    const H = rows[0].R.hw, met = rows.filter((x) => x.met).length, late = rows.filter((x) => x.late).length, ed = rows.some((x) => x.edited);
+    const hard = {}, asked = {};
+    rows.forEach((x) => { const seen = {}; x.sc.qs.forEach((q, i) => { const tr = CT.tierOf(x.sc.ans[i].res, x.sc.ans[i].ds, q, x.R.al); seen[q.key] = seen[q.key] || tr === 'r' || tr === 'y'; }); Object.keys(seen).forEach((k) => { asked[k] = (asked[k] || 0) + 1; if (seen[k]) hard[k] = (hard[k] || 0) + 1; }); });
+    const top = Object.keys(hard).sort((a, b) => hard[b] - hard[a] || CT.easeOf(a) - CT.easeOf(b)).slice(0, 8);
+    const stat = (k) => (!asked[k] ? '' : (hard[k] || 0) / asked[k] >= 0.5 ? 'r' : hard[k] ? 'y' : 'g'), T = new Set(H.tables);
+    const shown = H.regions.slice().sort().filter((x) => !(x === 3 && H.regions.includes(2)));
+    const grids = shown.map((x) => `<p class="rgt">${x === 2 && H.regions.includes(3) ? th('region.pairGrid') : th('region.name', { g: x }) + ' · ' + RANGE[x]}</p>${grid(x, stat, (i, j) => !T.has(i) && !T.has(j))}`).join('');
+    const state = (x) => [x.met ? '✓' : '–'].concat(x.late ? [t('hw.stLate')] : [], x.edited ? ['⚠'] : []).join(' ');
+    return `<div class="card"><h2 style="margin-top:2px">${esc(g.title)}</h2><p class="muted">${esc(H.teacher)} · ${th('hw.itemLine', { n: H.n })}${H.goal ? ' · ' + th('hw.goalLine', { n: H.goal }) : ''}${H.due ? ' · ' + th('hw.msgDue', { d: dayTxt(H.due) }) : ''}</p>
+      <p>${th('hw.summary', { k: rows.length, m: met, l: late })}</p>
+      <table class="cmp"><thead><tr><th>${th('hw.colStudent')}</th><th>${th('hw.colOk')}</th><th>${th('hw.colPts')}</th><th>${th('hw.colTries')}</th><th>${th('hw.colState')}</th></tr></thead><tbody>
+      ${rows.map((x) => `<tr><td><button type="button" class="lnk rowk" data-k="${esc(x.k)}" style="padding:0;min-height:32px">${esc(x.R.name)}</button></td><td>${x.sc.ok} / ${H.n}</td><td>${x.sc.pts}</td><td>${x.R.tries}</td><td class="${x.edited ? 'x' : x.met ? 'w' : ''}">${esc(state(x))}</td></tr>`).join('')}</tbody></table>
+      <p class="note">${th('hw.stateKey')}${ed ? ' ' + th('hw.editedNote') : ''}</p></div>
+      <div class="card"><h2 style="margin-top:2px">${th('hw.hard')}</h2>${top.length ? `<div class="tags">${top.map((k) => `<span>${esc(t('hw.hardLine', { f: kTxt(k), n: hard[k] }))}</span>`).join('')}</div>` : `<p>${th('hw.hardNone')}</p>`}
+      <p class="rgt" style="margin-top:16px">${th('hw.classMap')}</p>${grids}
+      <div class="legend"><span><i class="t-r"></i>${th('hw.lgMany')}</span><span><i class="t-y"></i>${th('hw.lgSome')}</span><span><i class="t-g"></i>${th('hw.lgFew')}</span></div></div>`;
+  }
+  function hwResults(selId, info) {
+    const ids = Object.keys(S.tr || {}).filter((x) => Object.keys(S.tr[x].items).length), id = selId && ids.includes(selId) ? selId : ids[ids.length - 1];
+    const rows = id ? classRows(S.tr[id]) : [];
+    const msg = info ? t('hw.resAdded', { n: info.added }) + (info.bad ? ' ' + t('hw.resBad', { n: info.bad }) : '') : '';
+    show(`<h2>${th('hw.resTitle')}</h2>
+      <div class="card"><p style="margin-top:0">${th('hw.resPaste')}</p><textarea id="tx" rows="4" placeholder="${th('hw.resPh')}"></textarea><div class="err" id="err"></div>${msg ? `<p class="ok-line">${esc(msg)}</p>` : ''}<button type="button" class="btn" id="add">${th('hw.resAdd')}</button></div>
+      ${ids.length > 1 ? `<div class="chips" id="hs">${ids.map((x) => `<button type="button" class="chip sm${x === id ? ' on' : ''}" data-id="${esc(x)}">${esc(S.tr[x].title)}</button>`).join('')}</div>` : ''}
+      ${rows.length ? classView(S.tr[id], rows) + `<button type="button" class="lnk" id="clr">${th('hw.clear')}</button>` : `<p class="muted">${th('hw.resEmpty')}</p>`}
+      <button type="button" class="btn ghost" id="hub">${th('hw.hubTitle')}</button>`);
+    $('add').addEventListener('click', () => { const x = hwImport($('tx').value); if (!x.added) { $('err').textContent = t(x.bad ? 'code.errBad' : 'hw.resNone'); return; } hwResults(x.lastId, x); });
+    if ($('hs')) $('hs').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) hwResults(b.dataset.id); });
+    document.querySelectorAll('.rowk').forEach((b) => b.addEventListener('click', () => { const x = rows.find((y) => y.k === b.dataset.k); if (x) hwStudent(x, () => hwResults(id)); }));
+    if ($('clr')) $('clr').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { delete S.tr[id]; save(); hwResults(); } else { b.dataset.sure = '1'; b.textContent = t('hw.clearSure'); } });
+    $('hub').addEventListener('click', teacherHub);
+  }
+  function hwStudent(x, back) {
+    const rc = resultCard(x.sc.qs, x.sc.ans, x.R.hw, x.R.al);
+    show(`<p class="muted" style="margin-bottom:0">${esc(x.R.hw.title)}</p><h2>${esc(x.R.name)}</h2>
+      ${x.edited ? `<p class="late">${th('hw.editedOne')}</p>` : ''}${x.late ? `<p class="late">${th('hw.rLate', { d: dayTxt(x.R.hw.due) })}</p>` : ''}
+      <p>${th('hw.rTries', { k: x.R.tries })} · ${th('hw.sentOn', { d: dayTxt(x.R.day) })}</p>${rc.html}<button type="button" class="btn ghost" id="bk">${th('hw.backList')}</button>`);
+    $('bk').addEventListener('click', back);
+  }
+  // sonuç bağlantısı doğrudan açılınca (öğretmen WhatsApp’taki bağlantıya dokundu)
+  function hwResultOpen(code) {
+    let R; try { R = CT.decodeHR(code); } catch (e) { return codeScreen(t('code.errBad')); }
+    const sc = CT.hwScore(R.hw, R.seed, R.ans, R.al), x = { k: lower(R.name), R, sc, edited: !R.valid, late: !!(R.hw.due && R.day > R.hw.due), met: !R.hw.goal || sc.ok >= R.hw.goal };
+    hwStudent(x, () => { hwImport('R-' + code); hwResults(R.hw.id, { added: 1, bad: 0 }); });
+    $('bk').textContent = t('hw.addToList');
+  }
+
+  // ---------- yönlendirme ----------
+  homeBtn.addEventListener('click', home);
+  const route = () => { const h = location.hash || '', m = h.match(/^#d-([0-9A-Za-z]+)$/), o = h.match(/^#o-([0-9A-Za-z]+)$/), r = h.match(/^#r-([0-9A-Za-z]+)$/); if (m) openCode(m[1]); else if (o) hwOpen(o[1]); else if (r) hwResultOpen(r[1]); else home(); };
+  window.addEventListener('hashchange', route);
+  // mağaza uygulaması (Android): geri tuşu açık “büyükler” kutusunu kapatır, başka ekrandan ana sayfaya döner, ana sayfada uygulamadan çıkar
+  try {
+    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && capApp.addListener) capApp.addListener('backButton', () => {
+      const cancel = document.querySelector('.ovl #gx'); if (cancel) { cancel.click(); return; }
+      if (!atHome) home(); else if (capApp.exitApp) capApp.exitApp();
+    });
+  } catch (e) { /* tarayıcıda App eklentisi yoktur */ }
+  LANG = pickLang(); applyLang(); route();
+  // testler için
+  window.CT_APP = { statusOf, histFrom, summary, dailyKeys, t, get S() { return S; } };
+}

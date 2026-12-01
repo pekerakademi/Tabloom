@@ -1,0 +1,30 @@
+{
+  "name": "tabloom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Times Tabloom · çarpım tablosu — 20 × 20 tablo, sınav, rövanş ve günün tekrarı (web + Capacitor)",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/logic.js && node test/i18n.js",
+    "test:e2e": "python3 test/e2e.py",
+    "sync": "node build.js && npx cap sync",
+    "android": "node build.js && npx cap sync android && npx cap open android",
+    "ios": "node build.js && npx cap sync ios && npx cap open ios",
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#1A2331' --iconBackgroundColorDark '#1A2331' --splashBackgroundColor '#FCFAF6' --splashBackgroundColorDark '#11151C' --assetPath store/assets"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

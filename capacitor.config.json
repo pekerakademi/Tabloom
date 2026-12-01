@@ -1,0 +1,7 @@
+{
+  "appId": "com.pekerhoca.carpim",
+  "appName": "Tabloom",
+  "webDir": "dist/www",
+  "android": { "webContentsDebuggingEnabled": false, "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

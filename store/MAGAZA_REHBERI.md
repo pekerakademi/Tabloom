@@ -1,0 +1,160 @@
+# Times Tabloom — Mağaza yayın rehberi (Play Store · App Store)
+
+Peker Hoca · 30 Kasım 2026 durumuna göre hazırlandı; ad ve logo 2 Aralık 2026’da eklendi (9. madde); aynı gün GitHub’da Android derlemesi kuruldu (3. madde), Lora yazı tipi uygulamaya gömüldü (6. madde) ve Android geri tuşu eklendi. Mağaza kuralları sık değişir; yayından önce her maddeyi mağazanın güncel sayfasından teyit edin.
+
+## 1. Klasör düzeni
+
+```
+carpim/
+  src/                kaynak (tek doğruluk kaynağı)
+    index.html        sayfa iskeleti (yer tutucular: VIEWPORT, HEAD, FONTS, CSS, CONFIG, I18N, LOGIC, APP)
+    style.css         görünüm
+    config.js         yayın biçimleri: web (claude.ai) ve store (mağaza)
+    logic.js          saf oyun mantığı (soru üretimi, puan, kodlar) — Node testleri bunu doğrudan yükler
+    app.js            ekranlar; bütün metinler t('…') ile dil dosyasından gelir
+    i18n/tr.json      Türkçe metinler
+    i18n/en.json      İngilizce metinler
+  build.js            node build.js → dist/web/index.html ve dist/www/
+  extract.js          tek dosyadan src/ klasörünü geri kurar (index.html iskeleti hariç)
+  capacitor.config.json   Capacitor ayarı (webDir: dist/www)
+  package.json        npm komutları ve Capacitor paketleri
+  store/
+    icon.svg, icon-maskable.svg, icon-foreground.svg   simge kaynakları (make_logo.py üretir)
+    logo/             logo dosyaları, öne çıkan görsel ve üretici betik (make_logo.py, textpath.py)
+    fonts/            Lora (SIL OFL 1.1) ve lora.css; mağaza sürümü yazı tipini buradan yükler
+    icons/            sayfanın kullandığı PNG'ler + 1024'lük App Store simgesi
+    assets/           @capacitor/assets için kaynaklar (simge, ön katman, açılış ekranı)
+    MAGAZA_REHBERI.md bu belge
+    gizlilik-politikasi.tr.md, privacy-policy.en.md   gizlilik metni taslakları
+    magaza-metni.tr.md, store-listing.en.md           mağaza sayfası taslakları
+  test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py
+  ci/debug.keystore   test sürümlerinin sabit imzası (Play Store sürümü için kullanılmaz)
+  .github/workflows/android.yml   GitHub’da Android test sürümü derlemesi
+  README.md           depo açıklaması
+```
+
+## 2. İki yayın biçimi
+
+| | web (claude.ai) | store (uygulama) |
+|---|---|---|
+| Sabit öğretmen numarası | yok (1.12.2026’dan beri) | yok |
+| Paylaşma | WhatsApp açılır, kişiyi kullanıcı seçer; ayrıca başka uygulama ve kopyalama | cihazın paylaşma ekranı (Capacitor Share) |
+| Büyükler kapısı | yok | var: dışarı çıkan her işlemden önce iki basamaklı iki sayının çarpımı sorulur; doğru cevaptan sonra 10 dakika açık kalır |
+| Dil | Türkçe (seçici açık) | cihaz dilinden; desteklenmiyorsa İngilizce |
+| Dış istek | Google Fonts | hiç yok (Lora için yerel dosya, bkz. 6. madde) |
+| Alt bilgi | sade not (okul programına atıf yok) | sade not |
+
+Değiştirmek için yalnız `src/config.js` düzenlenir; sonra `node build.js`.
+
+## 3. Derleme
+
+**GitHub ile (kurulum gerekmez):** Proje `tabloom` deposundadır. `main` dalına her gönderimde `.github/workflows/android.yml` çalışır: testler → `node build.js` → `npx cap add android` → simge ve açılış ekranları (`store/assets`) → `npx cap sync android` → APK. APK deponun Releases bölümüne `test-N` adıyla eklenir; telefondan indirilip kurulur. Sürüm numarası çalıştırma sayısından gelir (`1.0.N`, versionCode N). Test sürümleri `ci/debug.keystore` ile imzalanır; böylece yeni test sürümü eskisinin üzerine kurulur. Capacitor 8.6.x kullanılır (9.0.0, 30.11.2026’da çıktı; oturunca geçilebilir).
+
+**Bilgisayarda bir kez yapılacak kurulum:**
+
+1. Node.js (güncel LTS), Android Studio, Mac'te Xcode kurulur.
+2. `carpim` klasöründe: `npm install` (package.json'daki Capacitor 8 paketleri gelir). Kurulumdan sonra `npx cap doctor` ile sürümleri denetleyin; daha yeni bir ana sürüm çıkmışsa yükseltme notlarını okuyup öyle karar verin.
+3. `npx cap add android` ve (Mac'te) `npx cap add ios`.
+4. Simgeler ve açılış ekranı: `npm run assets` (store/assets klasöründen bütün boyutları üretir).
+5. Her değişiklikten sonra: `npm run android` ya da `npm run ios` (derler, eşitler, IDE'yi açar).
+
+Kimlik: `capacitor.config.json` içindeki `appId` şimdilik `com.pekerhoca.carpim`; uygulamanın adı Tabloom olduğu için alan adınıza göre `com.<alan-adı>.tabloom` biçimi de düşünülebilir. Mağazaya ilk yüklemeden önce kesinleşmeli; sonradan değiştirilemez. Sahip olduğunuz bir alan adı varsa onun tersi kullanılır (ör. alan adı pekerhoca.com ise com.pekerhoca.carpim).
+
+## 4. Google Play
+
+1. Play Console geliştirici hesabı açılır. Kişisel hesap ile kuruluş hesabı arasında seçim yapılır.
+   - 13 Kasım 2023'ten sonra açılan **kişisel** hesaplarda, üretime çıkmadan önce en az 12 test kullanıcısının 14 gün kesintisiz katıldığı kapalı test zorunlu. Kuruluş hesabında bu şart yok ama D-U-N-S numarası istenir.
+2. Android Studio'da: Build → Generate Signed App Bundle → `.aab`. İmza anahtarını (keystore) güvenli yerde iki kopya saklayın; Play App Signing açık kalsın.
+3. Uygulama içeriği bölümü:
+   - Hedef kitle: yaş aralıkları (öneri: 6–8, 9–12 ve 13–15). 13 yaş altı seçildiği için Aileler Politikası geçerli olur.
+   - Veri güvenliği: "Veri toplanmıyor", "Veri paylaşılmıyor". (İlerleme yalnız cihazda saklanır; paylaşma kullanıcının kendi başlattığı işletim sistemi paylaşımıdır.)
+   - Reklam: yok. Uygulama içi satın alma: yok.
+   - Gizlilik politikası bağlantısı: zorunlu (bkz. 7. madde).
+   - İçerik derecelendirmesi anketi: şiddet, kumar, sohbet yok.
+4. Mağaza sayfası: `store/magaza-metni.tr.md` ve `store/store-listing.en.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (`store/logo/feature-graphic.png`), en az 2 telefon ekran görüntüsü.
+5. Hedef API düzeyi: Play her yıl yükseltir; yüklemeden önce Android Studio'nun önerdiği `targetSdkVersion` kullanılmalı.
+
+## 5. App Store
+
+1. Apple Developer Program üyeliği; App Store Connect'te uygulama kaydı (paket kimliği = appId).
+2. Xcode'da: Signing & Capabilities → ekip seçilir; Product → Archive → Distribute → App Store Connect.
+3. Simge: `store/icons/icon-1024.png` (saydamlık yok, köşe yuvarlatma yok — Apple kendisi yuvarlatır).
+4. Çocuk kategorisi (Kids) seçilirse yönerge 1.3 ve 5.1.4 geçerli:
+   - Uygulama dışına bağlantı, satın alma ya da izin isteği yalnız büyükler kapısının arkasında olabilir. Bu uygulamada dışarı çıkan tek işlem paylaşmadır ve kapının arkasındadır.
+   - Üçüncü taraf reklam ve analiz yok; cihaz ya da kişisel bilgi üçüncü taraflara gitmez. Uygulama hiçbir ağ isteği yapmaz.
+   - Kapı "yetişkin düzeyinde görev" olmalı. İnceleme ekibi kapıyı yetersiz bulursa `src/app.js` içindeki `gateTask()` zorlaştırılır (ör. üç basamaklı × iki basamaklı).
+5. Gizlilik etiketi (App Privacy): "Data Not Collected".
+6. Yönerge 4.2 (asgari işlev) riski: Apple, web sayfasını sarmalayan uygulamaları reddedebilir. Bu uygulama çevrimdışı çalışır, cihazda ilerleme tutar ve paylaşma ekranını kullanır; yine de reddedilirse en güçlü ek, **günün tekrarı için yerel bildirim** olur (`@capacitor/local-notifications`). Bildirim izni bir izin isteği sayıldığı için o düğme de büyükler kapısının arkasına konmalıdır.
+7. iOS 27 ile birlikte yeni SDK'yla derlenen uygulamaların "scene" yapısına geçmesi gerekiyor; Capacitor 8.5 ve sonrası bunu karşılar. `npx cap doctor` ile sürümü denetleyin.
+
+## 6. Yazı tipi (Lora)
+
+Mağaza sürümü dışarıya istek atmasın diye Google Fonts bağlantısı kaldırıldı. **2.12.2026’dan beri Lora `store/fonts/` içinde** (Google Fonts deposundaki değişken `Lora[wght].ttf` ve `Lora-Italic[wght].ttf`, OFL.txt ile; dosyalar değiştirilmedi). `lora.css` 400–700 kalınlık aralığını tanımlar. Elle kurmak gerekirse eski yol:
+
+1. Lora yazı tipini (SIL Open Font License) resmî kaynağından indirin: 400, 600, 700 ve 700 italik `.woff2` dosyaları.
+2. Dosyaları `store/fonts/` klasörüne koyun ve aynı klasöre `lora.css` yazın:
+
+```css
+@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(Lora-Regular.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(Lora-SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:swap;src:url(Lora-Bold.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:italic;font-weight:700;font-display:swap;src:url(Lora-BoldItalic.woff2) format('woff2')}
+```
+
+3. `node build.js` → dosyalar `dist/www/fonts/` altına kopyalanır, sayfa yerel dosyayı kullanır. Klasör yoksa uygulama Georgia/Times ile açılır.
+4. Lisans metnini (OFL.txt) de aynı klasöre koyun.
+
+## 7. Gizlilik politikası
+
+Mağazaların ikisi de herkese açık bir bağlantı ister. Taslaklar: `gizlilik-politikasi.tr.md`, `privacy-policy.en.md`. Yayından önce:
+
+- `[iletişim e-postası]` ve `[yayıncı adı]` yerleri doldurulur.
+- Metin bir hukukçuya gösterilir (KVKK, COPPA, GDPR).
+- Herkese açık bir adreste yayımlanır (kendi alan adınız, ya da claude.ai'de herkese açık paylaşılan bir sayfa).
+
+## 8. Yeni dil eklemek
+
+1. `src/i18n/en.json` kopyalanır, ör. `src/i18n/de.json`.
+2. `meta` bölümü doldurulur: `name` (dilin kendi adıyla), `dir` (`ltr`; Arapça/Farsça için `rtl`), `locale` (ör. `de-DE`), `ops` (çarpma ve bölme işaretleri; çoğu dilde `×` ve `÷`, Almanca'da bölme için `:` yaygındır).
+3. Bütün değerler çevrilir. Değişmeyecekler: anahtar adları, `{n}`, `{name}` gibi yer tutucular. Çoğul biçimli metinlerde (`{"one": …, "other": …}`) dilin çoğul kategorileri yazılır; olmayan kategori için `other` kullanılır (ör. Rusça: one, few, many, other).
+4. `src/config.js` içinde her iki biçimin `langs` listesine dil kodu eklenir.
+5. `node test/i18n.js` → anahtar eşliği, yer tutucular ve kullanılan anahtarlar denetlenir. Sonra `node build.js` ve `python3 test/e2e.py`.
+6. İpucu metinleri (`hint.*`) sayıları kendi dilinde anlatır; çeviriden sonra `node test/logic.js` ipucu aritmetiğini her dil için denetler.
+
+## 9. Ad ve logo
+
+| Yer | Ad |
+|---|---|
+| App Store adı | Times Tabloom |
+| App Store alt başlığı | İngilizce: Multiplication Facts to 20 · Türkçe: Çarpım tablosu: 20'ye kadar |
+| Google Play başlığı | İngilizce: Times Tabloom: Multiplication · Türkçe: Times Tabloom: Çarpım Tablosu |
+| Ana ekranda simgenin altı | Tabloom (`capacitor.config.json` → `appName`) |
+| Uygulamanın başlığı, mesajlar | Tabloom (`src/config.js` → `brand`) |
+
+Ad denetimi (2 Aralık 2026, yalnız ön tarama, hukuki görüş değildir):
+- ABD (USPTO): "tabloom" sözcüğüyle kayıt ya da başvuru yok.
+- AB (EUIPO): Tabloom yok; yalnız başka sınıflarda "-bloom" ile biten adlar var (VitaBloom, Metabloom, LuctaBloom).
+- Türkiye (TÜRKPATENT) bakılamadı: TMview o gün yanıt vermedi. Ayrıca bakılmalı.
+- Benzer adlar: Google Play'de bu adla uygulama yok. “TabLoom” adlı bir tarayıcı eklentisi (sekme düzenleyici) ve “Tabloo” adlı bir lig tablosu uygulaması var; ikisi de başka türde ürün.
+- Alan adları: tabloom.com bir alan adı satıcısında satılık duruyor; tabloom.app 2025'te alınmış, sitesi kapalı. timestabloom.com, timestabloom.app ve tabloomapp.com boştu.
+- Tescil düşünülürse başvurudan önce bir marka vekiline 9. ve 41. sınıflarda tam araştırma yaptırılmalı.
+
+Logo: dört yaprak birlikte bir "×" çizer ve çiçek gibi açar. Her yaprak iki köşesi yuvarlatılmış bir karedir; dördü 2 × 2'lik bir tablo gibi dizilir. Renkler oyundaki ezber renkleri. Yazı Lora Bold; "Ta" lacivert, "bloom" yeşil.
+
+Dosyalar `store/logo/` içinde: `tabloom-logo.svg` (açık zemin), `tabloom-logo-dark.svg` (koyu zemin), `tabloom-logo-stacked*.svg`, `tabloom-mark*.svg`, `feature-graphic.png`. `python3 store/logo/make_logo.py` logo dosyalarını, `store/icon*.svg` kaynaklarını, `store/icons/` PNG'lerini ve `store/assets/` içindeki simge ve açılış ekranlarını yeniden üretir (Lora yazı tipi ve `rsvg-convert` gerekir). Simgede işaret, iOS için tuvalin %60'ı, maskeli web simgesinde %52'si, Android ön katmanında %43'ü kadardır (66/108'lik güvenli dairenin içinde kalsın diye).
+
+Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim tuzu değişmedi; eski ilerlemeler ve gönderilmiş ödev kodları geçerli kalır.
+
+## 10. Yayından önce denetim listesi
+
+- [ ] `node test/logic.js`, `node test/i18n.js`, `python3 test/e2e.py` hatasız
+- [ ] appId kesinleşti
+- [ ] Ad: TÜRKPATENT taraması yapıldı; tescil düşünülüyorsa marka vekili araştırması alındı
+- [ ] Alan adı alındı (destek ve gizlilik sayfası için)
+- [ ] Gizlilik politikası herkese açık adreste
+- [x] Lora dosyaları `store/fonts/` içinde
+- [ ] Telefonda test sürümü denendi (geri tuşu, paylaşma, büyükler kapısı, ödev, yazı tipi)
+- [ ] Play Store sürümü için yükleme anahtarı oluşturuldu, GitHub Secrets’a eklendi
+- [ ] Ekran görüntüleri (Türkçe ve İngilizce) alındı
+- [ ] Android: imzalı `.aab`, kapalı test (kişisel hesapsa 12 kişi × 14 gün)
+- [ ] iOS: arşiv yüklendi, gizlilik etiketi ve yaş derecelendirmesi dolduruldu

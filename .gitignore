@@ -1,0 +1,13 @@
+node_modules/
+android/
+ios/
+dist/
+__pycache__/
+*.pyc
+test/shots/
+store/logo/concepts/
+store/logo/canvas/
+store/logo/preview/
+tools_kit.py
+/index.html
+/v1_index.html
