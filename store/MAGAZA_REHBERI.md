@@ -50,6 +50,12 @@ Değiştirmek için yalnız `src/config.js` düzenlenir; sonra `node build.js`.
 
 **GitHub ile (kurulum gerekmez):** Proje `tabloom` deposundadır. `main` dalına her gönderimde `.github/workflows/android.yml` çalışır: testler → `node build.js` → `npx cap add android` → simge ve açılış ekranları (`store/assets`) → `npx cap sync android` → APK. APK deponun Releases bölümüne `test-N` adıyla eklenir; telefondan indirilip kurulur. Sürüm numarası çalıştırma sayısından gelir (`1.0.N`, versionCode N). Test sürümleri `ci/debug.keystore` ile imzalanır; böylece yeni test sürümü eskisinin üzerine kurulur. Capacitor 8.6.x kullanılır (9.0.0, 30.11.2026’da çıktı; oturunca geçilebilir).
 
+Test imzası kaybolursa yeniden üretilir (yeni imzalı test sürümü eskisinin üzerine kurulmaz; önce eskisi kaldırılır):
+
+```
+keytool -genkeypair -keystore ci/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+
 **Bilgisayarda bir kez yapılacak kurulum:**
 
 1. Node.js (güncel LTS), Android Studio, Mac'te Xcode kurulur.
