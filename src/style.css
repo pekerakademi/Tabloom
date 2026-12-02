@@ -104,6 +104,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
 details{margin-top:8px}
 details summary{cursor:pointer;font-weight:600;color:var(--brand);padding:10px 0;font-size:15px}
 footer{margin-top:26px;font-size:14px;color:var(--muted);text-align:center}
+footer a{color:var(--ok);font-weight:600;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.key:active{transform:none}}
 /* ipucu, devam, dil seçici */
 .hint{background:var(--soft);border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;margin:6px 0 8px;font-size:16px;line-height:1.45;font-variant-numeric:lining-nums}
