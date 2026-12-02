@@ -43,6 +43,7 @@ carpim/
 | Dil | Türkçe (seçici açık) | cihaz dilinden; desteklenmiyorsa İngilizce |
 | Dış istek | Google Fonts | hiç yok (Lora için yerel dosya, bkz. 6. madde) |
 | Alt bilgi | sade not (okul programına atıf yok) | sade not |
+| Mesajlardaki bağlantı | https://pekerakademi.github.io/Tabloom/ + indirme sayfası | aynı (uygulaması olmayan tarayıcıda açar) |
 
 Değiştirmek için yalnız `src/config.js` düzenlenir; sonra `node build.js`.
 
@@ -55,6 +56,8 @@ Test imzası kaybolursa yeniden üretilir (yeni imzalı test sürümü eskisinin
 ```
 keytool -genkeypair -keystore ci/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 ```
+
+**Web sitesi ve mesaj bağlantıları (2.12.2026):** `.github/workflows/pages.yml` her gönderimde `dist/site` klasörünü GitHub Pages'te yayımlar: oyunun web sürümü https://pekerakademi.github.io/Tabloom/ ve indirme sayfası https://pekerakademi.github.io/Tabloom/indir.html (kaynağı `site/indir.html`). Bir kez açılması gerekir: depo ayarları → Pages → Build and deployment → Source: GitHub Actions. Uygulamadan ve web sürümünden giden davet, ödev ve sonuç mesajlarında bağlantı bu adrese gider (`src/config.js` → `pageUrl`); uygulaması olmayan bağlantıyı tarayıcıda açıp çözer. Bütün mesajların sonunda indirme sayfasının bağlantısı vardır (`downloadUrl`). Google Play açılınca yalnız `site/indir.html` güncellenir; daha önce gönderilmiş mesajlardaki bağlantı değişmez. İndirme düğmesi `.../releases/latest/download/tabloom.apk` adresini kullanır (derleme her sürümü bir de bu adla ekler).
 
 **Bilgisayarda bir kez yapılacak kurulum:**
 

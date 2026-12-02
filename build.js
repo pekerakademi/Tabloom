@@ -54,5 +54,10 @@ fs.writeFileSync(R('dist/www/manifest.webmanifest'), manifest());
 // mağaza klasörüne yalnız sayfanın kullandığı simgeler gider (1024'lük App Store simgesi Xcode'a ayrıca verilir)
 ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].filter((f) => fs.existsSync(R('store/icons', f))).forEach((f) => fs.copyFileSync(R('store/icons', f), R('dist/www/icons', f)));
 if (fs.existsSync(R('store/fonts'))) { fs.mkdirSync(R('dist/www/fonts'), { recursive: true }); fs.readdirSync(R('store/fonts')).forEach((f) => fs.copyFileSync(R('store/fonts', f), R('dist/www/fonts', f))); }
+// herkese açık web sitesi (GitHub Pages): oyun (web biçimi), indirme sayfası ve logo
+fs.mkdirSync(R('dist/site'), { recursive: true });
+fs.copyFileSync(R('dist/web/index.html'), R('dist/site/index.html'));
+if (fs.existsSync(R('site'))) fs.readdirSync(R('site')).forEach((f) => fs.copyFileSync(R('site', f), R('dist/site', f)));
+['tabloom-logo.svg', 'tabloom-logo-dark.svg', 'tabloom-mark.svg'].forEach((f) => fs.copyFileSync(R('store/logo', f), R('dist/site', f)));
 const kb = (p) => Math.round(fs.statSync(R(p)).size / 1024) + ' KB';
 console.log('dist/web/index.html', kb('dist/web/index.html'), '· dist/www/index.html', kb('dist/www/index.html'), '· diller:', langs().map((l) => l.code).join(', '));

@@ -13,7 +13,8 @@
     "intro": "20 × 20’lik tablonun dört bölgesi var. Soruları çöz, karelerini boya, arkadaşınla rövanş yap.",
     "home": "Ana sayfa",
     "lang": "Dil",
-    "footerPlain": "Bölge 1: 10’a kadar çarpım tablosu · Bölge 2–4: 20’ye kadar genişletme"
+    "footerPlain": "Bölge 1: 10’a kadar çarpım tablosu · Bölge 2–4: 20’ye kadar genişletme",
+    "getApp": "Uygulamayı indir"
   },
   "region": {
     "name": "Bölge {g}",
@@ -206,9 +207,9 @@
     "inviteText": "Arkadaşın aynı soruları çözecek. Senin puanını oyunu bitirince görecek.",
     "msgInvite": "{name} seni çarpım tablosu rövanşına çağırıyor! ({set} · {n} soru)",
     "msgSeries": "Seri: {a} {w0} – {w1} {b}",
-    "msgOpenLink": "Oynamak için bağlantıyı aç:",
-    "msgPasteLink": "Sayfa açılmazsa “Kodum var” düğmesine dokun ve bu mesajı yapıştır.",
-    "msgPasteCode": "Uygulamada “Kodum var” düğmesine dokun ve bu mesajı yapıştır.",
+    "msgOpenLink": "Oynamak için bağlantıyı aç (uygulama gerekmez):",
+    "msgPasteLink": "{app} uygulaman varsa “Kodum var” düğmesine dokunup bu mesajı yapıştırabilirsin.",
+    "msgPasteCode": "{app} uygulamasında “Kodum var” düğmesine dokun ve bu mesajı yapıştır.",
     "msgResult": "Çarpım tablosu rövanşı: {a} {s0} – {s1} {b}",
     "msgTie": " (berabere)",
     "msgWon": " · turu {name} aldı",
@@ -279,7 +280,8 @@
   "share": {
     "app": "Başka uygulamayla",
     "copy": "Mesajı kopyala",
-    "show": "Gönderilecek mesajı gör"
+    "show": "Gönderilecek mesajı gör",
+    "get": "{app} uygulamasını indirmek için: {url}"
   },
   "hw": {
     "teacherLink": "Öğretmenim: ödev hazırla",
@@ -319,7 +321,7 @@
     "msgInvite": "Çarpım tablosu ödevi ({teacher}): {title}",
     "msgSet": "{set} · {n} soru",
     "msgDue": "Son teslim: {d}",
-    "msgOpen": "Çözmek için bağlantıyı aç:",
+    "msgOpen": "Çözmek için bağlantıyı aç (uygulama gerekmez):",
     "goalLine": "Hedef: en az {n} doğru",
     "studentTitle": "Ödev · {teacher}",
     "lateLine": "Son teslim günü geçti ({d}). Yine de çözebilirsin; öğretmenine geç teslim olarak gider.",

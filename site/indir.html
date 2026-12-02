@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Times Tabloom · İndir</title>
+<meta name="description" content="Times Tabloom: çarpım tablosu oyunu. Android uygulaması ya da tarayıcıda oyna.">
+<link rel="icon" href="tabloom-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FCFAF6;--card:#FFFFFF;--ink:#1A1A1A;--muted:#5B5B5B;--brand:#1A2331;--line:#E6DFD2;--btn:#1A2331;--btnInk:#FFFFFF;--ok:#2F6B4F;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11151C;--card:#1A202B;--ink:#EDE8DE;--muted:#A8A196;--brand:#E9DDC5;--line:#2B3342;--btn:#B8863F;--btnInk:#11151C;--ok:#4FA27A;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Lora',Georgia,serif}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 40px}
+.logo{display:block;width:min(320px,80%);height:auto;margin:6px auto 4px}
+.logo.dk{display:none}
+@media (prefers-color-scheme:dark){.logo.lt{display:none}.logo.dk{display:block}}
+h1{font-size:28px;line-height:1.2;color:var(--brand);text-align:center;margin:18px 0 6px}
+.lead{text-align:center;color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.card h2{font-size:20px;margin:0 0 6px;color:var(--brand)}
+.card p{margin:6px 0;font-size:15px;color:var(--muted)}
+.btn{display:block;text-align:center;font-weight:700;min-height:52px;padding:13px 16px;border-radius:14px;background:var(--btn);color:var(--btnInk);text-decoration:none;margin-top:10px}
+.btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn:focus-visible{outline:3px solid #B8863F;outline-offset:2px}
+.foot{text-align:center;font-size:14px;color:var(--muted);margin-top:22px}
+.lang{display:block;margin:0 auto;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo lt" src="tabloom-logo.svg" alt="Times Tabloom">
+  <img class="logo dk" src="tabloom-logo-dark.svg" alt="Times Tabloom">
+
+  <div data-l="tr">
+    <h1>Çarpım tablosunu oyunla öğren</h1>
+    <p class="lead">20 × 20 tablo, sınav, arkadaşla rövanş, her gün 5 işlemlik tekrar ve öğretmen ödevi.</p>
+    <div class="card" id="android-tr">
+      <h2>Android</h2>
+      <p>Google Play sürümü hazırlanıyor. Şimdilik test sürümünü buradan kurabilirsin.</p>
+      <a class="btn" href="https://github.com/pekerakademi/Tabloom/releases/latest/download/tabloom.apk">Android uygulamasını indir</a>
+      <p>Dosyayı açınca Android, bu kaynaktan uygulama kurmak için izin ister; izin verip kur. Yeni sürümler eskisinin üzerine kurulur, ilerlemen silinmez.</p>
+    </div>
+    <div class="card">
+      <h2>iPhone, iPad ve bilgisayar</h2>
+      <p>iPhone sürümü hazırlanıyor. Şimdilik tarayıcıda oynayabilirsin; ilerlemen o tarayıcıda saklanır.</p>
+      <a class="btn ghost" href="./">Tarayıcıda oyna</a>
+    </div>
+    <p class="foot">Reklam yok, satın alma yok, hesap yok. İlerlemen yalnız cihazında kalır.</p>
+    <button class="lang" type="button" data-to="en">English</button>
+  </div>
+
+  <div data-l="en" hidden>
+    <h1>Learn your times tables through play</h1>
+    <p class="lead">A 20 × 20 table, tests, rematches with friends, a daily 5-fact review and teacher homework.</p>
+    <div class="card" id="android-en">
+      <h2>Android</h2>
+      <p>The Google Play version is on its way. For now you can install the test version here.</p>
+      <a class="btn" href="https://github.com/pekerakademi/Tabloom/releases/latest/download/tabloom.apk">Download the Android app</a>
+      <p>When you open the file, Android asks for permission to install apps from this source; allow it and install. New versions install over the old one and keep your progress.</p>
+    </div>
+    <div class="card">
+      <h2>iPhone, iPad and computer</h2>
+      <p>The iPhone version is on its way. For now you can play in your browser; your progress is saved in that browser.</p>
+      <a class="btn ghost" href="./">Play in the browser</a>
+    </div>
+    <p class="foot">No ads, no purchases, no accounts. Your progress stays on your device.</p>
+    <button class="lang" type="button" data-to="tr">Türkçe</button>
+  </div>
+</div>
+<script>
+(function () {
+  var pick = function (l) {
+    document.querySelectorAll('[data-l]').forEach(function (b) { b.hidden = b.getAttribute('data-l') !== l; });
+    document.documentElement.lang = l;
+    document.title = l === 'tr' ? 'Times Tabloom · İndir' : 'Times Tabloom · Download';
+  };
+  var nav = (navigator.languages || [navigator.language || '']).map(function (x) { return String(x).slice(0, 2).toLowerCase(); });
+  pick(nav[0] === 'tr' ? 'tr' : 'en');
+  document.querySelectorAll('.lang').forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-to')); }); });
+})();
+</script>
+</body>
+</html>

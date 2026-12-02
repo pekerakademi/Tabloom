@@ -70,7 +70,7 @@
     document.documentElement.lang = LANG; document.documentElement.dir = CT_I18N[LANG].meta.dir || 'ltr';
     document.title = P.brand + ' · ' + t('app.title');
     $('logo').innerHTML = MARK + '<span>' + esc(P.brand.slice(0, P.brandSplit || 0)) + '<b>' + esc(P.brand.slice(P.brandSplit || 0)) + '</b></span>'; homeBtn.textContent = t('app.home');
-    $('foot').innerHTML = th('app.footerPlain') + '<br>' + esc(P.brand);
+    $('foot').innerHTML = th('app.footerPlain') + '<br>' + esc(P.brand) + (P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : '');
     const langs = P.langs.filter((l) => CT_I18N[l]);
     langSel.hidden = langs.length < 2; langSel.setAttribute('aria-label', t('app.lang'));
     langSel.innerHTML = langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('');
@@ -329,7 +329,7 @@
   const moodKey = (ok, n) => (ok >= n * 0.9 ? 'exam.msgHigh' : ok >= n * 0.7 ? 'exam.msgMid' : 'exam.msgLow');
   function examResult(qs, ans, s, nm, al) {
     const R = resultCard(qs, ans, s, al);
-    const msg = [P.brand + ' · ' + t('report.head'), t('report.nick', { name: nm || '—' }), setTxt(s)].concat(reportLines(R, al), [t('report.date', { d: dateTxt(new Date()) })]).join('\n');
+    const msg = [P.brand + ' · ' + t('report.head'), t('report.nick', { name: nm || '—' }), setTxt(s)].concat(reportLines(R, al), [t('report.date', { d: dateTxt(new Date()) })]).join('\n') + getLine();
     show(`<p class="muted" style="margin-bottom:0">${th(moodKey(R.ok, R.n))}</p>${R.html}
       ${R.weak.length ? `<button type="button" class="btn gold" id="prac">${th('exam.practice')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
       ${sendBlock(t('exam.share'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
@@ -394,9 +394,15 @@
       play(qs, { who: D.names[me], al, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => { save(); share(Object.assign(D1, { cur: { seed, by: me, ans: CT.ansEnc(ans) } }), me, ans, qs); } });
     });
   }
+  // mesaj sonu: herkesin tarayıcıda açabileceği bağlantı, uygulaması olanlar için kod yolu ve indirme bağlantısı
+  const getLine = () => (P.downloadUrl ? '\n' + t('share.get', { app: P.fullName, url: P.downloadUrl }) : '');
+  function codeTail(kind, code, openKey, pasteKey) {
+    return (P.pageUrl ? '\n' + t(openKey) + '\n' + P.pageUrl + '#' + kind + '-' + code + '\n' + t('duel.msgPasteLink', { app: P.fullName })
+      : '\n' + t(pasteKey || 'duel.msgPasteCode', { app: P.fullName }) + '\n' + kind.toUpperCase() + '-' + code) + getLine();
+  }
   function inviteText(D) {
     const code = CT.encode(D);
-    return P.pageUrl ? { tail: '\n' + t('duel.msgOpenLink') + '\n' + P.pageUrl + '#d-' + code + '\n' + t('duel.msgPasteLink'), code } : { tail: '\n' + t('duel.msgPasteCode') + '\nD-' + code, code };
+    return { tail: codeTail('d', code, 'duel.msgOpenLink'), code };
   }
   function share(D, me, myAns, qs) {
     const other = D.names[1 - me], al = alOf(D), inv = inviteText(D);
@@ -505,7 +511,7 @@
     const h = []; for (let i = x.z; i >= 1; i--) h.push(['g', 0, x.d - i]); h.push([x.s, 0, x.d]); return h;
   };
   function moveScreen() {
-    const code = CT.encodeProgress(summary(), today()), msg = t('move.msg', { name: S.name || '—' }) + '\n' + code;
+    const code = CT.encodeProgress(summary(), today()), msg = t('move.msg', { name: S.name || '—' }) + '\n' + code + getLine();
     show(`<h2>${th('move.title')}</h2><p>${th('move.text')}</p><div class="codebox" id="cb">${esc(code)}</div>
       <button type="button" class="btn ghost" id="cp">${th('move.copy')}</button>${sendBlock(t('move.send'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
       <div class="card"><h2 style="margin-top:2px">${th('move.loadTitle')}</h2><p class="muted">${th('move.loadText')}</p><textarea id="tx" rows="4" placeholder="${th('code.ph')}"></textarea><div class="err" id="err"></div>
@@ -582,7 +588,7 @@
     const lines = [t('hw.msgInvite', { teacher: H.teacher, title: H.title }), t('hw.msgSet', { set: setTxt(H), n: H.n })];
     if (H.due) lines.push(t('hw.msgDue', { d: dayTxt(H.due) }));
     if (H.goal) lines.push(t('hw.goalLine', { n: H.goal }));
-    const msg = lines.join('\n') + (P.pageUrl ? '\n' + t('hw.msgOpen') + '\n' + P.pageUrl + '#o-' + code + '\n' + t('duel.msgPasteLink') : '\n' + t('duel.msgPasteCode') + '\nO-' + code);
+    const msg = lines.join('\n') + codeTail('o', code, 'hw.msgOpen');
     show(`<h2>${th('hw.readyTitle')}</h2><p>${th('hw.readyText')}</p>${sendBlock(t('hw.sendClass'), t(P.share === 'whatsapp' ? 'hw.sendClassNote' : 'exam.shareNote'), msg)}
       <button type="button" class="btn ghost" id="hub">${th('hw.hubTitle')}</button>`);
     bindBlock(msg); $('hub').addEventListener('click', teacherHub);
@@ -623,7 +629,7 @@
     lines.push(t('hw.rTries', { k: r.tries }));
     if (H.due && day > H.due) lines.push(t('hw.rLate', { d: dayTxt(H.due) }));
     lines.push(t('report.date', { d: dateTxt(new Date()) }));
-    const msg = lines.join('\n') + (P.pageUrl ? '\n' + t('hw.rLink') + '\n' + P.pageUrl + '#r-' + code : '\n' + t('hw.rCode') + '\nR-' + code);
+    const msg = lines.join('\n') + codeTail('r', code, 'hw.rLink', 'hw.rCode');
     const note = H.wa ? t('hw.sendDirect', { teacher: H.teacher }) : t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote');
     return { html: `<h2>${th('hw.sendTitle')}</h2><p class="muted">${th('hw.sendBestNote')}</p>` + sendBlock(t('hw.sendBest'), note, msg, H.wa), msg };
   }

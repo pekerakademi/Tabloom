@@ -13,7 +13,8 @@
     "intro": "The 20 × 20 table has four regions. Answer the questions, colour the squares and challenge a friend to a rematch.",
     "home": "Home",
     "lang": "Language",
-    "footerPlain": "Region 1: times tables up to 10 · Regions 2–4: extension up to 20"
+    "footerPlain": "Region 1: times tables up to 10 · Regions 2–4: extension up to 20",
+    "getApp": "Get the app"
   },
   "region": {
     "name": "Region {g}",
@@ -206,9 +207,9 @@
     "inviteText": "Your friend will answer the same questions and will see your score after finishing.",
     "msgInvite": "{name} challenges you to a times tables rematch! ({set} · {n} questions)",
     "msgSeries": "Series: {a} {w0} – {w1} {b}",
-    "msgOpenLink": "Open the link to play:",
-    "msgPasteLink": "If the page does not open, tap “I have a code” and paste this message.",
-    "msgPasteCode": "In the app, tap “I have a code” and paste this message.",
+    "msgOpenLink": "Open the link to play (no app needed):",
+    "msgPasteLink": "If you have the {app} app, tap “I have a code” and paste this message.",
+    "msgPasteCode": "In the {app} app, tap “I have a code” and paste this message.",
     "msgResult": "Times tables rematch: {a} {s0} – {s1} {b}",
     "msgTie": " (draw)",
     "msgWon": " · round to {name}",
@@ -279,7 +280,8 @@
   "share": {
     "app": "Another app",
     "copy": "Copy the message",
-    "show": "See the message"
+    "show": "See the message",
+    "get": "Get the {app} app: {url}"
   },
   "hw": {
     "teacherLink": "I’m a teacher: set homework",
@@ -319,7 +321,7 @@
     "msgInvite": "Times tables homework ({teacher}): {title}",
     "msgSet": "{set} · {n} questions",
     "msgDue": "Due: {d}",
-    "msgOpen": "Open the link to start:",
+    "msgOpen": "Open the link to start (no app needed):",
     "goalLine": "Goal: at least {n} correct",
     "studentTitle": "Homework · {teacher}",
     "lateLine": "The due date has passed ({d}). You can still do it; it will reach your teacher as a late submission.",
