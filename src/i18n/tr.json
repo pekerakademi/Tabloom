@@ -283,6 +283,11 @@
     "show": "Gönderilecek mesajı gör",
     "get": "{app} uygulamasını indirmek için: {url}"
   },
+  "shareApp": {
+    "btn": "Uygulamayı paylaş",
+    "text": "Arkadaşına, öğretmenine ya da ailene gönder. Bağlantıyı açan, tarayıcıda hemen oynayabilir ya da uygulamayı indirebilir.",
+    "msg": "{app}: çarpım tablosunu oyunla öğrenmek için ücretsiz uygulama. Reklam yok, hesap yok. Tarayıcıda oyna ya da indir: {url}"
+  },
   "hw": {
     "teacherLink": "Öğretmenim: ödev hazırla",
     "hubTitle": "Öğretmen",

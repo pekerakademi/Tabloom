@@ -283,6 +283,11 @@
     "show": "See the message",
     "get": "Get the {app} app: {url}"
   },
+  "shareApp": {
+    "btn": "Share the app",
+    "text": "Send it to a friend, a teacher or your family. Whoever opens the link can play in the browser right away or get the app.",
+    "msg": "{app}: a free app for learning times tables through play. No ads, no accounts. Play in your browser or download it: {url}"
+  },
   "hw": {
     "teacherLink": "I’m a teacher: set homework",
     "hubTitle": "Teacher",

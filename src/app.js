@@ -275,7 +275,7 @@
       ${seen ? '' : `<p class="note">${th('map.empty')}</p>`}
       ${wk.length ? `<button type="button" class="btn gold" id="prac">${th('map.practice')} <small>${th('map.practiceCount', { n: wk.length })}</small></button>` : ''}
       ${seen ? `<button type="button" class="lnk" id="move">${th('map.move')}</button><br><button type="button" class="lnk" id="reset">${th('map.reset')}</button>` : ''}</div>
-      <p style="text-align:center"><button type="button" class="lnk" id="tch">${th('hw.teacherLink')}</button></p>`, false);
+      <p style="text-align:center"><button type="button" class="lnk" id="tch">${th('hw.teacherLink')}</button>${appLink() ? `<br><button type="button" class="lnk" id="shr">${th('shareApp.btn')}</button>` : ''}</p>`, false);
     atHome = true;
     mv.bind();
     if ($('daily')) $('daily').addEventListener('click', () => practice(dk, lastSettings().ops, 'daily'));
@@ -283,6 +283,7 @@
     if ($('prac')) $('prac').addEventListener('click', () => practice(wk, lastSettings().ops, 'practice'));
     if ($('move')) $('move').addEventListener('click', moveScreen);
     $('tch').addEventListener('click', teacherHub);
+    if ($('shr')) $('shr').addEventListener('click', shareApp);
     if ($('reset')) $('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { S.f = {}; S.daily = null; save(); home(); } else { b.dataset.sure = '1'; b.textContent = t('map.resetSure'); } });
   }
 
@@ -548,6 +549,14 @@
   const dayFromInput = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; };
   const inputFromDay = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
   const hwRec = (H) => { S.hw = S.hw || {}; return S.hw[H.id] || (S.hw[H.id] = { tries: 0, best: null, name: '' }); };
+  // uygulamayı paylaş: indirme sayfasının bağlantısı (tarayıcıda oynanır ya da uygulama indirilir)
+  const appLink = () => P.downloadUrl || P.pageUrl || '';
+  function shareApp() {
+    const msg = t('shareApp.msg', { app: P.fullName || P.brand, url: appLink() });
+    show(`<h2>${th('shareApp.btn')}</h2><p>${th('shareApp.text')}</p>${sendBlock(t('shareApp.btn'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
+      <button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+    bindBlock(msg); $('hm').addEventListener('click', home);
+  }
   function teacherHub() {
     const list = (S.tw || []).slice().reverse();
     show(`<h2>${th('hw.hubTitle')}</h2><p>${th('hw.hubText')}</p>

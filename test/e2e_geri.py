@@ -54,6 +54,26 @@ async def main():
         sh = await pg.evaluate('window.__shared')
         print('paylaşma eklentisi çağrıldı:', len(sh) == 1, '|', (sh[0].split('\n')[0] if sh else ''))
         if len(sh) != 1: errs.append('paylaşma eklentisi çağrılmadı')
+        # uygulamayı paylaş (mağaza): kapıdan sonra paylaşma eklentisi, mesajda indirme sayfası
+        await pg.click('#hub'); await pg.wait_for_selector('#new'); await pg.goto(STORE); await pg.wait_for_selector('#shr')
+        await pg.click('#shr'); await pg.wait_for_selector('#wa'); await pg.click('#wa')
+        if await pg.locator('.ovl').count():
+            q = await pg.inner_text('#gq'); a, b2 = [int(x) for x in q.replace('= ?', '').split('×')]
+            await pg.fill('#gy', str(a * b2)); await pg.click('#gg')
+        await pg.wait_for_timeout(200)
+        sh = await pg.evaluate('window.__shared')
+        last = sh[-1] if sh else ''
+        print('uygulamayı paylaş (mağaza):', last[:60], '…', 'indir.html' in last)
+        if 'pekerakademi.github.io/Tabloom/indir.html' not in last: errs.append('paylaşma mesajında indirme bağlantısı yok')
+        await pg.evaluate('window.__back()'); await pg.wait_for_selector('#exam')
+        # uygulamayı paylaş (web): WhatsApp bağlantısı ve kopyalanacak mesaj
+        wp = await b.new_page(viewport={'width': 390, 'height': 800}, locale='tr-TR')
+        wp.on('pageerror', lambda e: errs.append('web sayfa hatası: ' + str(e)))
+        await wp.goto('file:///home/claude/harita/carpim/dist/web/index.html'); await wp.click('#shr'); await wp.wait_for_selector('#wa')
+        href = await wp.get_attribute('#wa', 'href'); box = await wp.locator('#mb').text_content()
+        print('uygulamayı paylaş (web):', box)
+        if not href.startswith('https://wa.me/?text=') or 'indir.html' not in box: errs.append('web paylaşma mesajı hatalı')
+        await wp.close()
         # yazı tipi: Lora yerel dosyadan
         await pg.evaluate('document.fonts.ready')
         lora = await pg.evaluate("document.fonts.check('700 22px Lora') && [...document.fonts].some(f => f.family.replace(/\"/g,'') === 'Lora' && f.status === 'loaded')")
