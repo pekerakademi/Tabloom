@@ -38,7 +38,7 @@ npm install
 node build.js
 npx cap add android
 npm run assets -- --android
-mkdir -p android/app/src/main/res/drawable && cp ci/res/drawable/ic_stat_tabloom.xml android/app/src/main/res/drawable/
+python3 ci/android_patch.py
 npx cap sync android
 npx cap open android
 ```

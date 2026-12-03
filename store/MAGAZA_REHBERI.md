@@ -85,7 +85,7 @@ Kimlik (4.12.2026 kararı): `capacitor.config.json` içindeki `appId` **`com.pek
    - Reklam: yok. Uygulama içi satın alma: yok. (İleride “Diğer uygulamalarımız” menüsü reklam sayılmaz; oyun içi tanıtım bandı “Reklam içerir” etiketi getirir.)
    - Ücret: ücretsiz. Google Play'de ücretsiz yayımlanan uygulama sonradan ücretliye çevrilemez; ileride ücret düşünülürse uygulama içi tek seferlik satın alma eklenir.
    - Gizlilik politikası bağlantısı: https://pekerakademi.github.io/Tabloom/gizlilik.html (bkz. 7. madde).
-   - İzinler: bildirim (POST_NOTIFICATIONS, yalnız hatırlatma açılınca sorulur), titreşim (VIBRATE), açılışta hatırlatmaları geri kurma (RECEIVE_BOOT_COMPLETED). Tam zamanlı alarm izni istenmez; hatırlatma birkaç dakika kayabilir.
+   - İzinler: bildirim (POST_NOTIFICATIONS, yalnız hatırlatma açılınca sorulur), titreşim (VIBRATE), açılışta hatırlatmaları geri kurma (RECEIVE_BOOT_COMPLETED). Tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM) `ci/android_patch.py` ile birleştirilmiş bildirimden çıkarılır; hatırlatma birkaç dakika kayabilir.
    - Geliştirici adı: Peker Academy · iletişim e-postası: pekeracademy@gmail.com.
    - İçerik derecelendirmesi anketi: şiddet, kumar, sohbet yok.
 4. Mağaza sayfası: `store/magaza-metni.tr.md` ve `store/store-listing.en.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (`store/logo/feature-graphic.png`), en az 2 telefon ekran görüntüsü.
@@ -182,6 +182,6 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 - **Arayüz.** Ana eylemler (günün tekrarı, Sınav, Rövanş, zorlandıklarım, Kodum var, Öğretmen, paylaş) en üstte; renk ve süre açıklamaları kapalı kutularda; kurulum ekranlarında seçim bir özet satırıdır (“Değiştir” ile açılır), Başla üstte kalır; sınav, rövanş ve ödev turunda Ana sayfa ya da Android geri tuşu önce “Turdan çıkılsın mı?” diye sorar (kutu açıkken geçen süre sayılmaz); alt bilgi yalnız ana sayfada.
 - **Büyükler kapısı kaldırıldı** (iki biçimde de).
 - **Ses ve titreşim.** Doğru, yanlış ve tur sonunda kısık, kısa sesler (Web Audio; ses dosyası yok); yanlış cevapta kısa, hafif titreşim (`@capacitor/haptics`). İkisi de ana sayfadaki Ayarlar’dan ayrı ayrı kapatılır.
-- **Günlük hatırlatma** (yalnız uygulama, `@capacitor/local-notifications`): Ayarlar’dan açılır, saat seçilir (varsayılan 18:00). İzin yalnız açılırken sorulur. Önümüzdeki 14 gün için birer bildirim kurulur; o günün tekrarı yapıldıysa o gün bildirim gelmez; uygulama 14 gün açılmazsa hatırlatma kendiliğinden durur. Bildirim simgesi `ci/res/drawable/ic_stat_tabloom.xml`.
+- **Günlük hatırlatma** (yalnız uygulama, `@capacitor/local-notifications`): Ayarlar’dan açılır, saat seçilir (varsayılan 18:00). İzin yalnız açılırken sorulur. Önümüzdeki 14 gün için birer bildirim kurulur; o günün tekrarı yapıldıysa o gün bildirim gelmez; uygulama 14 gün açılmazsa hatırlatma kendiliğinden durur. Bildirim simgesi `ci/res/drawable/ic_stat_tabloom.xml`; CI bunu ve izin düzeltmesini `ci/android_patch.py` ile uygular.
 - **Kimlik ve iletişim.** appId `com.pekerakademi.tabloom`; yayıncı Peker Academy; pekeracademy@gmail.com; gizlilik sayfası `site/gizlilik.html`.
 

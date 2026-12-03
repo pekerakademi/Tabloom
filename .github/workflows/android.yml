@@ -50,8 +50,8 @@ jobs:
       - name: Simgeler ve açılış ekranları
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#1A2331' --iconBackgroundColorDark '#1A2331' --splashBackgroundColor '#FCFAF6' --splashBackgroundColorDark '#11151C' --assetPath store/assets
 
-      - name: Bildirim simgesi
-        run: mkdir -p android/app/src/main/res/drawable && cp ci/res/drawable/ic_stat_tabloom.xml android/app/src/main/res/drawable/
+      - name: Bildirim simgesi ve izinler
+        run: python3 ci/android_patch.py && grep -n "SCHEDULE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
 
       - name: Eşitle
         run: npx cap sync android
