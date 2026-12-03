@@ -3,13 +3,14 @@
 #   testler → sayfa (node build.js) → Capacitor Android projesi → simge ve açılış ekranları → APK
 # APK, deponun "Releases" bölümüne "test-N" adıyla eklenir; en yenisi her zaman .../releases/latest adresindedir.
 # Aynı dosya bir de "tabloom.apk" adıyla eklenir: .../releases/latest/download/tabloom.apk her zaman en yeni sürümü indirir.
-# İmza: ci/debug.keystore (yalnız test için; Play Store'a giden sürüm ayrı bir yükleme anahtarıyla imzalanır).
+# İmza: ci/debug.keystore (yalnız test için; Play Store'a giden sürüm play.yml'de ayrı bir yükleme anahtarıyla imzalanır).
+# Play sürümü dosyaları (ci/play.json, ci/keys, play.yml, store/play) değişince test sürümü derlenmez.
 name: Android test sürümü
 
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'ci/play.json', 'ci/keys/**', '.github/workflows/play.yml', 'store/play/**']
   workflow_dispatch:
 
 permissions:

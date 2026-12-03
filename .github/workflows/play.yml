@@ -1,0 +1,194 @@
+# Times Tabloom · Play Store sürümü (imzalı AAB)
+# Ne zaman çalışır: ci/play.json değişip main dalına gönderilince ya da Actions sekmesinden elle başlatınca.
+# Yeni bir Play sürümü için ci/play.json içindeki versionCode bir artırılır (versionName isteğe göre değişir).
+#
+# Yükleme anahtarı
+#   - Depo sırrı UPLOAD_KEY_PASSPHRASE gerekir: yalnız Peker Hoca'nın bildiği, en az 16 karakterlik parola.
+#     Bu parola sohbete, koda ya da kayıtlara yazılmaz; yalnız GitHub > Settings > Secrets and variables > Actions'a girilir.
+#   - ci/keys/upload.tar.enc yoksa ve daha önce hiç play-N sürümü çıkmadıysa anahtar burada BİR KEZ üretilir,
+#     bu parolayla şifrelenip (AES-256, PBKDF2 600000 tur) depoya eklenir. Anahtarın açık hâli hiçbir yerde kalmaz.
+#   - Dosya varsa parolayla açılır ve AAB bununla imzalanır. Play Store uygulamayı Google'ın tuttuğu ayrı bir
+#     uygulama imzalama anahtarıyla yeniden imzalar (Play App Signing); yükleme anahtarı kaybolursa Play Console'dan sıfırlanır.
+#   - Yedek: şifreli dosya depoda durur; Peker Hoca kendi bilgisayarında şu komutla açabilir:
+#       openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in ci/keys/upload.tar.enc | tar -xzf -
+#
+# Çıktı: Releases bölümünde "play-<versionCode>" adlı ön sürüm (latest değildir; indirme sayfası test APK'sını göstermeye devam eder)
+#        ve ekinde tabloom-<versionName>-<versionCode>.aab. Bu dosya Play Console'a yüklenir, telefona doğrudan kurulmaz.
+name: Play Store sürümü
+
+on:
+  push:
+    branches: [main]
+    paths: ['ci/play.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-store
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.c.outputs.ok }}
+    steps:
+      - name: Parola sırrı var mı
+        id: c
+        env:
+          P: ${{ secrets.UPLOAD_KEY_PASSPHRASE }}
+        run: |
+          if [ -z "$P" ]; then
+            echo "::notice::UPLOAD_KEY_PASSPHRASE sırrı henüz eklenmemiş; Play sürümü derlenmedi."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [ ${#P} -lt 16 ]; then
+            echo "::error::UPLOAD_KEY_PASSPHRASE en az 16 karakter olmalı."
+            exit 1
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  aab:
+    needs: check
+    if: needs.check.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sürüm bilgisi
+        id: v
+        run: |
+          NAME=$(jq -r .versionName ci/play.json)
+          CODE=$(jq -r .versionCode ci/play.json)
+          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "::error::ci/play.json: versionCode bir tam sayı olmalı."; exit 1; }
+          [[ "$NAME" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::ci/play.json: versionName 1.0.0 biçiminde olmalı."; exit 1; }
+          if gh release view "play-$CODE" >/dev/null 2>&1; then
+            echo "::error::play-$CODE zaten var. ci/play.json içindeki versionCode bir artırılmalı."
+            exit 1
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+
+      - name: Testler
+        run: node test/logic.js && node test/i18n.js
+
+      - name: Sayfayı derle
+        run: node build.js
+
+      - name: Android projesini oluştur
+        run: npx cap add android
+
+      - name: Simgeler ve açılış ekranları
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#1A2331' --iconBackgroundColorDark '#1A2331' --splashBackgroundColor '#FCFAF6' --splashBackgroundColorDark '#11151C' --assetPath store/assets
+
+      - name: Bildirim simgesi ve izinler
+        run: python3 ci/android_patch.py
+
+      - name: Eşitle
+        run: npx cap sync android
+
+      - name: Sürüm numarası ve hedef API
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ steps.v.outputs.code }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"${{ steps.v.outputs.name }}\"/" android/app/build.gradle
+          grep -E "applicationId|versionCode|versionName" android/app/build.gradle
+          grep -q "versionCode ${{ steps.v.outputs.code }}$" android/app/build.gradle || { echo "::error::versionCode yazılamadı"; exit 1; }
+          grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
+          T=$(grep -oP 'targetSdkVersion\s*=\s*\K[0-9]+' android/variables.gradle)
+          [ "${T:-0}" -ge 36 ] || { echo "::error::targetSdkVersion ${T:-?}. Google Play yeni uygulamalar için en az 36 istiyor."; exit 1; }
+
+      - name: AAB (Android App Bundle)
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+
+      - name: Bildirim ve izin denetimi
+        run: |
+          M=$(find android/app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Birleşik manifest: $M"
+          grep -o 'uses-permission[^>]*' "$M" | sort -u
+          if grep -q 'SCHEDULE_EXACT_ALARM' "$M"; then echo "::error::SCHEDULE_EXACT_ALARM izni hâlâ var."; exit 1; fi
+          if grep -q 'android:debuggable="true"' "$M"; then echo "::error::Sürüm paketi debuggable olmamalı."; exit 1; fi
+
+      - name: Yükleme anahtarı
+        id: key
+        env:
+          P: ${{ secrets.UPLOAD_KEY_PASSPHRASE }}
+        run: |
+          KDIR="$RUNNER_TEMP/key"; mkdir -p "$KDIR"; chmod 700 "$KDIR"
+          ENC=ci/keys/upload.tar.enc
+          if [ ! -f "$ENC" ]; then
+            if gh release list --limit 200 --json tagName -q '.[].tagName' | grep -q '^play-'; then
+              echo "::error::Şifreli anahtar dosyası yok ama daha önce Play sürümü çıkmış. Yeni anahtar üretilmez; ci/keys/upload.tar.enc geri getirilmeli."
+              exit 1
+            fi
+            KS_PASS=$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-40)
+            echo "::add-mask::$KS_PASS"
+            printf '%s' "$KS_PASS" > "$KDIR/upload.pass"
+            keytool -genkeypair -noprompt -keystore "$KDIR/upload.jks" -storetype PKCS12 -alias upload \
+              -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Peker Academy, O=Peker Academy, C=TR" \
+              -storepass:file "$KDIR/upload.pass" -keypass:file "$KDIR/upload.pass"
+            mkdir -p ci/keys
+            tar -C "$KDIR" -czf - upload.jks upload.pass | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:P -out "$ENC"
+            # Şifreli dosyanın aynı parolayla açıldığını doğrula
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:P -in "$ENC" | tar -tzf - | grep -q upload.jks
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$ENC"
+            git commit -m "Play yükleme anahtarı (parolayla şifreli) [skip ci]"
+            git pull --rebase --autostash origin main
+            git push origin HEAD:main
+            echo "Yeni yükleme anahtarı üretildi ve şifreli olarak depoya eklendi."
+          else
+            if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:P -in "$ENC" | tar -C "$KDIR" -xzf - ; then
+              echo "::error::Parola şifreli anahtarı açmadı. UPLOAD_KEY_PASSPHRASE sırrı ilk kullanılan parolayla aynı olmalı."
+              exit 1
+            fi
+            echo "::add-mask::$(cat "$KDIR/upload.pass")"
+          fi
+          FP=$(keytool -list -v -keystore "$KDIR/upload.jks" -storepass:file "$KDIR/upload.pass" -alias upload | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+          echo "Yükleme sertifikası SHA-256: $FP"
+          echo "fp=$FP" >> "$GITHUB_OUTPUT"
+          echo "dir=$KDIR" >> "$GITHUB_OUTPUT"
+
+      - name: İmzala ve doğrula
+        id: sign
+        run: |
+          SRC=android/app/build/outputs/bundle/release/app-release.aab
+          OUT="tabloom-${{ steps.v.outputs.name }}-${{ steps.v.outputs.code }}.aab"
+          if unzip -l "$SRC" | grep -qE 'META-INF/.*\.(RSA|EC|DSA)$'; then echo "::error::Paket zaten imzalı geldi."; exit 1; fi
+          cp "$SRC" "$OUT"
+          KDIR="${{ steps.key.outputs.dir }}"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$KDIR/upload.jks" -storepass:file "$KDIR/upload.pass" "$OUT" upload
+          jarsigner -verify "$OUT" | tee verify.txt
+          grep -q "jar verified" verify.txt
+          ls -l "$OUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key"
+
+      - name: Releases bölümüne ekle
+        run: |
+          gh release create "play-${{ steps.v.outputs.code }}" "${{ steps.sign.outputs.out }}" \
+            --target "${{ github.sha }}" --prerelease --latest=false \
+            --title "Tabloom ${{ steps.v.outputs.name }} (${{ steps.v.outputs.code }}) · Play Store" \
+            --notes "Google Play Console'a yüklenecek imzalı paket (AAB). Telefona doğrudan kurulmaz; telefonda denemek için test-N sürümlerindeki APK kullanılır. Sürüm: ${{ steps.v.outputs.name }}, sürüm kodu: ${{ steps.v.outputs.code }}. Yükleme sertifikası SHA-256: ${{ steps.key.outputs.fp }}"
