@@ -10,23 +10,19 @@
   },
   "app": {
     "title": "Çarpım Tablosu",
-    "intro": "20 × 20’lik tablonun dört bölgesi var. Soruları çöz, karelerini boya, arkadaşınla rövanş yap.",
+    "intro": "Tablolarını çöz, karelerini boya, arkadaşınla rövanş yap.",
     "home": "Ana sayfa",
     "lang": "Dil",
-    "footerPlain": "Bölge 1: 10’a kadar çarpım tablosu · Bölge 2–4: 20’ye kadar genişletme",
-    "getApp": "Uygulamayı indir"
+    "getApp": "Uygulamayı indir",
+    "privacy": "Gizlilik"
   },
   "region": {
     "name": "Bölge {g}",
     "pair": "Bölge 2–3",
-    "pairNote": "Bölge 2 ile Bölge 3 aynı çarpımları içerir (7 × 13 ile 13 × 7); birini seçince ikisi birlikte seçilir.",
     "pairGrid": "Bölge 2–3 · 1–10 × 11–20 (11–20 × 1–10 ile aynı çarpımlar)",
     "list": "Bölge {list}"
   },
   "map": {
-    "title": "Tablom",
-    "tapHint": "bölgeye dokun, sayıları aşağıda",
-    "onTarget": "hedefte {n} / 100",
     "empty": "Sınav, rövanş ya da günün tekrarında çözdüğün işlemler burada renklenir.",
     "practice": "Zorlandıklarımı çalış",
     "practiceCount": {
@@ -36,6 +32,68 @@
     "move": "Tablomu taşı ya da öğretmene göster",
     "reset": "Tablomu sıfırla",
     "resetSure": "Emin misin? Evet, tablomu sıfırla"
+  },
+  "tbl": {
+    "n": {
+      "2": "2’ler",
+      "3": "3’ler",
+      "4": "4’ler",
+      "5": "5’ler",
+      "6": "6’lar",
+      "7": "7’ler",
+      "8": "8’ler",
+      "9": "9’lar",
+      "10": "10’lar",
+      "11": "11’ler",
+      "12": "12’ler",
+      "13": "13’ler",
+      "14": "14’ler",
+      "15": "15’ler",
+      "16": "16’lar",
+      "17": "17’ler",
+      "18": "18’ler",
+      "19": "19’lar",
+      "20": "20’ler"
+    },
+    "long": {
+      "2": "2’ler tablosu",
+      "3": "3’ler tablosu",
+      "4": "4’ler tablosu",
+      "5": "5’ler tablosu",
+      "6": "6’lar tablosu",
+      "7": "7’ler tablosu",
+      "8": "8’ler tablosu",
+      "9": "9’lar tablosu",
+      "10": "10’lar tablosu",
+      "11": "11’ler tablosu",
+      "12": "12’ler tablosu",
+      "13": "13’ler tablosu",
+      "14": "14’ler tablosu",
+      "15": "15’ler tablosu",
+      "16": "16’lar tablosu",
+      "17": "17’ler tablosu",
+      "18": "18’ler tablosu",
+      "19": "19’lar tablosu",
+      "20": "20’ler tablosu"
+    },
+    "mine": "Tablolarım",
+    "small": "2’ler – 10’lar",
+    "big": "11’ler – 20’ler",
+    "tap": "Bir tabloya dokun: işlemlerini gör, çalış ya da sınav ol.",
+    "onTarget": "Hedefte {n} / {m}",
+    "practice": "Çalış",
+    "practiceSub": {
+      "one": "hedefte olmayan {n} işlem",
+      "other": "hedefte olmayan {n} işlem"
+    },
+    "practiceAll": "hepsi hedefte · tekrar et",
+    "exam": "Sınav",
+    "examSub": "{n} soru",
+    "full": "20 × 20 tablonun tamamı",
+    "fullTitle": "20 × 20 tablo",
+    "fullNote": "Satır başındaki sayıya dokunarak o tablonun sayfasını aç.",
+    "colors": "Renkler ne anlatıyor?",
+    "back": "Tablolarım"
   },
   "status": {
     "g": "Kalıcı ezber",
@@ -51,11 +109,12 @@
     "r": "Tekrar"
   },
   "rules": {
-    "times": "Ezberden sayılan süre: Bölge 1’de 3 sn, Bölge 2–3’te 4 sn, Bölge 4’te 5 sn. Hesaplayarak sayılan süre: 10, 20 ve 30 sn. Eksik çarpanda ve bölmede 1 sn fazladan. Isınmada ölçülen yazma süren de eklenir.",
-    "target": "Bölge 1’de hedef kalıcı ezber: bir işlemi iki farklı günde ezber hızında yapınca kare koyu yeşil olur. Bölge 2–4’te hedef süresi içinde hesap.",
+    "times": "Ezberden sayılan süre: iki çarpan da 10 ya da daha küçükse 3 sn, biri 10’dan büyükse 4 sn, ikisi de büyükse 5 sn. Hesaplayarak sayılan süre: 10, 20 ve 30 sn. Eksik çarpanda ve bölmede 1 sn fazladan. Isınmada ölçülen yazma süren de eklenir.",
+    "target": "10’a kadar tablolarda hedef kalıcı ezber: bir işlemi iki farklı günde ezber hızında yapınca kare koyu yeşil olur. Bir çarpanı 10’dan büyük olan işlemlerde hedef, süresi içinde hesaplamak.",
     "points": "Ezberden doğru cevap 15, hesaplayarak doğru cevap 10, uzun süren doğru cevap 5 puan. Yanlışta puan düşmez.",
     "summary": "Puanlar nasıl hesaplanıyor?",
-    "tie": "Puanlar eşitse doğru cevapları daha kısa sürede veren kazanır."
+    "tie": "Puanlar eşitse doğru cevapları daha kısa sürede veren kazanır.",
+    "timesSummary": "Süreler ve hedef nasıl belirleniyor?"
   },
   "daily": {
     "title": "Günün tekrarı",
@@ -78,8 +137,6 @@
     "code": "Kodum var"
   },
   "set": {
-    "regions": "Hangi bölgede çalışmak istersin?",
-    "regionsMany": "Birden fazla seçebilirsin.",
     "tables": "Tablolar",
     "all": "Hepsi",
     "ops": "Sorular",
@@ -94,15 +151,18 @@
       "d": "bölme"
     },
     "tablesLabel": "Tablolar",
-    "errRegion": "En az bir bölge seç.",
     "errTable": "En az bir tablo ve bir soru türü seç.",
-    "errEmpty": "Seçtiğin bölgelerde bu tablolardan işlem yok; tablo seçimini değiştir.",
     "name": "Rumuzun",
     "name2": "Arkadaşının rumuzu",
     "namePh": "Takma ad",
     "nameNote": "Gerçek adını yazma; takma ad yeterli.",
     "nameNote2": "Gerçek adınızı yazmayın; takma ad yeterli.",
-    "start": "Başla"
+    "start": "Başla",
+    "upTo10": "10’a kadar",
+    "upTo20": "20’ye kadar",
+    "upToLabel": "Kaça kadar sorulsun?",
+    "sel": "Seçimin",
+    "change": "Değiştir"
   },
   "warm": {
     "title": "Isınma",
@@ -130,6 +190,12 @@
     "hintTitle": "Bir yol:",
     "sec": "sn"
   },
+  "leave": {
+    "title": "Turdan çıkılsın mı?",
+    "text": "Çıkarsan bu tur yarıda kalır ve sonucu çıkmaz.",
+    "stay": "Devam et",
+    "go": "Çık"
+  },
   "hint": {
     "h1": "{m} × 1 = {m}. Bir sayının 1 katı kendisidir.",
     "h10": "{m} × 10: {m} sayısının sağına 0 yazılır, {p}.",
@@ -149,7 +215,7 @@
   },
   "exam": {
     "title": "Sınav",
-    "desc": "{n} soru. Süre sınırı yok; ne kadar hızlı cevapladığına göre ezberden mi hesaplayarak mı bulduğun ayrılır. Ezberden 15, hesaplayarak 10, uzun süren doğru cevap 5 puan.",
+    "desc": "{n} soru. Süre sınırı yok; ne kadar hızlı cevapladığına göre ezberden mi hesaplayarak mı bulduğun ayrılır.",
     "msgHigh": "Çok iyi!",
     "msgMid": "İyi gidiyorsun!",
     "msgLow": "Güzel bir başlangıç!",
@@ -269,14 +335,6 @@
     "counts": "Kalıcı ezber {g} · ezber {n} · hesaplayarak {h} · uzun sürdü {y} · tekrar {r}",
     "send": "Tablomu gönder"
   },
-  "gate": {
-    "title": "Büyükler için",
-    "text": "Bu bölüm uygulamanın dışına çıkar. Devam etmek için bir yetişkin aşağıdaki işlemin sonucunu yazsın.",
-    "ph": "Sonuç",
-    "go": "Devam",
-    "err": "Bu bölüm büyükler için. Yeni işlemi deneyin.",
-    "cancel": "Vazgeç"
-  },
   "share": {
     "app": "Başka uygulamayla",
     "copy": "Mesajı kopyala",
@@ -287,6 +345,20 @@
     "btn": "Uygulamayı paylaş",
     "text": "Arkadaşına, öğretmenine ya da ailene gönder. Bağlantıyı açan, tarayıcıda hemen oynayabilir ya da uygulamayı indirebilir.",
     "msg": "{app}: çarpım tablosunu oyunla öğrenmek için ücretsiz uygulama. Reklam yok, hesap yok. Tarayıcıda oyna ya da indir: {url}"
+  },
+  "pref": {
+    "title": "Ayarlar",
+    "snd": "Ses",
+    "vib": "Titreşim",
+    "rem": "Günlük hatırlatma",
+    "on": "açık",
+    "off": "kapalı",
+    "time": "Hatırlatma saati",
+    "remNote": "Her gün bu saatte bir bildirim gelir. O günün tekrarını yaptıysan bildirim gelmez.",
+    "denied": "Bildirim izni verilmedi. İstersen telefonun ayarlarından Tabloom için bildirimlere izin verebilirsin."
+  },
+  "rem": {
+    "body": "Bugünkü çarpım tablosu turu seni bekliyor."
   },
   "hw": {
     "teacherLink": "Öğretmenim: ödev hazırla",

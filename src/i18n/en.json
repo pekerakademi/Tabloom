@@ -10,23 +10,19 @@
   },
   "app": {
     "title": "Times Tables",
-    "intro": "The 20 × 20 table has four regions. Answer the questions, colour the squares and challenge a friend to a rematch.",
+    "intro": "Solve your tables, colour in the squares and challenge a friend.",
     "home": "Home",
     "lang": "Language",
-    "footerPlain": "Region 1: times tables up to 10 · Regions 2–4: extension up to 20",
-    "getApp": "Get the app"
+    "getApp": "Get the app",
+    "privacy": "Privacy"
   },
   "region": {
     "name": "Region {g}",
     "pair": "Regions 2–3",
-    "pairNote": "Regions 2 and 3 contain the same products (7 × 13 and 13 × 7), so choosing one selects both.",
     "pairGrid": "Regions 2–3 · 1–10 × 11–20 (same products as 11–20 × 1–10)",
     "list": "Region {list}"
   },
   "map": {
-    "title": "My table",
-    "tapHint": "tap a region to see its numbers below",
-    "onTarget": "on target {n} / 100",
     "empty": "Facts you answer in tests, rematches or the daily review are coloured here.",
     "practice": "Practise my tricky facts",
     "practiceCount": {
@@ -36,6 +32,68 @@
     "move": "Move my table or show it to my teacher",
     "reset": "Reset my table",
     "resetSure": "Are you sure? Yes, reset my table"
+  },
+  "tbl": {
+    "n": {
+      "2": "2s",
+      "3": "3s",
+      "4": "4s",
+      "5": "5s",
+      "6": "6s",
+      "7": "7s",
+      "8": "8s",
+      "9": "9s",
+      "10": "10s",
+      "11": "11s",
+      "12": "12s",
+      "13": "13s",
+      "14": "14s",
+      "15": "15s",
+      "16": "16s",
+      "17": "17s",
+      "18": "18s",
+      "19": "19s",
+      "20": "20s"
+    },
+    "long": {
+      "2": "2 times table",
+      "3": "3 times table",
+      "4": "4 times table",
+      "5": "5 times table",
+      "6": "6 times table",
+      "7": "7 times table",
+      "8": "8 times table",
+      "9": "9 times table",
+      "10": "10 times table",
+      "11": "11 times table",
+      "12": "12 times table",
+      "13": "13 times table",
+      "14": "14 times table",
+      "15": "15 times table",
+      "16": "16 times table",
+      "17": "17 times table",
+      "18": "18 times table",
+      "19": "19 times table",
+      "20": "20 times table"
+    },
+    "mine": "My tables",
+    "small": "2s – 10s",
+    "big": "11s – 20s",
+    "tap": "Tap a table to see its facts, practise or take a test.",
+    "onTarget": "On target {n} / {m}",
+    "practice": "Practise",
+    "practiceSub": {
+      "one": "{n} fact not on target yet",
+      "other": "{n} facts not on target yet"
+    },
+    "practiceAll": "all on target · review",
+    "exam": "Test",
+    "examSub": "{n} questions",
+    "full": "The whole 20 × 20 table",
+    "fullTitle": "The 20 × 20 table",
+    "fullNote": "Tap the number at the start of a row to open that table.",
+    "colors": "What do the colours mean?",
+    "back": "My tables"
   },
   "status": {
     "g": "Memorised for good",
@@ -51,11 +109,12 @@
     "r": "To practise"
   },
   "rules": {
-    "times": "Counts as from memory: within 3 s in Region 1, 4 s in Regions 2–3 and 5 s in Region 4. Counts as worked out: within 10, 20 and 30 s. Missing-factor and division questions get 1 extra second. Your typing time measured in the warm-up is added too.",
-    "target": "In Region 1 the goal is to memorise for good: answer a fact at memory speed on two different days and its square turns dark green. In Regions 2–4 the goal is to work it out in time.",
+    "times": "Counts as from memory: within 3 s when both factors are 10 or less, 4 s when one is bigger than 10 and 5 s when both are. Counts as worked out: within 10, 20 and 30 s. Missing-factor and division questions get 1 extra second. Your typing time measured in the warm-up is added too.",
+    "target": "Up to 10 × 10 the goal is to memorise for good: answer a fact at memory speed on two different days and its square turns dark green. When a factor is bigger than 10, the goal is to work it out in time.",
     "points": "A correct answer from memory scores 15, a worked-out one 10 and a slow one 5. Wrong answers lose no points.",
     "summary": "How are points scored?",
-    "tie": "If the points are equal, whoever gave the correct answers in less time wins."
+    "tie": "If the points are equal, whoever gave the correct answers in less time wins.",
+    "timesSummary": "How are the times and goals set?"
   },
   "daily": {
     "title": "Daily review",
@@ -78,8 +137,6 @@
     "code": "I have a code"
   },
   "set": {
-    "regions": "Which region would you like to practise?",
-    "regionsMany": "You can choose more than one.",
     "tables": "Tables",
     "all": "All",
     "ops": "Questions",
@@ -94,15 +151,18 @@
       "d": "division"
     },
     "tablesLabel": "Tables",
-    "errRegion": "Choose at least one region.",
     "errTable": "Choose at least one table and one question type.",
-    "errEmpty": "There are no facts from these tables in the regions you chose; change the tables.",
     "name": "Your nickname",
     "name2": "Your friend’s nickname",
     "namePh": "Nickname",
     "nameNote": "Don’t use your real name; a nickname is enough.",
     "nameNote2": "Don’t use your real names; nicknames are enough.",
-    "start": "Start"
+    "start": "Start",
+    "upTo10": "up to 10",
+    "upTo20": "up to 20",
+    "upToLabel": "Up to which number?",
+    "sel": "Your choice",
+    "change": "Change"
   },
   "warm": {
     "title": "Warm-up",
@@ -130,6 +190,12 @@
     "hintTitle": "One way:",
     "sec": "s"
   },
+  "leave": {
+    "title": "Leave this round?",
+    "text": "If you leave, this round stops and there will be no result.",
+    "stay": "Keep playing",
+    "go": "Leave"
+  },
   "hint": {
     "h1": "{m} × 1 = {m}. Any number times 1 is itself.",
     "h10": "{m} × 10: write a 0 after {m}, {p}.",
@@ -149,7 +215,7 @@
   },
   "exam": {
     "title": "Test",
-    "desc": "{n} questions. There is no time limit; how fast you answer shows whether you knew it from memory or worked it out. From memory 15, worked out 10, slow but correct 5 points.",
+    "desc": "{n} questions. There is no time limit; how fast you answer shows whether you knew it from memory or worked it out.",
     "msgHigh": "Excellent!",
     "msgMid": "You’re doing well!",
     "msgLow": "A good start!",
@@ -269,14 +335,6 @@
     "counts": "Memorised for good {g} · memorised {n} · worked out {h} · took a while {y} · to practise {r}",
     "send": "Send my table"
   },
-  "gate": {
-    "title": "For grown-ups",
-    "text": "This part leaves the app. To continue, a grown-up should type the answer below.",
-    "ph": "Answer",
-    "go": "Continue",
-    "err": "This part is for grown-ups. Please try the new one.",
-    "cancel": "Cancel"
-  },
   "share": {
     "app": "Another app",
     "copy": "Copy the message",
@@ -287,6 +345,20 @@
     "btn": "Share the app",
     "text": "Send it to a friend, a teacher or your family. Whoever opens the link can play in the browser right away or get the app.",
     "msg": "{app}: a free app for learning times tables through play. No ads, no accounts. Play in your browser or download it: {url}"
+  },
+  "pref": {
+    "title": "Settings",
+    "snd": "Sound",
+    "vib": "Vibration",
+    "rem": "Daily reminder",
+    "on": "on",
+    "off": "off",
+    "time": "Reminder time",
+    "remNote": "A notification comes at this time every day. If you have already done that day’s review, it doesn’t come.",
+    "denied": "Notifications are not allowed. You can allow them for Tabloom in your phone’s settings."
+  },
+  "rem": {
+    "body": "Today’s times tables round is waiting for you."
   },
   "hw": {
     "teacherLink": "I’m a teacher: set homework",

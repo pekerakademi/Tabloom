@@ -1,7 +1,10 @@
 # Times Tabloom
 
-Çarpım tablosu oyunu: 20 × 20 tablo, dört bölge, sınav, rövanş, günün tekrarı, öğretmen ödevi. Türkçe ve İngilizce.
-Uygulama internete bağlanmaz; ilerleme yalnız cihazda kalır.
+Çarpım tablosu oyunu: 2’lerden 20’lere tablolar (10’a ya da 20’ye kadar), sınav, rövanş, günün tekrarı, öğretmen ödevi; kısık sesler, hafif titreşim, isteğe bağlı günlük hatırlatma. Türkçe ve İngilizce.
+Uygulama kendiliğinden internete bağlanmaz; ilerleme yalnız cihazda kalır.
+
+Yayıncı: Peker Academy · pekeracademy@gmail.com · Gizlilik: https://pekerakademi.github.io/Tabloom/gizlilik.html
+Uygulama kimliği: `com.pekerakademi.tabloom`
 
 ## Android test sürümü
 
@@ -9,7 +12,7 @@ Her gönderimde GitHub Actions uygulamayı derler ve APK dosyasını bu deponun 
 
 1. Telefonda https://github.com/pekerakademi/Tabloom/releases/latest adresini açın, `tabloom-test-N.apk` dosyasına dokunun.
 2. İndirme bitince dosyayı açın. Android, bu kaynaktan uygulama kurmaya izin vermenizi ister; izin verin.
-3. Sonraki test sürümleri öncekinin üzerine kurulur, ilerleme silinmez.
+3. Sonraki test sürümleri öncekinin üzerine kurulur, ilerleme silinmez. (4.12.2026’dan önceki test sürümleri eski kimlikle kurulmuştu; yenisi ayrı bir uygulama olarak gelir.)
 
 Derlemeyi elle başlatmak için: **Actions → Android test sürümü → Run workflow**.
 
@@ -21,7 +24,8 @@ build.js        node build.js → dist/web (claude.ai sayfası) ve dist/www (uyg
 extract.js      tek dosyalık sayfadan src/ klasörünü geri kurar
 store/          simgeler, açılış ekranları, logo, yazı tipi, mağaza metinleri ve gizlilik taslakları
 test/           logic.js, i18n.js (Node); e2e*.py (Playwright)
-ci/             test imzası (yalnız test sürümleri için)
+site/           GitHub Pages ek sayfaları: indir.html, gizlilik.html (store/privacy_page.py üretir)
+ci/             test imzası (yalnız test sürümleri için) ve bildirim simgesi
 .github/        derleme akışı
 ```
 
@@ -34,6 +38,7 @@ npm install
 node build.js
 npx cap add android
 npm run assets -- --android
+mkdir -p android/app/src/main/res/drawable && cp ci/res/drawable/ic_stat_tabloom.xml android/app/src/main/res/drawable/
 npx cap sync android
 npx cap open android
 ```

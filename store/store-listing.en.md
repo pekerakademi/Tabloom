@@ -10,13 +10,13 @@ Check the current character limits on each store before submitting.
 
 **Google Play title** (max 30): Times Tabloom: Multiplication
 
-**Google Play short description** (max 80): Times tables to 20 × 20: quiz, rematch with friends and a 5-fact daily review.
+**Google Play short description** (max 80): Times tables from 2s to 20s: quiz, rematch and a 5-fact daily review.
 
 **Full description**
 
 Learn your times tables through play, and make them stick. Every fact you know by heart turns green: watch your table bloom.
 
-The 20 × 20 table is split into four regions. Region 1 is the classic tables up to 10; the others extend to 20. You choose which regions to practise.
+Every table from the 2s to the 20s has its own tile. Tap one to see its facts, practise it or take a test. You choose whether to go up to 10 or up to 20.
 
 • Quiz: 20 questions. At the end your table shows which facts you know by heart and which you still work out.
 • By heart or worked out? Every answer is timed. Quick answers count as memorised, slower ones as calculated. Answer a fact at memory speed on two different days and it becomes permanent.
@@ -24,18 +24,22 @@ The 20 × 20 table is split into four regions. Region 1 is the classic tables up
 • Strategy hints: when you get stuck, shortcuts for ×9, ×5, ×11 and more.
 • Warm-up: your typing speed is measured so the time limits fit you.
 • Rematch: solve the same questions as a friend, on the same phone or with an invite code.
-• Teacher homework: a teacher picks the regions, tables, number of questions, a goal and a due date, then sends a link. Each student’s best result comes back as a message, and the teacher sees the class list and the facts the class found hardest.
+• Teacher homework: a teacher picks the tables, how far to go, number of questions, a goal and a due date, then sends a link. Each student’s best result comes back as a message, and the teacher sees the class list and the facts the class found hardest.
 • Division too: multiplication, missing-factor and division questions.
 • Progress code: move your table to another device.
+• Quiet sounds and a light vibration (both can be turned off), and an optional daily reminder.
 
-No ads, no purchases, no accounts. The app never connects to the internet; your progress stays on your device. Before the share sheet opens, a question for a grown-up appears.
+No ads, no purchases, no accounts. The app does not connect to the internet on its own; your progress stays on your device.
 
 English and Turkish.
 
 **Keywords** (App Store, max 100 characters, comma-separated; words already in the name and subtitle are left out because the App Store searches those too):
 tables,division,math,maths,practice,kids,school,memorize,memorise,game,quiz,drill
 
-**Category:** Education (App Store: decide between the Kids 6–8 and 9–11 bands)
+**Category:** Education (decided 4 Dec 2026: Education on the App Store, not the Kids category; on Google Play the target age groups are declared accurately)
 
-**Support URL:** [contact email or page]
-**Privacy policy URL:** [public link]
+**Developer name:** Peker Academy (shown on Google Play; on the App Store an individual account shows the legal name as seller)
+**Support / contact email:** pekeracademy@gmail.com
+**Website:** https://pekerakademi.github.io/Tabloom/
+**Privacy policy URL:** https://pekerakademi.github.io/Tabloom/gizlilik.html
+**App ID (package name):** com.pekerakademi.tabloom (cannot be changed after the first upload)

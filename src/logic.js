@@ -8,6 +8,8 @@ var CT = (function () {
   var REGIONS = [1, 2, 3, 4];
   var REG = { 1: [1, 1], 2: [1, 11], 3: [11, 1], 4: [11, 11] };
   var OPS = ['x', 'e', 'd'];
+  // tablo seçimi (4.12.2026): seçilen tablolar, öbür çarpan 1’den 10’a ya da 20’ye kadar
+  var UPTO = [10, 20];
   var wOf = function (v) { return v === 1 ? 0.25 : v === 10 || v === 20 ? 0.6 : v === 11 ? 0.8 : 1; };
   var key = function (a, b) { return Math.min(a, b) + 'x' + Math.max(a, b); };
   var pair = function (k) { return k.split('x').map(Number); };
@@ -41,6 +43,15 @@ var CT = (function () {
     });
     return out;
   }
+  // seçilen tabloların 1–M katları; iki yön de (7 × 3 ve 3 × 7) havuza girer
+  function cellsTM(tables, M) {
+    var seen = {}, out = [];
+    var add = function (r, c) { var id = r + ',' + c; if (seen[id]) return; seen[id] = 1; out.push({ r: r, c: c, k: key(r, c), w: wOf(r) * wOf(c) }); };
+    tables.forEach(function (t) { for (var m = 1; m <= M; m++) { add(t, m); add(m, t); } });
+    return out;
+  }
+  // seçim: { tables, ops, upTo } (yeni) ya da { tables, ops, regions } (eski kodlar; soru üretimi aynen korunur)
+  var cellsFor = function (sel) { return sel.upTo ? cellsTM(sel.tables, sel.upTo) : cellsOf(sel.regions || [], sel.tables); };
   function pickW(r, arr) { var s = 0, i; for (i = 0; i < arr.length; i++) s += arr[i].w; var x = r() * s; for (i = 0; i < arr.length; i++) { x -= arr[i].w; if (x < 0) return arr[i]; } return arr[arr.length - 1]; }
   // ağırlıklı, yerine koymadan; havuz biterse yeniden doldurulur, son üç işlem hemen tekrar gelmez
   function sampleCells(r, cells, n) {
@@ -96,10 +107,10 @@ var CT = (function () {
     }
     return out;
   }
-  function makeSet(seed, regions, tables, ops, n) {
-    var r = rng(seed), T = {}; tables.forEach(function (t) { T[t] = 1; });
-    var pool = cellsOf(regions, tables); if (!pool.length) return [];
-    return build(r, sampleCells(r, pool, n), ops, function (v) { return !!T[v]; }, pool);
+  function makeSet(seed, sel, n) {
+    var r = rng(seed), T = {}; sel.tables.forEach(function (t) { T[t] = 1; });
+    var pool = cellsFor(sel); if (!pool.length) return [];
+    return build(r, sampleCells(r, pool, n), sel.ops, function (v) { return !!T[v]; }, pool);
   }
   // çalışma: bir işlemden tek soru (iki çarpan da “tablo” sayılır)
   function makeOne(seed, k, ops) {
@@ -180,12 +191,16 @@ var CT = (function () {
   var s36 = function (n) { return (n >>> 0).toString(36); };
   var ansEnc = function (ans) { return ans.map(function (a) { return a.res + ('0' + Math.min(Math.max(a.ds, 0), 1295).toString(36)).slice(-2); }).join(''); };
   var ansDec = function (s) { return (s.match(/.{3}/g) || []).map(function (c) { return { res: +c[0], ds: parseInt(c.slice(1), 36) }; }); };
+  // koddaki seçim alanı: yeni sürümde “kaça kadar” (10/20), eski sürümde bölge maskesi
+  var selField = function (S) { return S.upTo ? S.upTo : maskOf(S.regions, REGIONS); };
+  var selFrom = function (isNew, x) { if (isNew) { if (UPTO.indexOf(+x) < 0) throw new Error('kod'); return { upTo: +x }; } return { regions: listOf(+x, REGIONS) }; };
+  var selOk = function (S) { return (S.upTo ? UPTO.indexOf(S.upTo) >= 0 : !!(S.regions && S.regions.length)) && S.tables.length && S.ops.length && cellsFor(S).length; };
   var clampAl = function (v) { v = +v || 0; return Math.max(0, Math.min(20, Math.round(v))); };
-  // rövanş daveti (sürüm 3):
-  // D = { regions, tables, ops, n, names:[a,b], wins:[a,b], al:[a,b] (yazma payları), last:{seed,a:[s0,s1]}|null, cur:{seed,by,ans}|null }
+  // rövanş daveti (sürüm 4; sürüm 3 bölge maskesiyle, okunmaya devam eder):
+  // D = { upTo | regions, tables, ops, n, names:[a,b], wins:[a,b], al:[a,b] (yazma payları), last:{seed,a:[s0,s1]}|null, cur:{seed,by,ans}|null }
   function encode(D) {
     var al = D.al || [0, 0];
-    var f = ['3', maskOf(D.regions, REGIONS), maskOf(D.tables, TABLES), maskOf(D.ops, OPS), D.n, cleanName(D.names[0]), cleanName(D.names[1]), D.wins[0], D.wins[1], clampAl(al[0]).toString(36), clampAl(al[1]).toString(36),
+    var f = [D.upTo ? '4' : '3', selField(D), maskOf(D.tables, TABLES), maskOf(D.ops, OPS), D.n, cleanName(D.names[0]), cleanName(D.names[1]), D.wins[0], D.wins[1], clampAl(al[0]).toString(36), clampAl(al[1]).toString(36),
       D.last ? s36(D.last.seed) : '', D.last ? D.last.a[0] : '', D.last ? D.last.a[1] : '',
       D.cur ? s36(D.cur.seed) : '', D.cur ? D.cur.by : '', D.cur ? D.cur.ans : ''];
     return conv([1].concat(utf8(f.join('|'))), 256, 62).map(function (v) { return B62[v]; }).join('');
@@ -194,10 +209,11 @@ var CT = (function () {
     var vals = String(s).split('').map(function (c) { var v = B62.indexOf(c); if (v < 0) throw new Error('kod'); return v; });
     var b = conv(vals, 62, 256); if (b[0] !== 1) throw new Error('kod');
     var f = new TextDecoder().decode(new Uint8Array(b.slice(1))).split('|');
-    if (f.length !== 17 || f[0] !== '3') throw new Error('kod');
+    if (f.length !== 17 || (f[0] !== '3' && f[0] !== '4')) throw new Error('kod');
     var n = +f[4], ok = function (a) { return a.length === n * 3 && /^([012][0-9a-z]{2})+$/.test(a); };
-    var D = { regions: listOf(+f[1], REGIONS), tables: listOf(+f[2], TABLES), ops: listOf(+f[3], OPS), n: n, names: [cleanName(f[5]), cleanName(f[6])], wins: [+f[7] || 0, +f[8] || 0], al: [clampAl(parseInt(f[9], 36)), clampAl(parseInt(f[10], 36))], last: null, cur: null };
-    if (!D.regions.length || !D.tables.length || !D.ops.length || !(n >= 5 && n <= 30) || !D.names[0] || !cellsOf(D.regions, D.tables).length) throw new Error('kod');
+    var D = selFrom(f[0] === '4', f[1]);
+    D.tables = listOf(+f[2], TABLES); D.ops = listOf(+f[3], OPS); D.n = n; D.names = [cleanName(f[5]), cleanName(f[6])]; D.wins = [+f[7] || 0, +f[8] || 0]; D.al = [clampAl(parseInt(f[9], 36)), clampAl(parseInt(f[10], 36))]; D.last = null; D.cur = null;
+    if (!selOk(D) || !(n >= 5 && n <= 30) || !D.names[0]) throw new Error('kod');
     if (f[11]) { if (!ok(f[12]) || !ok(f[13])) throw new Error('kod'); D.last = { seed: parseInt(f[11], 36), a: [f[12], f[13]] }; }
     if (f[14]) { if (!ok(f[16]) || (f[15] !== '0' && f[15] !== '1')) throw new Error('kod'); D.cur = { seed: parseInt(f[14], 36), by: +f[15], ans: f[16] }; }
     return D;
@@ -237,27 +253,31 @@ var CT = (function () {
   function check(str) { var h = 0x811c9dc5; str = SALT + str; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('000000' + h.toString(36)).slice(-7); }
   var HW_N = [10, 20, 30];
   function hwOk(H) {
-    return /^[0-9a-z]{4,8}$/.test(H.id) && H.regions.length && H.tables.length && H.ops.length && HW_N.indexOf(H.n) >= 0 && H.goal >= 0 && H.goal <= H.n && H.title && H.teacher && cellsOf(H.regions, H.tables).length;
+    return /^[0-9a-z]{4,8}$/.test(H.id) && selOk(H) && HW_N.indexOf(H.n) >= 0 && H.goal >= 0 && H.goal <= H.n && H.title && H.teacher;
   }
+  // ödev ve sonuç kodu: h2 / r2 “kaça kadar” ile (4.12.2026); h1 / r1 bölge maskesiyle okunmaya devam eder
+  var hwHead = function (S) { return Object.assign({ id: S.id }, S.upTo ? { upTo: S.upTo } : { regions: S.regions }); };
   function encodeHW(H) {
-    return pack(['h1', H.id, maskOf(H.regions, REGIONS), maskOf(H.tables, TABLES), maskOf(H.ops, OPS), H.n, H.goal, H.due ? s36(H.due) : '', s36(H.made || 0), cleanText(H.title, 40), cleanText(H.teacher, 30), cleanPhone(H.wa)]);
+    return pack([H.upTo ? 'h2' : 'h1', H.id, selField(H), maskOf(H.tables, TABLES), maskOf(H.ops, OPS), H.n, H.goal, H.due ? s36(H.due) : '', s36(H.made || 0), cleanText(H.title, 40), cleanText(H.teacher, 30), cleanPhone(H.wa)]);
   }
   function decodeHW(s) {
-    var f = unpack(s); if (f.length !== 12 || f[0] !== 'h1') throw new Error('kod');
-    var H = { id: f[1], regions: listOf(+f[2], REGIONS), tables: listOf(+f[3], TABLES), ops: listOf(+f[4], OPS), n: +f[5], goal: +f[6] || 0, due: f[7] ? parseInt(f[7], 36) : 0, made: parseInt(f[8], 36) || 0, title: cleanText(f[9], 40), teacher: cleanText(f[10], 30), wa: cleanPhone(f[11]) };
+    var f = unpack(s); if (f.length !== 12 || (f[0] !== 'h1' && f[0] !== 'h2')) throw new Error('kod');
+    var H = hwHead(Object.assign({ id: f[1] }, selFrom(f[0] === 'h2', f[2])));
+    Object.assign(H, { tables: listOf(+f[3], TABLES), ops: listOf(+f[4], OPS), n: +f[5], goal: +f[6] || 0, due: f[7] ? parseInt(f[7], 36) : 0, made: parseInt(f[8], 36) || 0, title: cleanText(f[9], 40), teacher: cleanText(f[10], 30), wa: cleanPhone(f[11]) });
     if (!hwOk(H)) throw new Error('kod');
     return H;
   }
   // R = { hw: H (wa olmadan), name, seed, ans, al, tries, day }
   function encodeHR(R) {
     var H = R.hw;
-    var f = ['r1', H.id, maskOf(H.regions, REGIONS), maskOf(H.tables, TABLES), maskOf(H.ops, OPS), H.n, H.goal, H.due ? s36(H.due) : '', cleanText(H.title, 40), cleanText(H.teacher, 30),
+    var f = [H.upTo ? 'r2' : 'r1', H.id, selField(H), maskOf(H.tables, TABLES), maskOf(H.ops, OPS), H.n, H.goal, H.due ? s36(H.due) : '', cleanText(H.title, 40), cleanText(H.teacher, 30),
       cleanName(R.name), s36(R.seed), R.ans, clampAl(R.al).toString(36), Math.max(1, Math.min(99, R.tries | 0)), s36(R.day)];
     return pack(f.concat([check(f.join('|'))]));
   }
   function decodeHR(s) {
-    var f = unpack(s); if (f.length !== 17 || f[0] !== 'r1') throw new Error('kod');
-    var H = { id: f[1], regions: listOf(+f[2], REGIONS), tables: listOf(+f[3], TABLES), ops: listOf(+f[4], OPS), n: +f[5], goal: +f[6] || 0, due: f[7] ? parseInt(f[7], 36) : 0, title: cleanText(f[8], 40), teacher: cleanText(f[9], 30), wa: '' };
+    var f = unpack(s); if (f.length !== 17 || (f[0] !== 'r1' && f[0] !== 'r2')) throw new Error('kod');
+    var H = hwHead(Object.assign({ id: f[1] }, selFrom(f[0] === 'r2', f[2])));
+    Object.assign(H, { tables: listOf(+f[3], TABLES), ops: listOf(+f[4], OPS), n: +f[5], goal: +f[6] || 0, due: f[7] ? parseInt(f[7], 36) : 0, title: cleanText(f[8], 40), teacher: cleanText(f[9], 30), wa: '' });
     if (!hwOk(H)) throw new Error('kod');
     var R = { hw: H, name: cleanName(f[10]), seed: parseInt(f[11], 36), ans: f[12], al: clampAl(parseInt(f[13], 36)), tries: +f[14] || 1, day: parseInt(f[15], 36) || 0 };
     if (!R.name || !(R.ans.length === H.n * 3 && /^([012][0-9a-z]{2})+$/.test(R.ans))) throw new Error('kod');
@@ -266,14 +286,14 @@ var CT = (function () {
   }
   // bir ödev denemesinin özeti: doğru, puan, doğru cevaplardaki süre
   function hwScore(H, seed, ansStr, al) {
-    var qs = makeSet(seed, H.regions, H.tables, H.ops, H.n), ans = ansDec(ansStr);
+    var qs = makeSet(seed, H, H.n), ans = ansDec(ansStr);
     var ok = ans.filter(function (a) { return a.res === 1; }).length;
     return { qs: qs, ans: ans, ok: ok, pts: total(ans, qs, al), time: okTime(ans, al) };
   }
   // daha iyi deneme: önce doğru sayısı, sonra puan, sonra doğru cevaplardaki toplam süre
   var better = function (a, b) { return !b || a.ok > b.ok || (a.ok === b.ok && (a.pts > b.pts || (a.pts === b.pts && a.time < b.time))); };
-  return { rng: rng, TABLES: TABLES, REGIONS: REGIONS, REG: REG, OPS: OPS, KEYS: KEYS, key: key, pair: pair, bigOf: bigOf, limits: limits, tierOf: tierOf, PTS: PTS, targetOf: targetOf, meets: meets,
-    cellsOf: cellsOf, makeSet: makeSet, makeOne: makeOne, txt: txt, easeOf: easeOf, pts: pts, total: total, okTime: okTime, winner: winner,
+  return { rng: rng, TABLES: TABLES, REGIONS: REGIONS, REG: REG, OPS: OPS, UPTO: UPTO, KEYS: KEYS, key: key, pair: pair, bigOf: bigOf, limits: limits, tierOf: tierOf, PTS: PTS, targetOf: targetOf, meets: meets,
+    cellsOf: cellsOf, cellsTM: cellsTM, cellsFor: cellsFor, makeSet: makeSet, makeOne: makeOne, txt: txt, easeOf: easeOf, pts: pts, total: total, okTime: okTime, winner: winner,
     warmRef: warmRef, warmTasks: warmTasks, warmAllow: warmAllow, hintMul: hintMul, hintOf: hintOf,
     ansEnc: ansEnc, ansDec: ansDec, encode: encode, decode: decode, encodeProgress: encodeProgress, decodeProgress: decodeProgress, cleanName: cleanName,
     cleanText: cleanText, cleanPhone: cleanPhone, HW_N: HW_N, encodeHW: encodeHW, decodeHW: decodeHW, encodeHR: encodeHR, decodeHR: decodeHR, hwScore: hwScore, better: better };

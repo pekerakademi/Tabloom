@@ -50,6 +50,9 @@ jobs:
       - name: Simgeler ve açılış ekranları
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#1A2331' --iconBackgroundColorDark '#1A2331' --splashBackgroundColor '#FCFAF6' --splashBackgroundColorDark '#11151C' --assetPath store/assets
 
+      - name: Bildirim simgesi
+        run: mkdir -p android/app/src/main/res/drawable && cp ci/res/drawable/ic_stat_tabloom.xml android/app/src/main/res/drawable/
+
       - name: Eşitle
         run: npx cap sync android
 
@@ -83,4 +86,4 @@ jobs:
           gh release create "test-${{ github.run_number }}" "tabloom-test-${{ github.run_number }}.apk" tabloom.apk \
             --target "${{ github.sha }}" --latest \
             --title "Tabloom test ${{ github.run_number }}" \
-            --notes "Android test sürümü 1.0.${{ github.run_number }}. Telefonda bu sayfadan APK dosyasını indirip açın; Android bilinmeyen kaynaktan kurulum izni ister. Sonraki test sürümleri bunun üzerine kurulur, ilerleme silinmez."
+            --notes "Android test sürümü 1.0.${{ github.run_number }}. Telefonda bu sayfadan APK dosyasını indirip açın; Android bilinmeyen kaynaktan kurulum izni ister. Sonraki test sürümleri bunun üzerine kurulur, ilerleme silinmez. (4.12.2026'dan önceki test sürümleri eski uygulama kimliğiyle kurulmuştu; onlar ayrı bir uygulama olarak kalır ve silinebilir.)"

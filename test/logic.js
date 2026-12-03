@@ -17,19 +17,22 @@ const inRegion = (r, c, g) => { const [r0, c0] = CT.REG[g]; return r >= r0 && r 
 const limRule = (a, b, op) => { const big = (a > 10) + (b > 10), x = op === 'x' ? 0 : 10; return { e: [30, 40, 50][big] + x, h: [100, 200, 300][big] + x }; };
 let R = 1; const rand = () => ((R = (R * 1103515245 + 12345) >>> 0) / 4294967296);
 
-// 1) soru setleri: her bölge birleşimi × tablo seçimleri × soru biçimleri
+// 1) soru setleri: tablolar × “10’a / 20’ye kadar” (yeni) ve her bölge birleşimi (eski kodlar) × tablo seçimleri × soru biçimleri
 const regionSets = []; for (let m = 1; m < 16; m++) regionSets.push(CT.REGIONS.filter((g, i) => m & (1 << i)));
+const selBases = CT.UPTO.map((u) => ({ upTo: u })).concat(regionSets.map((regions) => ({ regions })));
+const inSel = (r, c, sb, T) => (sb.upTo ? (T.has(r) && c <= sb.upTo) || (T.has(c) && r <= sb.upTo) : sb.regions.some((g) => inRegion(r, c, g)));
 const opsets = [['x'], ['e'], ['d'], ['x', 'e'], ['x', 'd'], ['e', 'd'], ['x', 'e', 'd']];
 const tableSets = [CT.TABLES.slice()]; CT.TABLES.forEach((t) => tableSets.push([t]));
 for (let i = 0; i < 40; i++) tableSets.push(CT.TABLES.filter(() => rand() < 0.3).concat([2 + Math.floor(rand() * 19)]).filter((v, j, a) => a.indexOf(v) === j));
 let sets = 0, qn = 0, dupOk = 0, empty = 0; const perReg = {};
-for (const regions of regionSets) for (const tables of tableSets) for (const ops of opsets) for (const n of [20, 15]) {
-  const pool = CT.cellsOf(regions, tables);
-  const seed = (regions.join('') * 7919 + tables.join('').length * 104729 + ops.length * 31 + n + tables[0] * 999983) >>> 0;
-  const qs = CT.makeSet(seed, regions, tables, ops, n);
+for (const sb of selBases) for (const tables of tableSets) for (const ops of opsets) for (const n of [20, 15]) {
+  const sel = Object.assign({}, sb, { tables, ops }), regions = sb.regions || ['M' + sb.upTo];
+  const pool = CT.cellsFor(sel);
+  const seed = ((sb.upTo || regions.join('')) * 7919 + tables.join('').length * 104729 + ops.length * 31 + n + tables[0] * 999983) >>> 0;
+  const qs = CT.makeSet(seed, sel, n);
   if (!pool.length) { empty++; if (qs.length) fail('boş havuzda soru'); continue; }
   sets++;
-  if (JSON.stringify(qs) !== JSON.stringify(CT.makeSet(seed, regions, tables, ops, n))) fail('tohum', regions, tables, ops);
+  if (JSON.stringify(qs) !== JSON.stringify(CT.makeSet(seed, sel, n))) fail('tohum', regions, tables, ops);
   if (qs.length !== n) fail('sayı', regions, tables, qs.length);
   const T = new Set(tables), keys = new Set(pool.map((c) => c.k));
   const cap = new Set(); pool.forEach((c) => {
@@ -45,7 +48,8 @@ for (const regions of regionSets) for (const tables of tableSets) for (const ops
     if (s.ans !== q.ans || !Number.isInteger(s.ans)) fail('cevap', t, q.ans, s.ans);
     if (!s.f.every((v) => Number.isInteger(v) && v >= 1 && v <= 20)) fail('çarpan', t);
     if (!keys.has(CT.key(s.f[0], s.f[1])) || CT.key(s.f[0], s.f[1]) !== q.key) fail('seçim dışı işlem', t, regions, tables);
-    if (s.cell && !regions.some((g) => inRegion(s.cell[0], s.cell[1], g))) fail('çarpma bölge dışı', t, regions);
+    if (s.cell && !inSel(s.cell[0], s.cell[1], sb, T)) fail('çarpma seçim dışı', t, regions);
+    if (!inSel(s.f[0], s.f[1], sb, T) && !inSel(s.f[1], s.f[0], sb, T)) fail('işlem seçim dışı', t, regions, tables);
     if (s.cell && !T.has(s.cell[0]) && !T.has(s.cell[1])) fail('çarpma tablo dışı', t, tables);
     if (s.given && !T.has(s.given)) fail('verilen çarpan tablo dışı', t, tables);
     if (opOf(t) !== q.op || !ops.includes(q.op)) fail('işlem', t, q.op, ops);
@@ -56,7 +60,7 @@ for (const regions of regionSets) for (const tables of tableSets) for (const ops
     seen.set(t, i);
     if (i && qs[i - 1].key === q.key && keys.size > 1) fail('art arda aynı işlem', t, regions, tables);
     opc[q.op] = (opc[q.op] || 0) + 1;
-    if (tables.length === 19 && ops.length === 3) { const g = regions.length === 1 ? regions[0] : 0; if (g) perReg[g] = (perReg[g] || 0) + 1; }
+    if (tables.length === 19 && ops.length === 3 && sb.regions) { const g = regions.length === 1 ? regions[0] : 0; if (g) perReg[g] = (perReg[g] || 0) + 1; }
   });
   // tür dağılımı: her tür kendi başına en az n farklı soru verebiliyorsa dengeli olmalı
   const capOf = (o) => [...cap].filter((t) => opOf(t) === o).length;
@@ -70,6 +74,15 @@ if (all.length !== 400 || new Set(all.map((c) => c.r + ',' + c.c)).size !== 400)
 CT.REGIONS.forEach((g) => { const c = CT.cellsOf([g], CT.TABLES.concat([1])); if (c.length !== 100 || !c.every((x) => inRegion(x.r, x.c, g))) fail('bölge', g); });
 if (CT.cellsOf([4], [2, 3, 4, 5, 6, 7, 8, 9, 10]).length !== 0) fail('4. bölgede 2–10 tabloları olmamalı');
 if (CT.cellsOf([2], [5]).length !== 10 || CT.cellsOf([2], [13]).length !== 10) fail('2. bölgede tek tablo 10 işlem');
+// tablolar × 10’a / 20’ye kadar
+{
+  const ks = (T, M) => [...new Set(CT.cellsTM(T, M).map((c) => c.k))].sort();
+  const want = (T, M) => [...new Set(T.flatMap((t) => Array.from({ length: M }, (x, i) => CT.key(t, i + 1))))].sort();
+  for (const T of [[7], [2], [10], [15], [20], [3, 15], [6, 7, 8, 9], CT.TABLES.slice()]) for (const M of CT.UPTO) if (JSON.stringify(ks(T, M)) !== JSON.stringify(want(T, M))) fail('tablo havuzu', T, M);
+  if (ks([7], 10).length !== 10 || ks([7], 20).length !== 20 || !ks([15], 10).includes('3x15') || ks([3], 10).includes('3x15')) fail('tek tablo havuzu');
+  if (ks(CT.TABLES, 20).length !== CT.KEYS.length - 1) fail('bütün tablolar 20’ye kadar: 1 × 1 dışında hepsi');
+  const c7 = CT.cellsTM([7], 10); if (c7.length !== 19 || new Set(c7.map((c) => c.r + ',' + c.c)).size !== 19) fail('iki yön, tekrar yok', c7.length);
+}
 
 // 3) çalışma sorusu (1–20 bütün işlemler)
 for (let lo = 1; lo <= 20; lo++) for (let hi = lo; hi <= 20; hi++) for (let r = 1; r < 12; r++) {
@@ -151,10 +164,10 @@ for (let r = 0; r < 2000; r++) {
 const NAMES = ['Ali', 'Ayşe', 'Çağrı', 'İpek Şule', 'Ömer|Ğ', 'Kartal🦅', '  boşluk  çok ', 'x'.repeat(30), 'Ünal-İÖÜĞŞÇ', 'ı'];
 let maxLen = 0, codes = 0;
 for (let r = 0; r < 4000; r++) {
-  const regions = regionSets[r % 15], tables = tableSets[(r * 7) % tableSets.length], ops = opsets[r % 7], n = r % 2 ? 15 : 20;
-  if (!CT.cellsOf(regions, tables).length) continue;
+  const regions = regionSets[r % 15], tables = tableSets[(r * 7) % tableSets.length], ops = opsets[r % 7], n = r % 2 ? 15 : 20, sb = r % 3 ? { upTo: CT.UPTO[r % 2] } : { regions };
+  if (!CT.cellsFor(Object.assign({ tables, ops }, sb)).length) continue;
   const mk = () => CT.ansEnc(Array.from({ length: n }, () => ({ res: Math.floor(rand() * 3), ds: Math.floor(rand() * 1300) })));
-  const D = { regions, tables, ops, n, names: [NAMES[r % NAMES.length], r % 4 ? NAMES[(r * 3 + 1) % NAMES.length] : ''], wins: [r % 5, r % 3], al: [r % 21, (r * 7) % 21],
+  const D = { ...sb, tables, ops, n, names: [NAMES[r % NAMES.length], r % 4 ? NAMES[(r * 3 + 1) % NAMES.length] : ''], wins: [r % 5, r % 3], al: [r % 21, (r * 7) % 21],
     last: r % 3 ? { seed: (r * 2654435761) >>> 0, a: [mk(), mk()] } : null, cur: r % 2 ? { seed: (r * 40503 + 7) >>> 0, by: r % 4 > 1 ? 1 : 0, ans: mk() } : null };
   if (!D.last && !D.cur) D.cur = { seed: 12345, by: 0, ans: mk() };
   const c = CT.encode(D); codes++; maxLen = Math.max(maxLen, c.length);
@@ -163,9 +176,16 @@ for (let r = 0; r < 4000; r++) {
   const exp = Object.assign({}, D, { names: D.names.map(CT.cleanName), tables: tables.slice().sort((a, b) => a - b) });
   if (JSON.stringify(E) !== JSON.stringify(exp)) fail('gidiş-dönüş', r, JSON.stringify(E).slice(0, 140), JSON.stringify(exp).slice(0, 140));
   const pos = r % c.length, ch = c[pos] === 'A' ? 'B' : 'A', broken = c.slice(0, pos) + ch + c.slice(pos + 1);
-  try { const X = CT.decode(broken); if (!X.tables.length || !X.ops.length || !X.regions.length) fail('bozuk kod boş ayar verdi'); } catch (e) { if (e.message !== 'kod' && !(e instanceof TypeError)) fail('bozuk kod beklenmeyen hata', e.message); }
+  try { const X = CT.decode(broken); if (!X.tables.length || !X.ops.length || !(X.regions ? X.regions.length : CT.UPTO.includes(X.upTo))) fail('bozuk kod boş ayar verdi'); } catch (e) { if (e.message !== 'kod' && !(e instanceof TypeError)) fail('bozuk kod beklenmeyen hata', e.message); }
 }
 console.log('davet kodu', codes, '· en uzun', maxLen, 'karakter');
+// eski sürüm kodları (bölgeli: davet 3, ödev h1, sonuç r1) hâlâ okunur
+{
+  const D3 = CT.decode(CT.encode({ regions: [1], tables: [7], ops: ['x'], n: 15, names: ['Ali', ''], wins: [0, 0], al: [0, 0], last: null, cur: { seed: 7, by: 0, ans: CT.ansEnc(Array.from({ length: 15 }, () => ({ res: 1, ds: 20 }))) } }));
+  const D4 = CT.decode(CT.encode({ upTo: 10, tables: [7], ops: ['x'], n: 15, names: ['Ali', ''], wins: [0, 0], al: [0, 0], last: null, cur: { seed: 7, by: 0, ans: CT.ansEnc(Array.from({ length: 15 }, () => ({ res: 1, ds: 20 }))) } }));
+  if (!D3.regions || D3.upTo || D4.regions || D4.upTo !== 10) fail('davet sürümleri');
+  ['upTo: 30'].forEach(() => { try { CT.decode(CT.encode({ upTo: 30, tables: [7], ops: ['x'], n: 15, names: ['Ali', ''], wins: [0, 0], al: [0, 0], last: null, cur: null })); fail('20’den büyük sınır kabul edildi'); } catch (e) { /* beklenen */ } });
+}
 ['', '!!!', 'abc', '0'].forEach((s) => { try { CT.decode(s); fail('geçersiz kod kabul edildi', s); } catch (e) { /* beklenen */ } });
 
 // ödev ve sonuç kodları (1.12.2026)
@@ -174,14 +194,15 @@ console.log('davet kodu', codes, '· en uzun', maxLen, 'karakter');
   let hw = 0, hr = 0, maxH = 0, maxR = 0, tamperCaught = 0, tamperTried = 0, textOnly = 0;
   for (let r = 0; r < 600; r++) {
     const regions = [[1], [2, 3], [4], [1, 4], [1, 2, 3, 4]][r % 5], tables = CT.TABLES.filter((x, i) => (r >> (i % 5)) & 1 || x === 2 + (r % 19)), ops = [['x'], ['x', 'e', 'd'], ['d'], ['e', 'd']][r % 4];
-    if (!CT.cellsOf(regions, tables).length) continue;
-    const n = CT.HW_N[r % 3], H = { id: (r * 7919).toString(36).padStart(4, '0').slice(-6), regions, tables, ops, n, goal: [0, Math.round(n * 0.6), Math.round(n * 0.8), n][r % 4], due: r % 2 ? 20420 + (r % 9) : 0, made: 20420, title: TITLES[r % 4], teacher: TEACH[r % 3], wa: r % 3 ? '90532' + String(1000000 + r).slice(-7) : '' };
+    const sb = r % 4 === 3 ? { regions } : { upTo: CT.UPTO[(r >> 1) % 2] };
+    if (!CT.cellsFor(Object.assign({ tables, ops }, sb)).length) continue;
+    const n = CT.HW_N[r % 3], H = { id: (r * 7919).toString(36).padStart(4, '0').slice(-6), ...sb, tables, ops, n, goal: [0, Math.round(n * 0.6), Math.round(n * 0.8), n][r % 4], due: r % 2 ? 20420 + (r % 9) : 0, made: 20420, title: TITLES[r % 4], teacher: TEACH[r % 3], wa: r % 3 ? '90532' + String(1000000 + r).slice(-7) : '' };
     const c = CT.encodeHW(H); hw++; maxH = Math.max(maxH, c.length);
     let E; try { E = CT.decodeHW(c); } catch (e) { fail('ödev kodu çözülemedi', r, e.message); continue; }
     const exp = Object.assign({}, H, { tables: tables.slice().sort((a, b) => a - b), title: CT.cleanText(H.title, 40) });
     if (JSON.stringify(E) !== JSON.stringify(exp)) fail('ödev gidiş-dönüş', JSON.stringify(E).slice(0, 160), JSON.stringify(exp).slice(0, 160));
     // öğrencinin sonucu
-    const seed = (r * 2654435761) >>> 0, qs = CT.makeSet(seed, regions, tables, ops, n), rr = CT.rng(r + 5);
+    const seed = (r * 2654435761) >>> 0, qs = CT.makeSet(seed, E, n), rr = CT.rng(r + 5);
     const ans = qs.map((q) => ({ res: rr() < 0.75 ? 1 : rr() < 0.5 ? 0 : 2, ds: 5 + Math.floor(rr() * 300) })), a = CT.ansEnc(ans), al = r % 21;
     const R = { hw: Object.assign({}, E, { wa: '' }), name: ['Ali', 'Zeynep Şahin', 'Ömer'][r % 3], seed, ans: a, al, tries: 1 + (r % 5), day: 20420 + (r % 12) };
     const rc = CT.encodeHR(R); hr++; maxR = Math.max(maxR, rc.length);

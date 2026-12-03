@@ -17,12 +17,14 @@ langs.forEach((l) => {
 });
 // arayüzün kullandığı anahtarlar
 const app = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
+const CT_TABLES = require(path.join(dir, 'logic.js')).TABLES;
 const keys = new Set([...app.matchAll(/\bt[h]?\('([a-zA-Z0-9_.]+)'/g)].map((m) => m[1]));
 [...app.matchAll(/\bth?\(([a-zA-Z0-9_ .?:'"]+?) \? '([a-zA-Z0-9_.]+)' : '([a-zA-Z0-9_.]+)'/g)].forEach((m) => { keys.add(m[2]); keys.add(m[3]); });
 ['set.op.', 'set.opName.'].forEach((p) => ['x', 'e', 'd'].forEach((o) => keys.add(p + o)));
 ['g', 'n', 'h', 'y', 'r'].forEach((s) => keys.add('status.' + s)); ['g', 'h', 'y', 'r'].forEach((s) => keys.add('tier.' + s));
 ['h1', 'h10', 'h2', 'h5', 'h9', 'h4', 'h3', 'h6', 'h8', 'h7', 'h11', 'h20', 'hs', 'he', 'hd'].forEach((h) => keys.add('hint.' + h));
-['play.fbG', 'play.fbH', 'play.fbY', 'exam.msgHigh', 'exam.msgMid', 'exam.msgLow', 'daily.label', 'practice.label', 'daily.again', 'daily.start', 'duel.errNames', 'duel.errName', 'duel.sendWa', 'duel.share', 'exam.sendNote', 'exam.shareNote', 'app.footerPlain'].forEach((k) => keys.add(k));
+['play.fbG', 'play.fbH', 'play.fbY', 'exam.msgHigh', 'exam.msgMid', 'exam.msgLow', 'daily.label', 'practice.label', 'daily.again', 'daily.start', 'duel.errNames', 'duel.errName', 'duel.sendWa', 'duel.share', 'exam.sendNote', 'exam.shareNote', 'pref.on', 'pref.off'].forEach((k) => keys.add(k));
+CT_TABLES.forEach((n) => { keys.add('tbl.n.' + n); keys.add('tbl.long.' + n); });
 keys.forEach((k) => langs.forEach((l) => { if (!k.endsWith('.') && !(k in F[l])) fail(l, 'arayüzün kullandığı anahtar yok', k); }));
 // arayüz kodunda görünür metin kalmasın: yorumlar dışında Türkçe harf geçmemeli
 const code = app.split('\n').map((ln) => ln.replace(/\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');

@@ -60,9 +60,11 @@
   const hintTxt = (h) => (h.pre ? t('hint.' + h.pre.t, h.pre.v) + ' ' : '') + t('hint.' + h.main.t, h.main.v);
   const tablesTxt = (ts) => { const s = ts.slice().sort((a, b) => a - b), out = []; for (let i = 0; i < s.length;) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; out.push(j - i >= 2 ? s[i] + '–' + s[j] : s.slice(i, j + 1).join(', ')); i = j + 1; } return out.join(', '); };
   const opsTxt = (os) => CT.OPS.filter((o) => os.includes(o)).map((o) => t('set.opName.' + o)).join(', ');
+  // eski (bölgeli) kodlardan gelen seçimler için
   const regTxt = (rs) => { const s = rs.slice().sort(), out = []; s.forEach((g) => { if (g === 3 && s.includes(2)) return; out.push(g === 2 && s.includes(3) ? '2–3' : String(g)); }); return t('region.list', { list: out.join(', ') }); };
-  const linkRegions = (rs) => { const s = new Set(rs); if (s.has(2) || s.has(3)) { s.add(2); s.add(3); } return [...s].sort(); };
-  const setTxt = (s) => `${regTxt(s.regions)} · ${t('set.tablesLabel')}: ${tablesTxt(s.tables)} · ${opsTxt(s.ops)}`;
+  const upToTxt = (m) => t(m === 20 ? 'set.upTo20' : 'set.upTo10');
+  const setTxt = (s) => (s.upTo ? `${t('set.tablesLabel')}: ${tablesTxt(s.tables)} · ${upToTxt(s.upTo)} · ${opsTxt(s.ops)}` : `${regTxt(s.regions)} · ${t('set.tablesLabel')}: ${tablesTxt(s.tables)} · ${opsTxt(s.ops)}`);
+  const tName = (n) => t('tbl.n.' + n), tLong = (n) => t('tbl.long.' + n);
   // logo işareti: dört yaprak bir × çizer ve çiçek gibi açar (store/logo/make_logo.py ile aynı geometri)
   const LEAF = 'M3.3,0 L6.5,0 A40,40 0 0 1 46.5,40 L46.5,43.3 A3.3,3.3 0 0 1 43.3,46.5 L40,46.5 A40,40 0 0 1 0,6.5 L0,3.3 A3.3,3.3 0 0 1 3.3,0 Z';
   const MARK = '<svg viewBox="0 0 100 100" aria-hidden="true">' + [0, 1, 2, 3].map((i) => `<path class="l${i + 1}" d="${LEAF}" transform="rotate(${90 * i} 50 50) translate(53.5 53.5)"/>`).join('') + '<circle class="ld" cx="50" cy="50" r="9.3"/></svg>';
@@ -70,35 +72,75 @@
     document.documentElement.lang = LANG; document.documentElement.dir = CT_I18N[LANG].meta.dir || 'ltr';
     document.title = P.brand + ' · ' + t('app.title');
     $('logo').innerHTML = MARK + '<span>' + esc(P.brand.slice(0, P.brandSplit || 0)) + '<b>' + esc(P.brand.slice(P.brandSplit || 0)) + '</b></span>'; homeBtn.textContent = t('app.home');
-    $('foot').innerHTML = th('app.footerPlain') + '<br>' + esc(P.brand) + (P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : '');
+    // alt bilgi (yalnız ana sayfada görünür): yayıncı, iletişim, gizlilik; web sürümünde indirme bağlantısı
+    $('foot').innerHTML = esc(P.fullName) + ' · ' + esc(P.publisher) + '<br>' + `<a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a> · <a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>` + (P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : '');
     const langs = P.langs.filter((l) => CT_I18N[l]);
     langSel.hidden = langs.length < 2; langSel.setAttribute('aria-label', t('app.lang'));
     langSel.innerHTML = langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('');
   }
-  langSel.addEventListener('change', () => { LANG = langSel.value; S.lang = LANG; save(); applyLang(); home(); });
+  langSel.addEventListener('change', () => { LANG = langSel.value; S.lang = LANG; save(); applyLang(); remSchedule(); home(); });
 
   // ---------- ekran ----------
-  let nav = 0, keyH = null, atHome = false;
-  const show = (html, withHome = true) => { nav++; keyH = null; atHome = false; app.innerHTML = html; homeBtn.hidden = !withHome; window.scrollTo(0, 0); };
+  // guard: sınav, rövanş ve ödev turu sürerken ana sayfaya ya da geri tuşuyla çıkmadan önce sorulur
+  let nav = 0, keyH = null, atHome = false, guard = false, pausedMs = 0;
+  const show = (html, withHome = true) => { nav++; keyH = null; atHome = false; guard = false; app.innerHTML = html; homeBtn.hidden = !withHome; $('foot').hidden = true; window.scrollTo(0, 0); };
   document.addEventListener('keydown', (e) => { if (!keyH || (e.target && e.target.closest && e.target.closest('input,textarea,select'))) return; if (/^[0-9]$/.test(e.key)) { keyH(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { keyH('del'); e.preventDefault(); } else if (e.key === 'Enter') { keyH('ok'); e.preventDefault(); } });
   const newSeed = () => (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
-
-  // ---------- dışarı açılan yollar (mağaza sürümünde büyükler için kapı) ----------
-  let gateUntil = 0;
-  // Büyükler kapısı (mağaza sürümü): Apple'ın istediği “yetişkin düzeyinde görev” — iki basamaklı iki sayının çarpımı (13–49, onluk olmayan)
-  function gateTask() { const r = () => { let v; do v = 13 + Math.floor(Math.random() * 37); while (v % 10 === 0); return v; }; const a = r(); let b; do b = r(); while (b === a); return { a, b }; }
-  function gate(go) {
-    if (!P.parentalGate || Date.now() < gateUntil) return go();
-    let q = gateTask();
-    const ov = document.createElement('div'); ov.className = 'ovl';
-    ov.innerHTML = `<div class="card" role="dialog" aria-modal="true"><h2 style="margin-top:2px">${th('gate.title')}</h2><p>${th('gate.text')}</p><p class="gq" id="gq"></p><input type="text" inputmode="numeric" id="gy" maxlength="5" autocomplete="off" placeholder="${th('gate.ph')}"><div class="err" id="gerr"></div><div class="row2"><button type="button" class="btn ghost" id="gx">${th('gate.cancel')}</button><button type="button" class="btn" id="gg">${th('gate.go')}</button></div></div>`;
-    const show = () => { ov.querySelector('#gq').textContent = q.a + ' × ' + q.b + ' = ?'; };
-    show(); document.body.appendChild(ov); const prevKey = keyH; keyH = null;
-    const close = () => { ov.remove(); keyH = prevKey; };
-    ov.querySelector('#gx').addEventListener('click', close);
-    ov.querySelector('#gg').addEventListener('click', () => { const inp = ov.querySelector('#gy'), v = +inp.value.replace(/\D/g, ''); if (v === q.a * q.b) { gateUntil = Date.now() + 10 * 60000; close(); go(); } else { q = gateTask(); show(); inp.value = ''; ov.querySelector('#gerr').textContent = t('gate.err'); } });
+  // turdan çıkma onayı; kutu açıkken geçen süre sorunun süresine sayılmaz
+  function confirmLeave(go) {
+    if (document.querySelector('.ovl')) return;
+    const ov = document.createElement('div'), t0 = performance.now(), prevKey = keyH; ov.className = 'ovl'; keyH = null;
+    ov.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="lvT"><h2 id="lvT" style="margin-top:2px">${th('leave.title')}</h2><p>${th('leave.text')}</p><button type="button" class="btn" id="lvStay" data-cancel>${th('leave.stay')}</button><button type="button" class="btn ghost" id="lvGo">${th('leave.go')}</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#lvStay').addEventListener('click', () => { ov.remove(); pausedMs += performance.now() - t0; keyH = prevKey; });
+    ov.querySelector('#lvGo').addEventListener('click', () => { ov.remove(); go(); });
+    ov.querySelector('#lvStay').focus();
   }
-  const openExt = (url) => gate(() => { try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser) { Capacitor.Plugins.Browser.open({ url }); return; } } catch (e) { /* tarayıcıda açılır */ } window.open(url, '_blank', 'noopener'); });
+  const leave = (go) => (guard ? confirmLeave(go) : go());
+
+  // ---------- ses, titreşim, günlük hatırlatma (tercihler yalnız bu cihazda) ----------
+  const plug = (n) => { try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null; } catch (e) { return null; } };
+  const sndOn = () => S.snd !== false, vibOn = () => S.vib !== false;
+  const canVib = () => !!plug('Haptics') || typeof navigator.vibrate === 'function';
+  // kısık, kısa sesler; dosya yok, tarayıcı üretir: doğru (iki nota yukarı), yanlış (yumuşak iki nota aşağı), tur sonu
+  const TONES = { ok: [[660, 0, 0.09], [880, 0.08, 0.14]], no: [[392, 0, 0.14], [330, 0.12, 0.2]], end: [[523, 0, 0.12], [659, 0.11, 0.12], [784, 0.22, 0.26]] };
+  let actx = null;
+  function beep(kind) {
+    if (!sndOn() || !TONES[kind]) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime + 0.01, vol = kind === 'no' ? 0.035 : 0.045;
+      TONES[kind].forEach(([f, at, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = kind === 'no' ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d); o.connect(g); g.connect(actx.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.03); });
+    } catch (e) { /* ses yoksa oyun sessiz sürer */ }
+  }
+  // yanlış cevapta kısa, hafif titreşim
+  function buzz() { if (!vibOn()) return; try { const H = plug('Haptics'); if (H) H.vibrate({ duration: 50 }); else if (typeof navigator.vibrate === 'function') navigator.vibrate(40); } catch (e) { /* titreşim yok */ } }
+  // günlük hatırlatma (yalnız mağaza uygulaması): önümüzdeki 14 gün için o saatte birer bildirim; o günün tekrarı yapıldıysa o gün gelmez.
+  // Uygulama 14 gün açılmazsa hatırlatma kendiliğinden durur. Bildirim telefonda kurulur; hiçbir yere veri gitmez.
+  const LN = () => plug('LocalNotifications');
+  const REM_IDS = Array.from({ length: 14 }, (x, i) => 4100 + i);
+  const remTime = () => (/^\d{2}:\d{2}$/.test(S.remT || '') ? S.remT : '18:00');
+  async function remSchedule() {
+    const L = LN(); if (!L) return;
+    try {
+      await L.cancel({ notifications: REM_IDS.map((id) => ({ id })) });
+      if (!S.rem) return;
+      const [hh, mm] = remTime().split(':').map(Number), now = new Date(), done = S.daily && S.daily.day === today(), list = [];
+      REM_IDS.forEach((id, d) => { const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, hh, mm, 0, 0); if (at > now && !(d === 0 && done)) list.push({ id, title: P.fullName, body: t('rem.body'), schedule: { at: at.toISOString(), allowWhileIdle: true }, smallIcon: 'ic_stat_tabloom', iconColor: '#2F6B4F' }); });
+      if (list.length) await L.schedule({ notifications: list });
+    } catch (e) { /* hatırlatma kurulamazsa oyun yine çalışır */ }
+  }
+  async function remEnable() {
+    const L = LN(); if (!L) return false;
+    try { let p = await L.checkPermissions(); if (p.display !== 'granted') p = await L.requestPermissions(); if (p.display !== 'granted') return false; } catch (e) { return false; }
+    S.rem = true; save(); await remSchedule(); return true;
+  }
+
+  // ---------- dışarı açılan yollar ----------
+  const openExt = (url) => { try { const B = plug('Browser'); if (B) { B.open({ url }); return; } } catch (e) { /* tarayıcıda açılır */ } window.open(url, '_blank', 'noopener'); };
+  // uygulamada gizlilik gibi dış sayfalar uygulama içi tarayıcıda açılır
+  document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[data-ext]'); if (a && plug('Browser')) { e.preventDefault(); openExt(a.href); } });
   function copyText(text, btn, box) {
     const done = () => { if (btn) btn.textContent = t('duel.copied'); };
     const sel = () => { if (!box) return; const r = document.createRange(); r.selectNodeContents(box); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); if (btn) btn.textContent = t('duel.selected'); };
@@ -111,12 +153,12 @@
   const waLink = (msg, no) => 'https://wa.me/' + (no || '') + '?text=' + encodeURIComponent(msg);
   // mesaj gönderme düğmesi: web’de WhatsApp bağlantısı, mağazada paylaşma ekranı
   function sendBtn(id, label, msg, no) {
-    if (P.share === 'whatsapp' && !P.parentalGate) return `<a class="btn wa" id="${id}" href="${waLink(msg, no)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    if (P.share === 'whatsapp') return `<a class="btn wa" id="${id}" href="${waLink(msg, no)}" target="_blank" rel="noopener">${esc(label)}</a>`;
     return `<button type="button" class="btn wa" id="${id}">${esc(label)}</button>`;
   }
   function bindSend(id, msg, no, box) {
     const b = $(id); if (!b || b.tagName === 'A') return;
-    b.addEventListener('click', () => (P.share === 'whatsapp' || no ? openExt(waLink(msg, no)) : gate(() => nativeShare(msg, b, box))));
+    b.addEventListener('click', () => (no ? openExt(waLink(msg, no)) : nativeShare(msg, b, box)));
   }
   // sonucu herkese gönderme (öğretmen, arkadaş, aile): web’de WhatsApp’ta kişiyi kullanıcı seçer; ayrıca başka uygulama ve kopyalama
   const webShare = () => P.share === 'whatsapp' && !!navigator.share;
@@ -132,6 +174,37 @@
   }
 
   // ---------- tablo çizimleri ----------
+  // seçilen tablolar × 1–M: satırda tablo, sütunda öbür çarpan (20’ye kadarsa 1–10 ve 11–20 iki parça)
+  function tgrid(T, M, stat) {
+    const rows = T.slice().sort((a, b) => a - b); let out = '';
+    for (let c0 = 1; c0 <= M; c0 += 10) {
+      let h = `<div class="tbl"><div class="c">${esc(opSym('x'))}</div>`;
+      for (let j = c0; j < c0 + 10; j++) h += `<div class="h">${j}</div>`;
+      rows.forEach((i) => { h += `<div class="h">${i}</div>`; for (let j = c0; j < c0 + 10; j++) { const s = stat(CT.key(i, j)) || ''; h += `<div class="${s ? 't-' + s : ''}">${i * j}</div>`; } });
+      out += h + '</div>';
+    }
+    return out;
+  }
+  // Tablolarım: her tablo bir düğme; üstünde hedefteki işlem sayısı, altında işlemlerin renkleri
+  const tkeys = (n, M) => Array.from({ length: M }, (x, i) => CT.key(n, i + 1));
+  const tMet = (n, M, stat) => tkeys(n, M).filter((k) => CT.meets(stat(k), k)).length;
+  const strip = (n, M, stat) => '<span class="strip" aria-hidden="true">' + tkeys(n, M).map((k) => { const s = stat(k); return `<i class="${s ? 't-' + s : ''}"></i>`; }).join('') + '</span>';
+  const tile = (n, M, stat) => `<button type="button" class="tt" data-t="${n}"><span class="tl"><b>${esc(tName(n))}</b><span class="cnt">${tMet(n, M, stat)}/${M}</span></span>${strip(n, M, stat)}</button>`;
+  const upSeg = (id, M) => `<div class="chips seg" id="${id}" role="group" aria-label="${th('set.upToLabel')}">${CT.UPTO.map((m) => `<button type="button" class="chip sm${m === M ? ' on' : ''}" data-m="${m}" aria-pressed="${m === M}">${esc(upToTxt(m))}</button>`).join('')}</div>`;
+  const bindSeg = (id, onPick) => $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; document.querySelectorAll('#' + id + ' .chip').forEach((c) => setOn(c, c === b)); onPick(+b.dataset.m); });
+  function tablesBlock(stat, M, openBig) {
+    const small = CT.TABLES.filter((n) => n <= 10), big = CT.TABLES.filter((n) => n > 10);
+    return `<p class="rgt">${th('tbl.small')}</p><div class="tgrid">${small.map((n) => tile(n, M, stat)).join('')}</div>
+      <details id="bigd"${openBig ? ' open' : ''}><summary>${th('tbl.big')}</summary><div class="tgrid">${big.map((n) => tile(n, M, stat)).join('')}</div></details>`;
+  }
+  // 20 × 20 tablonun tamamı: yalnız renkler; tap ise satır başındaki sayı o tablonun sayfasını açar
+  function fullGrid(stat, tap) {
+    let h = `<div class="fg"><b class="c">${esc(opSym('x'))}</b>`;
+    for (let j = 1; j <= 20; j++) h += `<b>${j}</b>`;
+    for (let i = 1; i <= 20; i++) { h += tap && i >= 2 ? `<button type="button" class="rh" data-t="${i}" aria-label="${esc(tLong(i))}">${i}</button>` : `<b>${i}</b>`; for (let j = 1; j <= 20; j++) { const s = stat(CT.key(i, j)); h += `<i class="${s ? 't-' + s : ''}"></i>`; } }
+    return h + '</div>';
+  }
+  // eski (bölgeli) kodların sonuç tabloları
   function grid(g, stat, dim) {
     const [r0, c0] = CT.REG[g];
     let h = `<div class="tbl" role="img" aria-label="${th('region.name', { g })}"><div class="c">${esc(opSym('x'))}</div>`;
@@ -139,55 +212,53 @@
     for (let i = r0; i < r0 + 10; i++) { h += `<div class="h">${i}</div>`; for (let j = c0; j < c0 + 10; j++) { const s = stat(CT.key(i, j)) || ''; h += `<div class="${s ? 't-' + s : ''}${!s && dim && dim(i, j) ? ' f' : ''}">${i * j}</div>`; } }
     return h + '</div>';
   }
-  function mini(g, stat) { const [r0, c0] = CT.REG[g]; let h = '<span class="mini" aria-hidden="true">'; for (let i = r0; i < r0 + 10; i++) for (let j = c0; j < c0 + 10; j++) { const s = stat(CT.key(i, j)); h += `<i class="${s ? 't-' + s : ''}"></i>`; } return h + '</span>'; }
-  const hits = (g, stat) => { const [r0, c0] = CT.REG[g]; let n = 0; for (let i = r0; i < r0 + 10; i++) for (let j = c0; j < c0 + 10; j++) { const k = CT.key(i, j); if (CT.meets(stat(k), k)) n++; } return n; };
-  // dört bölge, 20 × 20 tablonun yerleşimiyle (sol üst, sağ üst, sol alt, sağ alt)
-  const board = (id, stat, sel) => `<div class="board" id="${id}">` + CT.REGIONS.map((g) => `<button type="button" class="tile${sel.includes(g) ? ' on' : ''}" data-g="${g}" aria-pressed="${sel.includes(g)}"><span class="tl"><b>${th('region.name', { g })}</b><span class="ck">✓</span></span><span class="tr">${RANGE[g]}</span>${mini(g, stat)}</button>`).join('') + '</div>';
   // kind 'status': tablo durumları (kalıcı ezber dâhil) · 'tier': bu oturumdaki cevap kademeleri
-  const legend = (kind) => { const ks = kind === 'tier' ? ['g', 'h', 'y', 'r'] : ['g', 'n', 'h', 'y', 'r'];
-    return `<div class="legend">${ks.map((s) => `<span><i class="t-${s}" style="${s === 'n' ? '' : 'background:var(' + { g: '--ok', h: '--calc', y: '--slow', r: '--bad' }[s] + ')'}"></i>${th((kind === 'tier' ? 'tier.' : 'status.') + s)}</span>`).join('')}</div><p class="note">${th('rules.times')} ${th('rules.target')}</p>`; };
+  const legendRow = (kind) => { const ks = kind === 'tier' ? ['g', 'h', 'y', 'r'] : ['g', 'n', 'h', 'y', 'r'];
+    return `<div class="legend">${ks.map((s) => `<span><i class="t-${s}" style="${s === 'n' ? '' : 'background:var(' + { g: '--ok', h: '--calc', y: '--slow', r: '--bad' }[s] + ')'}"></i>${th((kind === 'tier' ? 'tier.' : 'status.') + s)}</span>`).join('')}</div>`; };
+  const rulesNote = () => `<p class="note">${th('rules.times')} ${th('rules.target')}</p>`;
+  // renkler her zaman görünür; süre ve hedef açıklaması kapalı kutuda
+  const legend = (kind) => legendRow(kind) + `<details><summary>${th('rules.timesSummary')}</summary>${rulesNote()}</details>`;
+  const colorsBox = (kind) => `<details class="colors"><summary>${th('tbl.colors')}</summary>${legendRow(kind || 'status')}${rulesNote()}</details>`;
   const rulesBox = () => `<details><summary>${th('rules.summary')}</summary><p class="note">${th('rules.points')} ${th('rules.times')} ${th('rules.tie')}</p></details>`;
-  // bir tablonun bölgelerini ve sayılı ayrıntısını gösteren ortak parça (ana sayfa ve kod görüntüleme)
-  function mapView(id, stat, det, onPick) {
-    const draw = () => { $(id + '-d').innerHTML = `<h2 style="margin-top:2px">${th('region.name', { g: det })} <span class="muted" style="font-weight:400">· ${RANGE[det]} · ${th('map.onTarget', { n: hits(det, stat) })}</span></h2>${grid(det, stat)}`; document.querySelectorAll('#' + id + ' .tile').forEach((b) => setOn(b, +b.dataset.g === det)); };
-    return { board: board(id, stat, [det]), detail: `<div id="${id}-d"></div>`,
-      bind: () => { draw(); $(id).addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; det = +b.dataset.g; draw(); if (onPick) onPick(det); }); } };
-  }
 
-  // ---------- ayarlar ----------
+  // ---------- seçim: tablolar, kaça kadar, soru türleri ----------
   const setOn = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); };
   const chipsHTML = (id, items, on) => `<div class="chips" id="${id}">` + items.map(([v, txt]) => `<button type="button" class="chip${on.includes(v) ? ' on' : ''}" data-v="${v}" aria-pressed="${on.includes(v)}">${esc(txt)}</button>`).join('') + '</div>';
-  function bindChips(id) { $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) setOn(b, !b.classList.contains('on')); }); }
+  function bindChips(id, onChange) { $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { setOn(b, !b.classList.contains('on')); if (onChange) onChange(); } }); }
   const chipVals = (id) => [...document.querySelectorAll('#' + id + ' .chip.on:not([hidden])')].map((b) => b.dataset.v);
-  const PRESETS = [['2-5', '2–5'], ['6-9', '6–9'], ['11-15', '11–15'], ['16-20', '16–20'], ['all', null]];
-  const settingsHTML = (st) => `<span class="l">${th('set.regions')} <small>${th('set.regionsMany')}</small></span>${board('rg', statusOf, st.regions)}<p class="note">${th('region.pairNote')}</p>
-    <span class="l">${th('set.tables')}</span>${chipsHTML('tb', CT.TABLES.map((x) => [String(x), String(x)]), st.tables.map(String))}
+  const PRESETS = [['2-5', '2–5'], ['6-9', '6–9'], ['2-10', '2–10'], ['11-15', '11–15'], ['16-20', '16–20'], ['all', null]];
+  const selHTML = (st) => `<span class="l">${th('set.tables')}</span>${chipsHTML('tb', CT.TABLES.map((x) => [String(x), String(x)]), st.tables.map(String))}
     <div class="chips" id="pre" style="margin-top:8px">${PRESETS.map(([p, txt]) => `<button type="button" class="chip sm" data-p="${p}">${txt ? esc(txt) : th('set.all')}</button>`).join('')}</div>
+    <span class="l">${th('set.upToLabel')}</span>${upSeg('ut', st.upTo)}
     <span class="l">${th('set.ops')}</span>${chipsHTML('op', CT.OPS.map((o) => [o, t('set.op.' + o)]), st.ops)}`;
-  const selRegions = () => [...document.querySelectorAll('#rg .tile.on')].map((b) => +b.dataset.g);
-  const numbersIn = (rs) => { const s = new Set(); rs.forEach((g) => { const [r0, c0] = CT.REG[g]; for (let v = 0; v < 10; v++) { s.add(r0 + v); s.add(c0 + v); } }); return s; };
-  function syncTables() {
-    const rs = selRegions(); if (!rs.length) return;
-    const pr = numbersIn(rs);
-    document.querySelectorAll('#tb .chip').forEach((c) => { c.hidden = !pr.has(+c.dataset.v); });
-    document.querySelectorAll('#pre .chip').forEach((c) => { if (c.dataset.p === 'all') return; const [a, z] = c.dataset.p.split('-').map(Number); c.hidden = !pr.has(a) && !pr.has(z); });
-    if (!document.querySelector('#tb .chip.on:not([hidden])')) document.querySelectorAll('#tb .chip:not([hidden])').forEach((c) => setOn(c, true));
+  let selM = 10; // kurulum ekranında seçili “kaça kadar”
+  const readSel = () => ({ upTo: selM, tables: chipVals('tb').map(Number), ops: chipVals('op') });
+  const checkSel = (s) => (!s.tables.length || !s.ops.length ? t('set.errTable') : '');
+  // özet satırı + Değiştir: seçim kapalı durur, Başla düğmesi üstte kalır; açık ise seçim hemen görünür (öğretmen ödevi)
+  function selBlock(st, open) {
+    selM = st.upTo;
+    return `<span class="l">${th('set.sel')}</span><p class="selsum"><span id="ssum">${esc(setTxt(st))}</span>${open ? '' : ` <button type="button" class="lnk" id="schg">${th('set.change')}</button>`}</p><div id="spanel"${open ? '' : ' hidden'}>${selHTML(st)}</div>`;
   }
-  function bindSettings() {
-    $('rg').addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; const on = !b.classList.contains('on'), g = +b.dataset.g, pr = g === 2 ? 3 : g === 3 ? 2 : 0; document.querySelectorAll('#rg .tile').forEach((x) => { if (+x.dataset.g === g || +x.dataset.g === pr) setOn(x, on); }); syncTables(); });
-    bindChips('tb'); bindChips('op');
-    $('pre').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const p = b.dataset.p, [a, z] = p === 'all' ? [1, 20] : p.split('-').map(Number); document.querySelectorAll('#tb .chip').forEach((c) => setOn(c, +c.dataset.v >= a && +c.dataset.v <= z)); syncTables(); });
-    syncTables();
+  function bindSel() {
+    const upd = () => { const s = readSel(); $('ssum').textContent = s.tables.length && s.ops.length ? setTxt(s) : '—'; };
+    bindChips('tb', upd); bindChips('op', upd);
+    bindSeg('ut', (m) => { selM = m; upd(); });
+    $('pre').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const p = b.dataset.p, [a, z] = p === 'all' ? [1, 20] : p.split('-').map(Number); document.querySelectorAll('#tb .chip').forEach((c) => setOn(c, +c.dataset.v >= a && +c.dataset.v <= z)); upd(); });
+    if ($('schg')) $('schg').addEventListener('click', () => { $('spanel').hidden = false; $('schg').hidden = true; });
   }
-  const readSettings = () => ({ regions: selRegions(), tables: chipVals('tb').map(Number), ops: chipVals('op') });
-  const checkSettings = (s) => (!s.regions.length ? t('set.errRegion') : !s.tables.length || !s.ops.length ? t('set.errTable') : !CT.cellsOf(s.regions, s.tables).length ? t('set.errEmpty') : '');
   const valid = (a, all) => Array.isArray(a) && a.length && a.every((v) => all.includes(v));
-  const lastSettings = () => ({ regions: valid(S.regions, CT.REGIONS) ? linkRegions(S.regions) : [1], tables: valid(S.tables, CT.TABLES) ? S.tables : CT.TABLES.slice(), ops: valid(S.ops, CT.OPS) ? S.ops : ['x', 'e', 'd'] });
-  const keep = (s) => { S.regions = s.regions; S.tables = s.tables; S.ops = s.ops; };
+  // son seçim; eski kayıtta bölge varsa: yalnız Bölge 1 → 10’a kadar, değilse 20’ye kadar. İlk açılışta 2–10 tabloları, 10’a kadar.
+  const lastSettings = () => {
+    const upTo = CT.UPTO.includes(S.upTo) ? S.upTo : valid(S.regions, CT.REGIONS) && S.regions.some((g) => g !== 1) ? 20 : 10;
+    return { upTo, tables: valid(S.tables, CT.TABLES) ? S.tables : CT.TABLES.filter((n) => n <= 10), ops: valid(S.ops, CT.OPS) ? S.ops : ['x', 'e', 'd'] };
+  };
+  const keep = (s) => { S.upTo = s.upTo; S.tables = s.tables; S.ops = s.ops; delete S.regions; };
+  // ana sayfada ve tablo sayfasında gösterilen “kaça kadar” (sınav seçiminden ayrı)
+  const viewM = () => (CT.UPTO.includes(S.view) ? S.view : lastSettings().upTo);
   const nameField = (id, val, label) => `<label class="l" for="${id}">${th(label)}</label><input type="text" id="${id}" maxlength="18" autocomplete="off" value="${esc(val || '')}" placeholder="${th('set.namePh')}">`;
 
   // ---------- oynatıcı ----------
-  // qs: sorular; o: { top, who, al (yazma payı), warm, onAnswer(q, a), onDone(ans) }
+  // qs: sorular; o: { top, who, al (yazma payı), warm, guard (çıkmadan önce sor), onAnswer(q, a), onDone(ans) }
   function play(qs, o) {
     let i = 0, typed = '', t0 = 0, lock = false; const ans = [];
     const draw = () => {
@@ -200,22 +271,23 @@
       $('keys').addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b && keyH) keyH(b.dataset.k); });
       if ($('skip')) $('skip').addEventListener('click', () => submit(true));
       keyH = (k) => { if (lock) return; if (k === 'ok') return submit(false); if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < 3) typed = (typed === '0' ? '' : typed) + k; $('slot').innerHTML = typed || '&nbsp;'; };
-      typed = ''; lock = false; t0 = performance.now();
+      typed = ''; lock = false; t0 = performance.now(); pausedMs = 0; guard = !!o.guard;
     };
     const submit = (skip) => {
       if (lock || (!skip && typed === '')) return;
       lock = true; const q = qs[i], at = nav;
-      const ds = Math.max(1, Math.round((performance.now() - t0) / 100));
+      const ds = Math.max(1, Math.round((performance.now() - t0 - pausedMs) / 100));
       const res = skip ? 2 : +typed === q.ans ? 1 : 0;
       const a = { res, ds, v: skip ? '' : typed }; ans.push(a); o.onAnswer && o.onAnswer(q, a);
       const slot = $('slot'), fb = $('fb');
       let moved = false;
       const advance = () => { if (moved || nav !== at) return; moved = true; i++; if (i < qs.length) draw(); else { keyH = null; o.onDone(ans); } };
       if (o.warm) { // ısınma: puan ve ipucu yok
-        if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ok'; fb.textContent = t('play.fbWarmOk'); }
+        if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ok'; fb.textContent = t('play.fbWarmOk'); beep('ok'); }
         else { slot.classList.add('no'); fb.className = 'fb no'; fb.textContent = t('warm.retry', { v: q.ans }); }
         setTimeout(advance, res === 1 ? 450 : 1200); return;
       }
+      if (res === 1) beep('ok'); else if (res === 0) { beep('no'); buzz(); }
       const tier = CT.tierOf(res, ds, q, o.al);
       if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ' + (tier === 'y' ? 'mid' : 'ok'); fb.textContent = t(tier === 'g' ? 'play.fbG' : tier === 'h' ? 'play.fbH' : 'play.fbY') + ' +' + CT.PTS[tier]; }
       else { slot.classList.add('no'); slot.textContent = q.ans; fb.className = 'fb no'; fb.textContent = res === 2 ? t('play.fbSkip', { a: q.ans }) : t('play.fbWrong', { v: typed, a: q.ans }); }
@@ -255,51 +327,107 @@
     add(keys.filter((k) => statusOf(k) === 'n' && !(S.f[k] || []).some((e) => e[0] === 'g' && e[2] === T)).sort((a, b) => lastDay(a) - lastDay(b))); // başka bir gün teyit
     add(weakKeys().filter((k) => lastDay(k) < T).concat(weakKeys())); // hedefte olmayanlar (bugün sorulmamışlar önce)
     add(keys.filter((k) => statusOf(k) === 'g' && T - lastDay(k) >= 7).sort((a, b) => lastDay(a) - lastDay(b))); // kalıcı ama uzun süredir sorulmayan
-    if (out.length < BATCH) { // yeni işlemler: son seçilen bölge ve tablolardan, kolaydan zora
-      const st = lastSettings(), fresh = [...new Set(CT.cellsOf(st.regions, st.tables).map((c) => c.k))].filter((k) => !S.f[k]).sort((a, b) => CT.easeOf(a) - CT.easeOf(b));
+    if (out.length < BATCH) { // yeni işlemler: son seçilen tablolardan, kolaydan zora
+      const st = lastSettings(), fresh = [...new Set(CT.cellsFor(st).map((c) => c.k))].filter((k) => !S.f[k]).sort((a, b) => CT.easeOf(a) - CT.easeOf(b));
       add(fresh.length ? fresh : CT.KEYS.filter((k) => !S.f[k]).sort((a, b) => CT.easeOf(a) - CT.easeOf(b)));
     }
     return out;
   }
 
   // ---------- ana sayfa ----------
+  // sıra: günün tekrarı, sınav ve rövanş, zorlandıklarım, kod/öğretmen/paylaş; sonra Tablolarım; en altta ayarlar ve alt bilgi
   function home() {
-    const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = S.daily && S.daily.day === today();
-    const mv = mapView('hb', statusOf, 1, () => $('detc').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    show(`<h1>${th('app.title')}</h1><p class="muted">${th('app.intro')}</p>
-      <div class="card"><h2 style="margin-top:2px">${th('map.title')} <span class="muted" style="font-weight:400">· ${th('map.tapHint')}</span></h2>${mv.board}</div>
+    const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = S.daily && S.daily.day === today(), M = viewM();
+    const bigSeen = Object.keys(S.f).some((k) => CT.pair(k)[1] > 10);
+    show(`<h1>${th('app.title')}</h1><p class="muted" style="margin-top:0">${th('app.intro')}</p>
       ${dk.length ? `<div class="card daily"><div><h2>${th('daily.title')}</h2><p class="${doneToday ? 'ok-line' : 'muted'}">${doneToday ? th('daily.done') : th('daily.desc', { n: dk.length })}</p></div><button type="button" class="btn${doneToday ? ' ghost' : ' gold'}" id="daily">${th(doneToday ? 'daily.again' : 'daily.start')}</button></div>` : ''}
       <div class="row2 tiles"><button type="button" class="btn" id="exam">${th('mode.exam')}<small>${th('mode.examSub', { n: N_EXAM })}</small></button><button type="button" class="btn" id="duel">${th('mode.duel')}<small>${th('mode.duelSub', { n: N_DUEL })}</small></button></div>
-      <button type="button" class="btn ghost" id="code">${th('mode.code')}</button>
-      <div class="card" id="detc">${mv.detail}${legend('status')}
-      ${seen ? '' : `<p class="note">${th('map.empty')}</p>`}
       ${wk.length ? `<button type="button" class="btn gold" id="prac">${th('map.practice')} <small>${th('map.practiceCount', { n: wk.length })}</small></button>` : ''}
-      ${seen ? `<button type="button" class="lnk" id="move">${th('map.move')}</button><br><button type="button" class="lnk" id="reset">${th('map.reset')}</button>` : ''}</div>
-      <p style="text-align:center"><button type="button" class="lnk" id="tch">${th('hw.teacherLink')}</button>${appLink() ? `<br><button type="button" class="lnk" id="shr">${th('shareApp.btn')}</button>` : ''}</p>`, false);
-    atHome = true;
-    mv.bind();
+      <div class="row2"><button type="button" class="btn ghost" id="code">${th('mode.code')}</button><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button></div>
+      ${appLink() ? `<p style="text-align:center;margin:4px 0 0"><button type="button" class="lnk" id="shr">${th('shareApp.btn')}</button></p>` : ''}
+      <div class="card" id="tbc"><div class="thead"><h2>${th('tbl.mine')}</h2>${upSeg('hm10', M)}</div><p class="note" style="margin-top:0">${th('tbl.tap')}</p>
+      <div id="tblist">${tablesBlock(statusOf, M, M === 20 || bigSeen || S.bigOpen)}</div>
+      ${seen ? '' : `<p class="note">${th('map.empty')}</p>`}${colorsBox()}
+      <button type="button" class="lnk" id="full">${th('tbl.full')}</button>
+      ${seen ? `<br><button type="button" class="lnk" id="move">${th('map.move')}</button><br><button type="button" class="lnk" id="reset">${th('map.reset')}</button>` : ''}</div>
+      ${prefsCard()}`, false);
+    atHome = true; $('foot').hidden = false;
+    const bindTiles = () => { $('tblist').querySelectorAll('.tt').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t))); const d = $('bigd'); if (d) d.addEventListener('toggle', () => { S.bigOpen = d.open; save(); }); };
+    bindTiles();
+    bindSeg('hm10', (m) => { S.view = m; save(); const open = $('bigd') && $('bigd').open; $('tblist').innerHTML = tablesBlock(statusOf, m, open || m === 20); bindTiles(); });
     if ($('daily')) $('daily').addEventListener('click', () => practice(dk, lastSettings().ops, 'daily'));
-    $('exam').addEventListener('click', examSetup); $('duel').addEventListener('click', duelSetup); $('code').addEventListener('click', () => codeScreen());
+    $('exam').addEventListener('click', () => examSetup()); $('duel').addEventListener('click', duelSetup); $('code').addEventListener('click', () => codeScreen());
     if ($('prac')) $('prac').addEventListener('click', () => practice(wk, lastSettings().ops, 'practice'));
+    $('full').addEventListener('click', () => fullView());
     if ($('move')) $('move').addEventListener('click', moveScreen);
     $('tch').addEventListener('click', teacherHub);
     if ($('shr')) $('shr').addEventListener('click', shareApp);
     if ($('reset')) $('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { S.f = {}; S.daily = null; save(); home(); } else { b.dataset.sure = '1'; b.textContent = t('map.resetSure'); } });
+    bindPrefs();
+  }
+  // ayarlar: ses, titreşim (cihaz destekliyorsa), günlük hatırlatma (yalnız mağaza uygulamasında)
+  const prefChip = (k, label, on) => `<button type="button" class="chip pref${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}">${esc(label)} · ${th(on ? 'pref.on' : 'pref.off')}</button>`;
+  const prefsCard = () => `<div class="card" id="prefs"><h2 style="margin-top:2px">${th('pref.title')}</h2><div class="chips">${prefChip('snd', t('pref.snd'), sndOn())}${canVib() ? prefChip('vib', t('pref.vib'), vibOn()) : ''}${LN() ? prefChip('rem', t('pref.rem'), !!S.rem) : ''}</div>
+    ${LN() ? `<div id="remRow"${S.rem ? '' : ' hidden'}><label class="l" for="remT">${th('pref.time')}</label><input type="time" id="remT" value="${esc(remTime())}"><p class="note">${th('pref.remNote')}</p></div><p class="err" id="remErr"></p>` : ''}</div>`;
+  function bindPrefs() {
+    const redraw = () => { $('prefs').outerHTML = prefsCard(); bindPrefs(); };
+    $('prefs').querySelectorAll('.pref').forEach((b) => b.addEventListener('click', async () => {
+      const k = b.dataset.k;
+      if (k === 'snd') { S.snd = !sndOn(); save(); beep('ok'); return redraw(); }
+      if (k === 'vib') { S.vib = !vibOn(); save(); buzz(); return redraw(); }
+      if (k === 'rem') {
+        if (S.rem) { S.rem = false; save(); await remSchedule(); return redraw(); }
+        const ok = await remEnable(); redraw(); if (!ok && $('remErr')) $('remErr').textContent = t('pref.denied');
+      }
+    }));
+    if ($('remT')) $('remT').addEventListener('change', (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) { S.remT = e.target.value; save(); remSchedule(); } });
+  }
+
+  // ---------- bir tablonun sayfası: işlemler, Çalış, Sınav ----------
+  function tablePage(n, M) {
+    M = CT.UPTO.includes(M) ? M : viewM();
+    const ks = tkeys(n, M), met = tMet(n, M, statusOf), byRank = (k) => (statusOf(k) ? RANK[statusOf(k)] : 2.5);
+    const todo = ks.filter((k) => !CT.meets(statusOf(k), k)).sort((a, b) => byRank(a) - byRank(b) || CT.easeOf(a) - CT.easeOf(b));
+    const facts = ks.map((k, i) => { const s = statusOf(k); return `<div class="tf${s ? ' t-' + s : ''}"><span>${n} ${esc(opSym('x'))} ${i + 1}</span><b>${n * (i + 1)}</b></div>`; }).join('');
+    const prev = n > 2 ? n - 1 : null, next = n < 20 ? n + 1 : null;
+    show(`<h2>${esc(tLong(n))}</h2><p class="muted" style="margin-top:0">${th('tbl.onTarget', { n: met, m: M })}</p>${upSeg('tp10', M)}
+      <div class="tfacts" style="grid-template-rows:repeat(${M / 2},auto)">${facts}</div>
+      <div class="row2 tiles"><button type="button" class="btn gold" id="tpr">${th('tbl.practice')}<small>${todo.length ? th('tbl.practiceSub', { n: todo.length }) : th('tbl.practiceAll')}</small></button><button type="button" class="btn" id="tex">${th('tbl.exam')}<small>${th('tbl.examSub', { n: N_EXAM })}</small></button></div>
+      ${colorsBox()}
+      <div class="row2 pn">${prev ? `<button type="button" class="lnk" id="tprev">‹ ${esc(tName(prev))}</button>` : '<span></span>'}${next ? `<button type="button" class="lnk" id="tnext" style="text-align:right">${esc(tName(next))} ›</button>` : '<span></span>'}</div>
+      <button type="button" class="btn ghost" id="tbk">${th('tbl.back')}</button>`);
+    bindSeg('tp10', (m) => { S.view = m; save(); tablePage(n, m); });
+    const back = { label: t('tbl.back') + ' · ' + tName(n), go: () => tablePage(n, M) };
+    $('tpr').addEventListener('click', () => practice(todo.length ? todo : ks.slice().sort((a, b) => CT.easeOf(a) - CT.easeOf(b)), lastSettings().ops, 'practice', back));
+    $('tex').addEventListener('click', () => examSetup({ upTo: M, tables: [n], ops: lastSettings().ops }));
+    if ($('tprev')) $('tprev').addEventListener('click', () => tablePage(prev, M));
+    if ($('tnext')) $('tnext').addEventListener('click', () => tablePage(next, M));
+    $('tbk').addEventListener('click', home);
+  }
+  // 20 × 20 tablonun tamamı (renkler); satır başına dokununca o tablo açılır
+  function fullView() {
+    show(`<h2>${th('tbl.fullTitle')}</h2><p class="note">${th('tbl.fullNote')}</p><div class="card">${fullGrid(statusOf, true)}${legend('status')}</div><button type="button" class="btn ghost" id="tbk">${th('tbl.back')}</button>`);
+    document.querySelectorAll('.fg .rh').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t, 20)));
+    $('tbk').addEventListener('click', home);
   }
 
   // ---------- sınav ----------
-  function examSetup() {
-    const st = lastSettings();
+  // pre: tablo sayfasından gelen hazır seçim (ör. yalnız 7’ler, 10’a kadar)
+  function examSetup(pre) {
+    const st = pre || lastSettings();
     show(`<h2>${th('exam.title')}</h2><p class="muted">${th('exam.desc', { n: N_EXAM })}</p>
-      <div class="card">${nameField('nm', S.name, 'set.name')}<p class="note">${th('set.nameNote')}</p>${settingsHTML(st)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
-    bindSettings();
+      <div class="card">${nameField('nm', S.name, 'set.name')}<p class="note">${th('set.nameNote')}</p>${selBlock(st, false)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>${rulesBox()}`);
+    bindSel();
     $('go').addEventListener('click', () => {
-      const s = readSettings(), nm = CT.cleanName($('nm').value), bad = checkSettings(s);
-      if (bad) { $('err').textContent = bad; return; }
+      const s = readSel(), nm = CT.cleanName($('nm').value), bad = checkSel(s);
+      if (bad) { $('err').textContent = bad; $('spanel').hidden = false; return; }
       S.name = nm; keep(s); save();
-      ensureWarm((al) => { const qs = CT.makeSet(newSeed(), s.regions, s.tables, s.ops, N_EXAM); play(qs, { who: nm, al, onAnswer: recorder(al), onDone: (ans) => { save(); examResult(qs, ans, s, nm, al); } }); });
+      ensureWarm((al) => { const qs = CT.makeSet(newSeed(), s, N_EXAM); play(qs, { who: nm, al, guard: true, onAnswer: recorder(al), onDone: (ans) => { save(); examResult(qs, ans, s, nm, al); } }); });
     });
   }
+  // eski (bölgeli) seçimlerin tabloları: bölge başına bir tablo, seçilmeyen tablolar soluk
+  const regionGrids = (s, stat, T) => s.regions.slice().sort().filter((g) => !(g === 3 && s.regions.includes(2)))
+    .map((g) => `<p class="rgt">${g === 2 && s.regions.includes(3) ? th('region.pairGrid') : th('region.name', { g }) + ' · ' + RANGE[g]}</p>${grid(g, stat, (i, j) => !T.has(i) && !T.has(j))}`).join('');
   // sonuç kartı: sınav, ödev ve öğretmen görünümünde ortak
   function resultCard(qs, ans, s, al) {
     const tiers = qs.map((q, i) => CT.tierOf(ans[i].res, ans[i].ds, q, al)), st = {}, T = new Set(s.tables);
@@ -308,8 +436,7 @@
     const ok = qs.length - cnt.r, pts = CT.total(ans, qs, al), maxP = qs.length * CT.PTS.g;
     const red = {}; qs.forEach((q, i) => { if (tiers[i] === 'r') red[q.key] = (red[q.key] || 0) + 1; });
     const redK = Object.keys(red), slowK = Object.keys(st).filter((k) => st[k] === 'y'), memoK = Object.keys(st).filter((k) => st[k] === 'h' && CT.targetOf(k) === 'g'), weak = redK.concat(slowK, memoK);
-    const shown = s.regions.slice().sort().filter((g) => !(g === 3 && s.regions.includes(2)));
-    const grids = shown.map((g) => `<p class="rgt">${g === 2 && s.regions.includes(3) ? th('region.pairGrid') : th('region.name', { g }) + ' · ' + RANGE[g]}</p>${grid(g, (k) => st[k], (i, j) => !T.has(i) && !T.has(j))}`).join('');
+    const grids = s.upTo ? tgrid(s.tables, s.upTo, (k) => st[k]) : regionGrids(s, (k) => st[k], T);
     const chip = (x, c) => `<span style="background:var(${c});color:${x === 'h' ? 'var(--calcInk)' : x === 'y' ? 'var(--slowInk)' : '#fff'}">${th('tier.' + x)} ${cnt[x]}</span>`;
     const tag = (k, n) => `<span>${esc(kTxt(k))}${n > 1 ? ' (' + th('exam.times', { n }) + ')' : ''}</span>`;
     const html = `<div class="big">${ok}<span class="of"> ${th('exam.correct', { n: qs.length })}</span></div>
@@ -335,9 +462,9 @@
       ${R.weak.length ? `<button type="button" class="btn gold" id="prac">${th('exam.practice')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
       ${sendBlock(t('exam.share'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
       <div class="row2"><button type="button" class="btn ghost" id="again">${th('exam.again')}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button></div>`);
-    bindBlock(msg);
+    bindBlock(msg); beep('end');
     if ($('prac')) $('prac').addEventListener('click', () => practice(R.weak, s.ops, 'practice'));
-    $('again').addEventListener('click', examSetup); $('hm').addEventListener('click', home);
+    $('again').addEventListener('click', () => examSetup(s)); $('hm').addEventListener('click', home);
   }
 
   // ---------- çalışma ve günün tekrarı: 5’erli turlar; her işlem hedefine ulaşana kadar ----------
@@ -350,11 +477,11 @@
         const label = t(kind === 'daily' ? 'daily.label' : 'practice.label');
         const step = () => {
           if (!queue.length) {
-            save();
-            if (kind === 'daily') { S.daily = { day: today() }; save(); show(`<h2>${th('daily.endTitle')}</h2><p>${th('daily.endText')}</p><button type="button" class="btn" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
+            save(); beep('end');
+            if (kind === 'daily') { S.daily = { day: today() }; save(); remSchedule(); show(`<h2>${th('daily.endTitle')}</h2><p>${th('daily.endText')}</p><button type="button" class="btn" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
             else show(`<h2>${th('practice.endTitle', { n: total })}</h2><p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
               ${back ? `<button type="button" class="btn gold" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'gold'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn${back ? ' ghost' : ''}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
-            if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', examSetup); return;
+            if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', () => examSetup()); return;
           }
           const it = queue.shift(), q = CT.makeOne(newSeed(), it.k, ops);
           play([q], { al, top: () => t('practice.progress', { label, d: done, n: total }),
@@ -370,29 +497,29 @@
   // ---------- rövanş ----------
   function duelSetup() {
     const st = lastSettings();
-    show(`<h2>${th('duel.title')}</h2><p class="muted">${th('duel.desc', { n: N_DUEL })}</p>${rulesBox()}
-      <div class="card"><span class="l">${th('duel.how')}</span>${chipsHTML('wh', [['uzak', t('duel.remote')], ['yakin', t('duel.near')]], ['uzak'])}
+    show(`<h2>${th('duel.title')}</h2><p class="muted">${th('duel.desc', { n: N_DUEL })}</p>
+      <div class="card"><span class="l" style="margin-top:0">${th('duel.how')}</span>${chipsHTML('wh', [['uzak', t('duel.remote')], ['yakin', t('duel.near')]], ['uzak'])}
       ${nameField('n0', S.name, 'set.name')}<div id="n1box" hidden>${nameField('n1', '', 'set.name2')}</div>
-      <p class="note">${th('set.nameNote2')}</p>${settingsHTML(st)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
-    bindSettings();
+      <p class="note">${th('set.nameNote2')}</p>${selBlock(st, false)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>${rulesBox()}`);
+    bindSel();
     $('wh').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; $('wh').querySelectorAll('.chip').forEach((c) => setOn(c, c === b)); $('n1box').hidden = b.dataset.v !== 'yakin'; });
     $('go').addEventListener('click', () => {
-      const s = readSettings(), near = chipVals('wh')[0] === 'yakin', a = CT.cleanName($('n0').value), b = CT.cleanName($('n1').value), bad = checkSettings(s);
-      if (bad) return ($('err').textContent = bad);
+      const s = readSel(), near = chipVals('wh')[0] === 'yakin', a = CT.cleanName($('n0').value), b = CT.cleanName($('n1').value), bad = checkSel(s);
+      if (bad) { $('spanel').hidden = false; return ($('err').textContent = bad); }
       if (!a || (near && !b)) return ($('err').textContent = t(near ? 'duel.errNames' : 'duel.errName'));
       if (near && lower(a) === lower(b)) return ($('err').textContent = t('duel.errSame'));
       S.name = a; keep(s); save();
-      const D = { regions: s.regions, tables: s.tables, ops: s.ops, n: N_DUEL, names: [a, near ? b : ''], wins: [0, 0], al: near ? [null, null] : [0, 0], last: null, cur: null };
+      const D = { upTo: s.upTo, tables: s.tables, ops: s.ops, n: N_DUEL, names: [a, near ? b : ''], wins: [0, 0], al: near ? [null, null] : [0, 0], last: null, cur: null };
       if (near) nearRound(D, 0); else playAndInvite(D, 0);
     });
   }
-  const qsOf = (D, seed) => CT.makeSet(seed, D.regions, D.tables, D.ops, D.n);
+  const qsOf = (D, seed) => CT.makeSet(seed, D, D.n);
   const alOf = (D) => [D.al && D.al[0] ? D.al[0] : 0, D.al && D.al[1] ? D.al[1] : 0];
   // bu cihazdaki oyuncu yeni bir tur oynar, sonra arkadaşına gönderir
   function playAndInvite(D, me) {
     ensureWarm((al) => {
       const seed = newSeed(), qs = qsOf(D, seed), D1 = Object.assign({}, D, { al: alOf(D) }); D1.al[me] = al;
-      play(qs, { who: D.names[me], al, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => { save(); share(Object.assign(D1, { cur: { seed, by: me, ans: CT.ansEnc(ans) } }), me, ans, qs); } });
+      play(qs, { who: D.names[me], al, guard: true, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => { save(); share(Object.assign(D1, { cur: { seed, by: me, ans: CT.ansEnc(ans) } }), me, ans, qs); } });
     });
   }
   // mesaj sonu: herkesin tarayıcıda açabileceği bağlantı, uygulaması olanlar için kod yolu ve indirme bağlantısı
@@ -454,7 +581,7 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* önemli değil */ }
       ensureWarm((al) => {
         D2.al[me] = al; const qs = qsOf(D2, D2.cur.seed);
-        play(qs, { who: D2.names[me], al, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
+        play(qs, { who: D2.names[me], al, guard: true, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
           save(); const a = []; a[D2.cur.by] = D2.cur.ans; a[me] = CT.ansEnc(ans);
           const w = CT.winner(CT.ansDec(a[0]), CT.ansDec(a[1]), qs, D2.al); if (w !== null) D2.wins[w]++;
           duelResult(Object.assign(D2, { last: { seed: D2.cur.seed, a }, cur: null }), me);
@@ -481,7 +608,7 @@
     const btns = me === null
       ? D.names.map((n, i) => `<button type="button" class="btn" data-me="${i}">${th('duel.startAs', { name: n })}</button>`).join('')
       : `<button type="button" class="btn gold" id="rv">${th('duel.rematch')}</button><button type="button" class="btn ghost" id="snd">${th('duel.onlyResult')}</button>`;
-    show(`${resultHead(D, a0, a1, qs)}<div class="card">${cmpTable(qs, a0, a1, D)}</div>${btns}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+    show(`${resultHead(D, a0, a1, qs)}<div class="card">${cmpTable(qs, a0, a1, D)}</div>${btns}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`); if (me !== null) beep('end');
     if (me === null) document.querySelectorAll('[data-me]').forEach((b) => b.addEventListener('click', () => { const m = +b.dataset.me; S.name = D.names[m]; save(); playAndInvite(D, m); }));
     else { $('rv').addEventListener('click', () => playAndInvite(D, me)); $('snd').addEventListener('click', () => share(D, me)); }
     $('hm').addEventListener('click', home);
@@ -491,13 +618,13 @@
     const second = 1 - first, ans = [];
     const needWarm = (idx, cb) => { if (D.al[idx] !== null && D.al[idx] !== undefined) return cb(); if (idx === 0) ensureWarm((a) => { D.al[0] = a; cb(); }); else warm(D.names[1], (a) => { D.al[1] = a; warmReady(a, cb); }); };
     const seed = newSeed(), qs = qsOf(D, seed);
-    const turn = (idx, then) => needWarm(idx, () => play(qs, { who: D.names[idx], al: D.al[idx], top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onDone: (a) => { ans[idx] = a; then(); } }));
+    const turn = (idx, then) => needWarm(idx, () => play(qs, { who: D.names[idx], al: D.al[idx], guard: true, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onDone: (a) => { ans[idx] = a; then(); } }));
     turn(first, () => {
       show(`<h2>${th('duel.nextPlayer', { name: D.names[second] })}</h2><p>${th('duel.handoff', { name: D.names[first] })}</p><button type="button" class="btn" id="go">${th('duel.ready')}</button>`, false);
       $('go').addEventListener('click', () => turn(second, () => {
         const w = CT.winner(ans[0], ans[1], qs, alOf(D)); if (w !== null) D.wins[w]++;
         show(`${resultHead(D, ans[0], ans[1], qs)}<div class="card">${cmpTable(qs, ans[0], ans[1], D)}</div>
-          <button type="button" class="btn gold" id="rv">${th('duel.rematchNear', { name: D.names[second] })}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+          <button type="button" class="btn gold" id="rv">${th('duel.rematchNear', { name: D.names[second] })}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`); beep('end');
         $('rv').addEventListener('click', () => nearRound(D, second)); $('hm').addEventListener('click', home);
       }));
     });
@@ -530,10 +657,8 @@
   function viewProgress(p, offerLoad) {
     const stat = (k) => (p.sum[k] ? p.sum[k].s : ''), cnt = { g: 0, n: 0, h: 0, y: 0, r: 0 };
     Object.keys(p.sum).forEach((k) => { cnt[p.sum[k].s]++; });
-    const mv = mapView('pv', stat, 1);
     show(`<h2>${th('move.viewTitle')}</h2><p class="muted">${th('move.viewDate', { d: dayTxt(p.day) })}</p><p>${th('move.counts', cnt)}</p>
-      <div class="card">${mv.board}${mv.detail}${legend('status')}<p class="note">${th('move.viewNote')}</p></div>${offerLoad ? `<button type="button" class="btn" id="ld">${th('move.load')}</button>` : ''}`);
-    mv.bind();
+      <div class="card">${fullGrid(stat, false)}${legend('status')}<p class="note">${th('move.viewNote')}</p></div>${offerLoad ? `<button type="button" class="btn" id="ld">${th('move.load')}</button>` : ''}`);
     if ($('ld')) $('ld').addEventListener('click', () => confirmLoad(p));
   }
   function confirmLoad(p) {
@@ -572,22 +697,22 @@
     show(`<h2>${th('hw.createTitle')}</h2>
       <div class="card"><label class="l" for="tn" style="margin-top:0">${th('hw.teacherName')}</label><input type="text" id="tn" maxlength="30" autocomplete="off" value="${esc(S.tname || '')}" placeholder="${th('hw.teacherPh')}">
       <label class="l" for="tt">${th('hw.title')}</label><input type="text" id="tt" maxlength="40" autocomplete="off" placeholder="${th('hw.titlePh')}">
-      ${settingsHTML(st)}
+      ${selBlock(st, true)}
       <span class="l">${th('hw.count')}</span>${chipsHTML('cn', CT.HW_N.map((x) => [String(x), String(x)]), [String(n)])}
       <span class="l">${th('hw.goal')}</span><div class="chips" id="gl"></div>
       <label class="l" for="du">${th('hw.due')}</label><input type="date" id="du" min="${inputFromDay(today())}">
       <label class="l" for="tw">${th('hw.wa')}</label><input type="tel" id="tw" inputmode="tel" maxlength="20" autocomplete="off" value="${esc(S.twa || '')}" placeholder="${th('hw.waPh')}"><p class="note">${th('hw.waNote')}</p>
       <div class="err" id="err"></div><button type="button" class="btn" id="go">${th('hw.create')}</button></div>`);
-    bindSettings();
+    bindSel();
     const drawGoals = () => { $('gl').innerHTML = HW_GOALS.map((g) => `<button type="button" class="chip${g === goal ? ' on' : ''}" data-g="${g}" aria-pressed="${g === goal}">${g ? th('hw.goalN', { n: Math.round(g * n) }) : th('hw.goalNone')}</button>`).join(''); };
     drawGoals();
     $('cn').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; n = +b.dataset.v; document.querySelectorAll('#cn .chip').forEach((c) => setOn(c, c === b)); drawGoals(); });
     $('gl').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; goal = +b.dataset.g; drawGoals(); });
     $('go').addEventListener('click', () => {
-      const s = readSettings(), bad = checkSettings(s), tn = CT.cleanText($('tn').value, 30), tt = CT.cleanText($('tt').value, 40), waRaw = $('tw').value.trim(), wa = CT.cleanPhone(waRaw), due = dayFromInput($('du').value);
+      const s = readSel(), bad = checkSel(s), tn = CT.cleanText($('tn').value, 30), tt = CT.cleanText($('tt').value, 40), waRaw = $('tw').value.trim(), wa = CT.cleanPhone(waRaw), due = dayFromInput($('du').value);
       const err = bad || (!tn ? t('hw.errTeacher') : !tt ? t('hw.errTitle') : waRaw && !wa ? t('hw.errWa') : due && due < today() ? t('hw.errDue') : '');
       if (err) { $('err').textContent = err; return; }
-      const H = { id: newId(), regions: s.regions, tables: s.tables, ops: s.ops, n, goal: Math.round(goal * n), due, made: today(), title: tt, teacher: tn, wa };
+      const H = { id: newId(), upTo: s.upTo, tables: s.tables, ops: s.ops, n, goal: Math.round(goal * n), due, made: today(), title: tt, teacher: tn, wa };
       const code = CT.encodeHW(H);
       S.tname = tn; S.twa = wa; keep(s); S.tw = (S.tw || []).concat([{ id: H.id, code, title: tt, n, due }]).slice(-30); save();
       hwShare(H, code);
@@ -619,8 +744,8 @@
   }
   function hwPlay(H, code) {
     ensureWarm((al) => {
-      const seed = newSeed(), qs = CT.makeSet(seed, H.regions, H.tables, H.ops, H.n);
-      play(qs, { who: hwRec(H).name, al, top: (i) => t('hw.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
+      const seed = newSeed(), qs = CT.makeSet(seed, H, H.n);
+      play(qs, { who: hwRec(H).name, al, guard: true, top: (i) => t('hw.label') + ' · ' + (i + 1) + ' / ' + qs.length, onAnswer: recorder(al), onDone: (ans) => {
         const r = hwRec(H), a = CT.ansEnc(ans), cur = CT.hwScore(H, seed, a, al);
         r.tries++; const isBest = CT.better(cur, r.best);
         if (isBest) r.best = { seed, ans: a, al, ok: cur.ok, pts: cur.pts, time: cur.time };
@@ -644,6 +769,7 @@
   }
   function hwAfter(H, code, qs, ans, al, isBest) {
     const R = resultCard(qs, ans, H, al), r = hwRec(H), met = !H.goal || R.ok >= H.goal, hs = hwSendParts(H);
+    beep('end');
     show(`<p class="muted" style="margin-bottom:0">${esc(H.title)} · ${th('hw.tryN', { k: r.tries })}</p>${R.html}
       <div class="card">${H.goal ? `<p style="margin-top:0"><b>${met ? th('hw.goalMet') : th('hw.goalNot', { g: H.goal, ok: R.ok })}</b></p>` : ''}
       ${r.tries > 1 ? `<p class="muted">${th(isBest ? 'hw.newBest' : 'hw.keptBest', { ok: r.best.ok, n: H.n })}</p>` : ''}
@@ -695,8 +821,7 @@
     rows.forEach((x) => { const seen = {}; x.sc.qs.forEach((q, i) => { const tr = CT.tierOf(x.sc.ans[i].res, x.sc.ans[i].ds, q, x.R.al); seen[q.key] = seen[q.key] || tr === 'r' || tr === 'y'; }); Object.keys(seen).forEach((k) => { asked[k] = (asked[k] || 0) + 1; if (seen[k]) hard[k] = (hard[k] || 0) + 1; }); });
     const top = Object.keys(hard).sort((a, b) => hard[b] - hard[a] || CT.easeOf(a) - CT.easeOf(b)).slice(0, 8);
     const stat = (k) => (!asked[k] ? '' : (hard[k] || 0) / asked[k] >= 0.5 ? 'r' : hard[k] ? 'y' : 'g'), T = new Set(H.tables);
-    const shown = H.regions.slice().sort().filter((x) => !(x === 3 && H.regions.includes(2)));
-    const grids = shown.map((x) => `<p class="rgt">${x === 2 && H.regions.includes(3) ? th('region.pairGrid') : th('region.name', { g: x }) + ' · ' + RANGE[x]}</p>${grid(x, stat, (i, j) => !T.has(i) && !T.has(j))}`).join('');
+    const grids = H.upTo ? tgrid(H.tables, H.upTo, stat) : regionGrids(H, stat, T);
     const state = (x) => [x.met ? '✓' : '–'].concat(x.late ? [t('hw.stLate')] : [], x.edited ? ['⚠'] : []).join(' ');
     return `<div class="card"><h2 style="margin-top:2px">${esc(g.title)}</h2><p class="muted">${esc(H.teacher)} · ${th('hw.itemLine', { n: H.n })}${H.goal ? ' · ' + th('hw.goalLine', { n: H.goal }) : ''}${H.due ? ' · ' + th('hw.msgDue', { d: dayTxt(H.due) }) : ''}</p>
       <p>${th('hw.summary', { k: rows.length, m: met, l: late })}</p>
@@ -738,18 +863,19 @@
   }
 
   // ---------- yönlendirme ----------
-  homeBtn.addEventListener('click', home);
+  homeBtn.addEventListener('click', () => leave(home));
   const route = () => { const h = location.hash || '', m = h.match(/^#d-([0-9A-Za-z]+)$/), o = h.match(/^#o-([0-9A-Za-z]+)$/), r = h.match(/^#r-([0-9A-Za-z]+)$/); if (m) openCode(m[1]); else if (o) hwOpen(o[1]); else if (r) hwResultOpen(r[1]); else home(); };
   window.addEventListener('hashchange', route);
-  // mağaza uygulaması (Android): geri tuşu açık “büyükler” kutusunu kapatır, başka ekrandan ana sayfaya döner, ana sayfada uygulamadan çıkar
+  // mağaza uygulaması (Android): geri tuşu açık kutuyu kapatır; tur sürüyorsa önce sorar; başka ekrandan ana sayfaya döner; ana sayfada uygulamadan çıkar
   try {
-    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    const capApp = plug('App');
     if (capApp && capApp.addListener) capApp.addListener('backButton', () => {
-      const cancel = document.querySelector('.ovl #gx'); if (cancel) { cancel.click(); return; }
-      if (!atHome) home(); else if (capApp.exitApp) capApp.exitApp();
+      const cancel = document.querySelector('.ovl [data-cancel]'); if (cancel) { cancel.click(); return; }
+      if (!atHome) leave(home); else if (capApp.exitApp) capApp.exitApp();
     });
   } catch (e) { /* tarayıcıda App eklentisi yoktur */ }
   LANG = pickLang(); applyLang(); route();
+  remSchedule(); // hatırlatma açıksa önümüzdeki günler yeniden kurulur (dil ve o günün tekrarı hesaba katılır)
   // testler için
   window.CT_APP = { statusOf, histFrom, summary, dailyKeys, t, get S() { return S; } };
 }

@@ -1,6 +1,6 @@
 # Times Tabloom — Mağaza yayın rehberi (Play Store · App Store)
 
-Peker Hoca · 30 Kasım 2026 durumuna göre hazırlandı; ad ve logo 2 Aralık 2026’da eklendi (9. madde); aynı gün GitHub’da Android derlemesi kuruldu (3. madde), Lora yazı tipi uygulamaya gömüldü (6. madde) ve Android geri tuşu eklendi. Mağaza kuralları sık değişir; yayından önce her maddeyi mağazanın güncel sayfasından teyit edin.
+Peker Hoca · 30 Kasım 2026 durumuna göre hazırlandı; ad ve logo 2 Aralık 2026’da eklendi (9. madde); aynı gün GitHub’da Android derlemesi kuruldu (3. madde), Lora yazı tipi uygulamaya gömüldü (6. madde). 4 Aralık 2026: bölgeler yerine tablolar, büyükler kapısı kaldırıldı, uygulama kimliği, yayıncı ve iletişim, ses, titreşim, günlük hatırlatma, gizlilik sayfası (11. madde). Android geri tuşu 2 Aralık’ta eklendi. Mağaza kuralları sık değişir; yayından önce her maddeyi mağazanın güncel sayfasından teyit edin.
 
 ## 1. Klasör düzeni
 
@@ -25,10 +25,13 @@ carpim/
     icons/            sayfanın kullandığı PNG'ler + 1024'lük App Store simgesi
     assets/           @capacitor/assets için kaynaklar (simge, ön katman, açılış ekranı)
     MAGAZA_REHBERI.md bu belge
-    gizlilik-politikasi.tr.md, privacy-policy.en.md   gizlilik metni taslakları
+    gizlilik-politikasi.tr.md, privacy-policy.en.md   gizlilik metni (site/gizlilik.html bunlardan üretilir)
+    privacy_page.py   python3 store/privacy_page.py → site/gizlilik.html
     magaza-metni.tr.md, store-listing.en.md           mağaza sayfası taslakları
   test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py
+  site/               GitHub Pages'e giden ek sayfalar: indir.html, gizlilik.html
   ci/debug.keystore   test sürümlerinin sabit imzası (Play Store sürümü için kullanılmaz)
+  ci/res/drawable/ic_stat_tabloom.xml   bildirim simgesi (CI, Android projesine kopyalar)
   .github/workflows/android.yml   GitHub’da Android test sürümü derlemesi
   README.md           depo açıklaması
 ```
@@ -39,10 +42,12 @@ carpim/
 |---|---|---|
 | Sabit öğretmen numarası | yok (1.12.2026’dan beri) | yok |
 | Paylaşma | WhatsApp açılır, kişiyi kullanıcı seçer; ayrıca başka uygulama ve kopyalama | cihazın paylaşma ekranı (Capacitor Share) |
-| Büyükler kapısı | yok | var: dışarı çıkan her işlemden önce iki basamaklı iki sayının çarpımı sorulur; doğru cevaptan sonra 10 dakika açık kalır |
+| Büyükler kapısı | yok | yok (4.12.2026’da kaldırıldı; App Store’da Kids değil Eğitim kategorisi) |
+| Günlük hatırlatma | yok | var, isteğe bağlı, başlangıçta kapalı (Local Notifications) |
+| Titreşim | tarayıcı destekliyorsa | Haptics eklentisi |
 | Dil | Türkçe (seçici açık) | cihaz dilinden; desteklenmiyorsa İngilizce |
 | Dış istek | Google Fonts | hiç yok (Lora için yerel dosya, bkz. 6. madde) |
-| Alt bilgi | sade not (okul programına atıf yok) | sade not |
+| Alt bilgi (yalnız ana sayfada) | Times Tabloom · Peker Academy, e-posta, Gizlilik, Uygulamayı indir | aynı, indirme bağlantısı yok |
 | Mesajlardaki bağlantı | https://pekerakademi.github.io/Tabloom/ + indirme sayfası | aynı (uygulaması olmayan tarayıcıda açar) |
 
 Değiştirmek için yalnız `src/config.js` düzenlenir; sonra `node build.js`.
@@ -67,7 +72,7 @@ keytool -genkeypair -keystore ci/debug.keystore -storepass android -alias androi
 4. Simgeler ve açılış ekranı: `npm run assets` (store/assets klasöründen bütün boyutları üretir).
 5. Her değişiklikten sonra: `npm run android` ya da `npm run ios` (derler, eşitler, IDE'yi açar).
 
-Kimlik: `capacitor.config.json` içindeki `appId` şimdilik `com.pekerhoca.carpim`; uygulamanın adı Tabloom olduğu için alan adınıza göre `com.<alan-adı>.tabloom` biçimi de düşünülebilir. Mağazaya ilk yüklemeden önce kesinleşmeli; sonradan değiştirilemez. Sahip olduğunuz bir alan adı varsa onun tersi kullanılır (ör. alan adı pekerhoca.com ise com.pekerhoca.carpim).
+Kimlik (4.12.2026 kararı): `capacitor.config.json` içindeki `appId` **`com.pekerakademi.tabloom`**. Sonraki uygulamalar da aynı çatıda olur (`com.pekerakademi.*`). Google Play'e ilk yüklemeden sonra değiştirilemez. Önceki test sürümleri `com.pekerhoca.carpim` kimliğiyleydi; yeni sürüm telefona ayrı bir uygulama olarak kurulur (ilerleme “Tablomu taşı” koduyla aktarılır, eskisi silinebilir).
 
 ## 4. Google Play
 
@@ -76,9 +81,12 @@ Kimlik: `capacitor.config.json` içindeki `appId` şimdilik `com.pekerhoca.carpi
 2. Android Studio'da: Build → Generate Signed App Bundle → `.aab`. İmza anahtarını (keystore) güvenli yerde iki kopya saklayın; Play App Signing açık kalsın.
 3. Uygulama içeriği bölümü:
    - Hedef kitle: yaş aralıkları (öneri: 6–8, 9–12 ve 13–15). 13 yaş altı seçildiği için Aileler Politikası geçerli olur.
-   - Veri güvenliği: "Veri toplanmıyor", "Veri paylaşılmıyor". (İlerleme yalnız cihazda saklanır; paylaşma kullanıcının kendi başlattığı işletim sistemi paylaşımıdır.)
-   - Reklam: yok. Uygulama içi satın alma: yok.
-   - Gizlilik politikası bağlantısı: zorunlu (bkz. 7. madde).
+   - Veri güvenliği: "Veri toplanmıyor", "Veri paylaşılmıyor". (İlerleme yalnız cihazda saklanır; paylaşma kullanıcının kendi başlattığı işletim sistemi paylaşımıdır; hatırlatma bildirimi cihazda kurulur.)
+   - Reklam: yok. Uygulama içi satın alma: yok. (İleride “Diğer uygulamalarımız” menüsü reklam sayılmaz; oyun içi tanıtım bandı “Reklam içerir” etiketi getirir.)
+   - Ücret: ücretsiz. Google Play'de ücretsiz yayımlanan uygulama sonradan ücretliye çevrilemez; ileride ücret düşünülürse uygulama içi tek seferlik satın alma eklenir.
+   - Gizlilik politikası bağlantısı: https://pekerakademi.github.io/Tabloom/gizlilik.html (bkz. 7. madde).
+   - İzinler: bildirim (POST_NOTIFICATIONS, yalnız hatırlatma açılınca sorulur), titreşim (VIBRATE), açılışta hatırlatmaları geri kurma (RECEIVE_BOOT_COMPLETED). Tam zamanlı alarm izni istenmez; hatırlatma birkaç dakika kayabilir.
+   - Geliştirici adı: Peker Academy · iletişim e-postası: pekeracademy@gmail.com.
    - İçerik derecelendirmesi anketi: şiddet, kumar, sohbet yok.
 4. Mağaza sayfası: `store/magaza-metni.tr.md` ve `store/store-listing.en.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (`store/logo/feature-graphic.png`), en az 2 telefon ekran görüntüsü.
 5. Hedef API düzeyi: Play her yıl yükseltir; yüklemeden önce Android Studio'nun önerdiği `targetSdkVersion` kullanılmalı.
@@ -88,12 +96,10 @@ Kimlik: `capacitor.config.json` içindeki `appId` şimdilik `com.pekerhoca.carpi
 1. Apple Developer Program üyeliği; App Store Connect'te uygulama kaydı (paket kimliği = appId).
 2. Xcode'da: Signing & Capabilities → ekip seçilir; Product → Archive → Distribute → App Store Connect.
 3. Simge: `store/icons/icon-1024.png` (saydamlık yok, köşe yuvarlatma yok — Apple kendisi yuvarlatır).
-4. Çocuk kategorisi (Kids) seçilirse yönerge 1.3 ve 5.1.4 geçerli:
-   - Uygulama dışına bağlantı, satın alma ya da izin isteği yalnız büyükler kapısının arkasında olabilir. Bu uygulamada dışarı çıkan tek işlem paylaşmadır ve kapının arkasındadır.
-   - Üçüncü taraf reklam ve analiz yok; cihaz ya da kişisel bilgi üçüncü taraflara gitmez. Uygulama hiçbir ağ isteği yapmaz.
-   - Kapı "yetişkin düzeyinde görev" olmalı. İnceleme ekibi kapıyı yetersiz bulursa `src/app.js` içindeki `gateTask()` zorlaştırılır (ör. üç basamaklı × iki basamaklı).
+4. Kategori (4.12.2026 kararı): Eğitim. Kids kategorisi seçilmez, bu yüzden büyükler kapısı gerekmez ve kaldırıldı. Yönerge 5.1.4 yine geçerlidir (çocuklara yönelik uygulamada üçüncü taraf reklam ve analiz olmaz); uygulamada ikisi de yok, cihaz ya da kişisel bilgi üçüncü taraflara gitmez, uygulama kendiliğinden ağ isteği yapmaz.
+   Bireysel hesapta mağazada satıcı olarak yasal ad görünür; “Peker Academy” görünmesi için tüzel kişilik ve D-U-N-S numarasıyla kuruluş hesabı gerekir.
 5. Gizlilik etiketi (App Privacy): "Data Not Collected".
-6. Yönerge 4.2 (asgari işlev) riski: Apple, web sayfasını sarmalayan uygulamaları reddedebilir. Bu uygulama çevrimdışı çalışır, cihazda ilerleme tutar ve paylaşma ekranını kullanır; yine de reddedilirse en güçlü ek, **günün tekrarı için yerel bildirim** olur (`@capacitor/local-notifications`). Bildirim izni bir izin isteği sayıldığı için o düğme de büyükler kapısının arkasına konmalıdır.
+6. Yönerge 4.2 (asgari işlev) riski: Apple, web sayfasını sarmalayan uygulamaları reddedebilir. Bu uygulama çevrimdışı çalışır, cihazda ilerleme tutar ve paylaşma ekranını kullanır; 4.12.2026’dan beri ayrıca titreşim ve günlük hatırlatma (yerel bildirim) var; incelemede bunlar da belirtilebilir.
 7. iOS 27 ile birlikte yeni SDK'yla derlenen uygulamaların "scene" yapısına geçmesi gerekiyor; Capacitor 8.5 ve sonrası bunu karşılar. `npx cap doctor` ile sürümü denetleyin.
 
 ## 6. Yazı tipi (Lora)
@@ -115,11 +121,11 @@ Mağaza sürümü dışarıya istek atmasın diye Google Fonts bağlantısı kal
 
 ## 7. Gizlilik politikası
 
-Mağazaların ikisi de herkese açık bir bağlantı ister. Taslaklar: `gizlilik-politikasi.tr.md`, `privacy-policy.en.md`. Yayından önce:
+Mağazaların ikisi de herkese açık bir bağlantı ister. **4.12.2026’dan beri yayında:** https://pekerakademi.github.io/Tabloom/gizlilik.html (Türkçe/İngilizce; tarayıcı diline göre açılır, `?lang=tr` / `?lang=en` ile seçilebilir).
 
-- `[iletişim e-postası]` ve `[yayıncı adı]` yerleri doldurulur.
-- Metin bir hukukçuya gösterilir (KVKK, COPPA, GDPR).
-- Herkese açık bir adreste yayımlanır (kendi alan adınız, ya da claude.ai'de herkese açık paylaşılan bir sayfa).
+- Kaynak: `gizlilik-politikasi.tr.md`, `privacy-policy.en.md`. Metin değişince `python3 store/privacy_page.py` çalıştırılır, `site/gizlilik.html` yenilenir ve depoya gönderilir.
+- Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com · Yürürlük: 4 Aralık 2026.
+- Metnin bir hukukçuya gösterilmesi önerilir (KVKK, COPPA, GDPR).
 
 ## 8. Yeni dil eklemek
 
@@ -157,13 +163,25 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 ## 10. Yayından önce denetim listesi
 
 - [ ] `node test/logic.js`, `node test/i18n.js`, `python3 test/e2e.py` hatasız
-- [ ] appId kesinleşti
+- [x] appId kesinleşti: com.pekerakademi.tabloom
+- [x] Geliştirici adı (Peker Academy) ve iletişim e-postası (pekeracademy@gmail.com)
 - [ ] Ad: TÜRKPATENT taraması yapıldı; tescil düşünülüyorsa marka vekili araştırması alındı
-- [ ] Alan adı alındı (destek ve gizlilik sayfası için)
-- [ ] Gizlilik politikası herkese açık adreste
+- [ ] Alan adı (gerekmiyor: destek ve gizlilik sayfası GitHub Pages'te)
+- [x] Gizlilik politikası herkese açık adreste
 - [x] Lora dosyaları `store/fonts/` içinde
-- [ ] Telefonda test sürümü denendi (geri tuşu, paylaşma, büyükler kapısı, ödev, yazı tipi)
+- [ ] Telefonda test sürümü denendi (geri tuşu ve çıkış onayı, paylaşma, ödev, yazı tipi, ses, titreşim, hatırlatma bildirimi ve simgesi)
 - [ ] Play Store sürümü için yükleme anahtarı oluşturuldu, GitHub Secrets’a eklendi
 - [ ] Ekran görüntüleri (Türkçe ve İngilizce) alındı
 - [ ] Android: imzalı `.aab`, kapalı test (kişisel hesapsa 12 kişi × 14 gün)
 - [ ] iOS: arşiv yüklendi, gizlilik etiketi ve yaş derecelendirmesi dolduruldu
+
+## 11. 4 Aralık 2026 değişiklikleri
+
+- **Bölgeler yerine tablolar.** Ana sayfada “Tablolarım”: 2’ler–10’lar ve (açılır) 11’ler–20’ler; üstte “10’a kadar / 20’ye kadar” seçimi. Bir tabloya dokununca işlemleri renkleriyle görünür, oradan Çalış (hedefte olmayan işlemler, 5’erli turlar) ya da Sınav (o tablo) başlar. “20 × 20 tablonun tamamı” renkli genel görünümdür. Süre sınırları ve hedefler değişmedi.
+- **Seçim modeli ve kodlar.** Seçim artık “tablolar × 1–10 ya da 1–20”dir (`logic.js` → `cellsTM`, `cellsFor`). Yeni kod sürümleri: davet 4, ödev h2, sonuç r2. Eski bölgeli kodlar (davet 3, h1, r1) okunmaya devam eder ve aynı soruları üretir (testle denetlendi). Eski kayıtlardaki bölge seçimi “yalnız Bölge 1 → 10’a kadar, değilse 20’ye kadar” diye taşınır.
+- **Arayüz.** Ana eylemler (günün tekrarı, Sınav, Rövanş, zorlandıklarım, Kodum var, Öğretmen, paylaş) en üstte; renk ve süre açıklamaları kapalı kutularda; kurulum ekranlarında seçim bir özet satırıdır (“Değiştir” ile açılır), Başla üstte kalır; sınav, rövanş ve ödev turunda Ana sayfa ya da Android geri tuşu önce “Turdan çıkılsın mı?” diye sorar (kutu açıkken geçen süre sayılmaz); alt bilgi yalnız ana sayfada.
+- **Büyükler kapısı kaldırıldı** (iki biçimde de).
+- **Ses ve titreşim.** Doğru, yanlış ve tur sonunda kısık, kısa sesler (Web Audio; ses dosyası yok); yanlış cevapta kısa, hafif titreşim (`@capacitor/haptics`). İkisi de ana sayfadaki Ayarlar’dan ayrı ayrı kapatılır.
+- **Günlük hatırlatma** (yalnız uygulama, `@capacitor/local-notifications`): Ayarlar’dan açılır, saat seçilir (varsayılan 18:00). İzin yalnız açılırken sorulur. Önümüzdeki 14 gün için birer bildirim kurulur; o günün tekrarı yapıldıysa o gün bildirim gelmez; uygulama 14 gün açılmazsa hatırlatma kendiliğinden durur. Bildirim simgesi `ci/res/drawable/ic_stat_tabloom.xml`.
+- **Kimlik ve iletişim.** appId `com.pekerakademi.tabloom`; yayıncı Peker Academy; pekeracademy@gmail.com; gizlilik sayfası `site/gizlilik.html`.
+

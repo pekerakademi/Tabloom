@@ -1,37 +1,47 @@
 # Times Tabloom · Gizlilik Politikası
 
-**TASLAK — yayından önce bir hukukçuya gösterilmelidir.**
+Yayındaki sürüm: https://pekerakademi.github.io/Tabloom/gizlilik.html (site/gizlilik.html; bu metinle aynı tutulur)
+Not: Yayımlamadan önce bir hukukçuya göstermek önerilir.
 
-Yürürlük tarihi: [tarih]
-Yayıncı: [yayıncı adı] · İletişim: [iletişim e-postası]
+Yürürlük tarihi: 4 Aralık 2026
+Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com
 
 ## Kısaca
 
-Times Tabloom hiçbir kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap açılmaz, reklam ve analiz aracı yoktur, uygulama internete bağlanmaz.
+Times Tabloom kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap açılmaz; reklam, analiz ve izleme aracı yoktur. Uygulama kendiliğinden internete bağlanmaz.
 
 ## Cihazda tutulan bilgiler
 
 Uygulamanın çalışması için şu bilgiler yalnız kullanıcının kendi cihazında, uygulamanın yerel deposunda tutulur:
 
-- Oyuncunun yazdığı ad ya da takma ad (isteğe bağlıdır; boş bırakılabilir),
+- Oyuncunun yazdığı ad ya da takma ad (isteğe bağlıdır),
 - Çözülen işlemler, süreleri ve tablo ilerlemesi,
-- Seçilen bölgeler, dil ve günün tekrarı bilgisi.
+- Seçilen tablolar, dil, günün tekrarı bilgisi; ses, titreşim ve hatırlatma tercihleri,
+- Öğretmenin hazırladığı ödevler ve öğretmene gelen sonuçlar (yalnız öğretmenin cihazında).
 
-Bu bilgiler yayıncıya ya da başka bir kuruma gönderilmez. Uygulama silindiğinde ya da uygulama içindeki "sıfırla" düğmesine basıldığında silinir.
+Bu bilgiler yayıncıya ya da başka bir kuruma gönderilmez. Uygulama silindiğinde ya da uygulamadaki "Tablomu sıfırla" düğmesiyle silinir.
+
+## Günlük hatırlatma
+
+Günlük hatırlatma isteğe bağlıdır ve başlangıçta kapalıdır. Kullanıcı açarsa cihaz bildirim izni ister. Bildirimler cihazın kendisinde kurulur; hiçbir sunucu kullanılmaz ve hiçbir veri gönderilmez. Hatırlatma ayarlardan istenildiği zaman kapatılabilir.
 
 ## Paylaşma
 
-Kullanıcı isterse sonucunu ya da rövanş davetini cihazın paylaşma ekranıyla (mesajlaşma uygulaması gibi) gönderebilir. Paylaşma ekranı açılmadan önce bir yetişkinin cevaplaması gereken bir soru gösterilir. Gönderilen metin, kullanıcının seçtiği uygulamanın kendi kurallarına tabidir; Times Tabloom bu metni kendisi saklamaz ya da iletmez.
+Kullanıcı isterse sonucunu, rövanş davetini ya da ödev mesajını cihazın paylaşma ekranıyla ya da WhatsApp üzerinden gönderebilir. Nereye gönderileceğini kullanıcı seçer. Gönderilen metin, seçilen uygulamanın kendi kurallarına tabidir; Times Tabloom bu metni kendisi saklamaz ya da iletmez.
 
-"İlerleme kodu", tablonun cihazlar arasında taşınması için kullanıcının kendi kopyaladığı bir metindir; ad içermez ve hiçbir sunucuya gitmez.
+Mesajlardaki bağlantılar Times Tabloom'un herkese açık web sürümünü açar. "İlerleme kodu", tablonun cihazlar arasında taşınması için kullanıcının kendi kopyaladığı bir metindir ve hiçbir sunucuya gitmez.
 
 ## Ödev
 
-Öğretmen ödev hazırlarken adını, ödevin adını ve isterse WhatsApp numarasını yazar. Bu bilgiler ödev bağlantısının içindedir; bağlantıyı öğretmen kendisi gönderir ve bağlantıyı alan herkes görebilir. Öğrenci ödevi çözerken öğretmeninin onu tanıyacağı bir ad yazar. Sonucunu öğretmenine göndermeyi öğrenci kendisi seçer; gönderme, cihazın paylaşma ekranı ya da WhatsApp üzerinden yapılır ve yetişkin sorusunun arkasındadır. Öğretmenin yapıştırdığı sonuçlar yalnız öğretmenin cihazında tutulur; uygulama bunları hiçbir sunucuya göndermez.
+Öğretmen ödev hazırlarken adını, ödevin adını ve isterse WhatsApp numarasını yazar. Bu bilgiler ödev bağlantısının içindedir; bağlantıyı öğretmen kendisi gönderir ve bağlantıyı alan herkes görebilir. Öğrenci ödevi çözerken öğretmeninin onu tanıyacağı bir ad yazar. Sonucunu öğretmenine göndermeyi öğrenci kendisi seçer. Öğretmenin yapıştırdığı sonuçlar yalnız öğretmenin cihazında tutulur.
+
+## Web sürümü
+
+Web sürümü (pekerakademi.github.io/Tabloom) GitHub Pages üzerinde yayımlanır ve yazı tipini Google Fonts'tan yükler. Sayfayı açan her ziyaretçi gibi, bu hizmetler de kendi kuralları çerçevesinde teknik bağlantı bilgilerini (ör. IP adresi) görebilir. Web sürümündeki ilerleme yalnız o tarayıcıda saklanır.
 
 ## Çocuklar
 
-Uygulama çocuklar için tasarlanmıştır. Çocuklardan bilerek kişisel veri toplanmaz. Reklam, uygulama içi satın alma, sohbet ya da dış bağlantı yoktur (paylaşma hariç; o da yetişkin sorusunun arkasındadır).
+Uygulama çocuklar için tasarlanmıştır. Çocuklardan bilerek kişisel veri toplanmaz. Reklam, uygulama içi satın alma ve sohbet yoktur.
 
 ## Üçüncü taraflar
 
@@ -43,4 +53,4 @@ Bu politika değişirse yeni metin bu sayfada yayımlanır ve yürürlük tarihi
 
 ## İletişim
 
-Sorularınız için: [iletişim e-postası]
+Sorularınız için: pekeracademy@gmail.com

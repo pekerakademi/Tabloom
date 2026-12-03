@@ -1,7 +1,18 @@
 {
-  "appId": "com.pekerhoca.carpim",
+  "appId": "com.pekerakademi.tabloom",
   "appName": "Tabloom",
   "webDir": "dist/www",
-  "android": { "webContentsDebuggingEnabled": false, "allowMixedContent": false },
-  "ios": { "contentInset": "never" }
+  "android": {
+    "webContentsDebuggingEnabled": false,
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_tabloom",
+      "iconColor": "#2F6B4F"
+    }
+  }
 }

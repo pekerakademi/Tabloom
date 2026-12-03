@@ -96,7 +96,7 @@ async def main():
         await t2.goto(WEB + rlink[:-3] + 'AAA'); await t2.wait_for_timeout(200)
         print('bozuk sonuç kodu:', await t2.inner_text('main') if await t2.locator('#err').count() == 0 else await t2.inner_text('#err'))
 
-        # mağaza biçimi: kodlar O-/R- ile, yapıştırarak açılır; öğretmen numarası büyükler kapısının arkasında
+        # mağaza biçimi: kodlar O-/R- ile, yapıştırarak açılır; öğretmen numarasına gönderme doğrudan (kapı yok, 4.12.2026)
         M = await b.new_context(viewport={'width': 390, 'height': 844}, locale='tr-TR'); mp = await M.new_page(); watch(mp, 'mağaza')
         await mp.goto(STORE); await mp.click('#tch'); await mp.click('#new')
         await mp.fill('#tn', 'Ms Smith'); await mp.fill('#tt', 'Class 4B'); await mp.fill('#tw', '447700900123'); await mp.click('#go')
@@ -105,8 +105,8 @@ async def main():
         await sp.goto(STORE); await sp.click('#code'); await sp.fill('#tx', sm); await sp.click('#go'); await sp.wait_for_timeout(200)
         print('mağazada ödev açıldı:', (await sp.inner_text('h1')), '|', await sp.inner_text('main >> p >> nth=0'))
         await sp.fill('#nm', 'Sam'); await sp.click('#go'); await warm_if(sp, 'odev_sam'); await answer_all(sp, 'odev_sam', wrong=0.2)
-        await sp.click('#wa'); await sp.wait_for_timeout(150); print('öğretmene gönderirken kapı:', await sp.locator('.ovl').count())
-        await sp.click('#gx')
+        async with sp.context.expect_page() as pop: await sp.click('#wa')
+        wpg = await pop.value; print('öğretmene gönderirken kutu yok:', await sp.locator('.ovl').count() == 0, '| açılan:', wpg.url[:30]); await wpg.close()
         smsg = await sp.locator('#mb').text_content(); print('İngilizce sonuç mesajı:', smsg.split('\n')[:3], '| kod satırı:', smsg.split('\n')[-1][:12])
         await mp.goto(STORE); await mp.click('#code'); await mp.fill('#tx', smsg); await mp.click('#go'); await mp.wait_for_timeout(200)
         print('mağazada sonuç eklendi:', await mp.inner_text('.ok-line'), '| satır:', await mp.locator('.cmp tbody tr').count())
