@@ -111,11 +111,11 @@ def splash(dark):
     return svg(2732, 2732, f'<rect width="2732" height="2732" fill="{bg}"/><g transform="translate(0,{off:.1f})">{body}</g>')
 
 
-def feature():
-    # Google Play öne çıkan görsel 1024 × 500
+def feature(sub='Multiplication facts to 20'):
+    # Google Play öne çıkan görsel 1024 × 500 (İngilizce ve Türkçe mağaza sayfası için ayrı alt yazı)
     t_svg, t_w = times(0, 0, 34, GOLD)
     w_svg, w_w = word(0, 0, 118, INK_DARK, '#6BA886')
-    sub_d, sub_w = text_path('Multiplication facts to 20', LORA, 500, 34, x=0, baseline=0)
+    sub_d, sub_w = text_path(sub, LORA, 500, 34, x=0, baseline=0)
     x0 = 430
     body = (f'<rect width="1024" height="500" fill="{NAVY}"/>' + mark(230, 250, 300, LEAVES_ON_DARK, CREAM) +
             f'<g transform="translate({x0},178)">{times(0, 0, 34, GOLD)[0]}</g>'
@@ -134,6 +134,7 @@ if __name__ == '__main__':
     write(L('tabloom-logo-stacked.svg'), stacked(False))
     write(L('tabloom-logo-stacked-dark.svg'), stacked(True))
     write(L('feature-graphic.svg'), feature())
+    write(L('feature-graphic-tr.svg'), feature('20’ye kadar çarpım tablosu'))
     for n, w in [('tabloom-logo', 1600), ('tabloom-logo-dark', 1600), ('tabloom-logo-stacked', 1200), ('tabloom-logo-stacked-dark', 1200)]:
         h = None
         import re
@@ -142,6 +143,7 @@ if __name__ == '__main__':
         png(L(n + '.svg'), L(n + '.png'), w, h)
     png(L('tabloom-mark.svg'), L('tabloom-mark.png'), 1024)
     png(L('feature-graphic.svg'), L('feature-graphic.png'), 1024, 500, flatten=NAVY)
+    png(L('feature-graphic-tr.svg'), L('feature-graphic-tr.png'), 1024, 500, flatten=NAVY)
 
     # simge kaynakları (store/)
     write(S('icon.svg'), icon(0.60))                 # iOS ve genel: tam kare zemin, Apple köşeleri kendisi yuvarlar

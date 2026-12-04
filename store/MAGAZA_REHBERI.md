@@ -78,7 +78,7 @@ Kimlik (4.12.2026 kararı): `capacitor.config.json` içindeki `appId` **`com.pek
 
 1. Play Console geliştirici hesabı açılır. Kişisel hesap ile kuruluş hesabı arasında seçim yapılır.
    - 13 Kasım 2023'ten sonra açılan **kişisel** hesaplarda, üretime çıkmadan önce en az 12 test kullanıcısının 14 gün kesintisiz katıldığı kapalı test zorunlu. Kuruluş hesabında bu şart yok ama D-U-N-S numarası istenir.
-2. Android Studio'da: Build → Generate Signed App Bundle → `.aab`. İmza anahtarını (keystore) güvenli yerde iki kopya saklayın; Play App Signing açık kalsın.
+2. İmzalı paket (`.aab`) GitHub’da derlenir, bkz. 12. madde. Play App Signing açık kalsın (Google uygulamanın asıl imzasını kendisi tutar; bizim anahtarımız yalnız yükleme anahtarıdır).
 3. Uygulama içeriği bölümü:
    - Hedef kitle: yaş aralıkları (öneri: 6–8, 9–12 ve 13–15). 13 yaş altı seçildiği için Aileler Politikası geçerli olur.
    - Veri güvenliği: "Veri toplanmıyor", "Veri paylaşılmıyor". (İlerleme yalnız cihazda saklanır; paylaşma kullanıcının kendi başlattığı işletim sistemi paylaşımıdır; hatırlatma bildirimi cihazda kurulur.)
@@ -88,8 +88,8 @@ Kimlik (4.12.2026 kararı): `capacitor.config.json` içindeki `appId` **`com.pek
    - İzinler: bildirim (POST_NOTIFICATIONS, yalnız hatırlatma açılınca sorulur), titreşim (VIBRATE), açılışta hatırlatmaları geri kurma (RECEIVE_BOOT_COMPLETED). Tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM) `ci/android_patch.py` ile birleştirilmiş bildirimden çıkarılır; hatırlatma birkaç dakika kayabilir.
    - Geliştirici adı: Peker Academy · iletişim e-postası: pekeracademy@gmail.com.
    - İçerik derecelendirmesi anketi: şiddet, kumar, sohbet yok.
-4. Mağaza sayfası: `store/magaza-metni.tr.md` ve `store/store-listing.en.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (`store/logo/feature-graphic.png`), en az 2 telefon ekran görüntüsü.
-5. Hedef API düzeyi: Play her yıl yükseltir; yüklemeden önce Android Studio'nun önerdiği `targetSdkVersion` kullanılmalı.
+4. Mağaza sayfası: `store/magaza-metni.tr.md` ve `store/store-listing.en.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (Türkçe sayfa `store/logo/feature-graphic-tr.png`, İngilizce sayfa `store/logo/feature-graphic.png`), telefon ekran görüntüleri `store/play/tr/` ve `store/play/en/` (8’er tane, 1080×1920, dosya adındaki sırayla yüklenir), tanıtım videosu YouTube bağlantısıyla (bkz. 12. madde).
+5. Hedef API düzeyi: 31 Ağustos 2026’dan beri yeni uygulamalar ve güncellemeler en az API 36 (Android 16) hedeflemeli. Capacitor 8 projesi `targetSdkVersion = 36` ile geliyor; `play.yml` bunu her derlemede denetler, düşükse durur.
 
 ## 5. App Store
 
@@ -170,9 +170,11 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 - [x] Gizlilik politikası herkese açık adreste
 - [x] Lora dosyaları `store/fonts/` içinde
 - [ ] Telefonda test sürümü denendi (geri tuşu ve çıkış onayı, paylaşma, ödev, yazı tipi, ses, titreşim, hatırlatma bildirimi ve simgesi)
-- [ ] Play Store sürümü için yükleme anahtarı oluşturuldu, GitHub Secrets’a eklendi
-- [ ] Ekran görüntüleri (Türkçe ve İngilizce) alındı
-- [ ] Android: imzalı `.aab`, kapalı test (kişisel hesapsa 12 kişi × 14 gün)
+- [x] Play Store sürümü için yükleme anahtarı oluşturuldu (parola GitHub Secrets’ta, şifreli anahtar depoda)
+- [x] Ekran görüntüleri (Türkçe ve İngilizce), öne çıkan görsel (iki dil), tanıtım videosu (iki dil)
+- [x] Android: imzalı `.aab` (play-1, sürüm 1.0.0, kod 1)
+- [ ] Tanıtım videosu YouTube’a yüklendi (herkese açık ya da liste dışı, reklamsız, gömülebilir)
+- [ ] Android: kapalı test (kişisel hesap: 12 kişi × 14 gün), sonra üretime başvuru
 - [ ] iOS: arşiv yüklendi, gizlilik etiketi ve yaş derecelendirmesi dolduruldu
 
 ## 11. 4 Aralık 2026 değişiklikleri
@@ -184,4 +186,18 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 - **Ses ve titreşim.** Doğru, yanlış ve tur sonunda kısık, kısa sesler (Web Audio; ses dosyası yok); yanlış cevapta kısa, hafif titreşim (`@capacitor/haptics`). İkisi de ana sayfadaki Ayarlar’dan ayrı ayrı kapatılır.
 - **Günlük hatırlatma** (yalnız uygulama, `@capacitor/local-notifications`): Ayarlar’dan açılır, saat seçilir (varsayılan 18:00). İzin yalnız açılırken sorulur. Önümüzdeki 14 gün için birer bildirim kurulur; o günün tekrarı yapıldıysa o gün bildirim gelmez; uygulama 14 gün açılmazsa hatırlatma kendiliğinden durur. Bildirim simgesi `ci/res/drawable/ic_stat_tabloom.xml`; CI bunu ve izin düzeltmesini `ci/android_patch.py` ile uygular.
 - **Kimlik ve iletişim.** appId `com.pekerakademi.tabloom`; yayıncı Peker Academy; pekeracademy@gmail.com; gizlilik sayfası `site/gizlilik.html`.
+
+## 12. Play Store paketi, görseller ve tanıtım videosu (4 Aralık 2026)
+
+**İmzalı paket (AAB).** `.github/workflows/play.yml` derler. Yeni bir Play sürümü için `ci/play.json` içindeki `versionCode` bir artırılır (gerekirse `versionName` de) ve `main`’e gönderilir; Actions sekmesinden elle de başlatılabilir. Çıktı Releases bölümünde `play-<versionCode>` adlı ön sürümdür (latest değildir, indirme sayfası test APK’sını göstermeye devam eder); ekindeki `tabloom-<versionName>-<versionCode>.aab` Play Console’a yüklenir, telefona doğrudan kurulmaz. Derleme her seferinde şunları denetler: versionCode daha önce kullanılmamış, `targetSdkVersion` ≥ 36, tam zamanlı alarm izni yok, paket debuggable değil, imza doğrulanıyor. İlk paket: play-1 (1.0.0, kod 1), izinler INTERNET, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, VIBRATE, WAKE_LOCK.
+
+**Yükleme anahtarı.** Parolayı yalnız Peker Hoca bilir; GitHub → Settings → Secrets and variables → Actions → `UPLOAD_KEY_PASSPHRASE` olarak girildi (en az 16 karakter). Anahtar ilk derlemede GitHub’da üretildi, bu parolayla şifrelenip (AES-256, PBKDF2 600000 tur) `ci/keys/upload.tar.enc` olarak depoya eklendi; açık hâli hiçbir yerde durmaz. Anahtar sahibi: CN=Peker Academy, O=Peker Academy, C=TR; geçerlilik 2054’e kadar. Yükleme sertifikası SHA-256:
+`02:48:15:E0:77:27:50:DA:C3:DA:EB:3D:15:76:53:99:53:2F:09:82:1D:EC:3E:F5:0B:5D:8D:1D:D7:CA:FC:DD`
+Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yükleme sertifikası bununla aynı olmalı. Yedek: şifreli dosya depoda; kendi bilgisayarında `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in ci/keys/upload.tar.enc | tar -xzf -` ile açılır. Parola unutulursa ya da dosya kaybolursa Play Console’dan yükleme anahtarı sıfırlama istenir (Google onaylar, birkaç gün sürebilir); `play.yml`, daha önce Play sürümü çıkmışsa kendiliğinden yeni anahtar üretmez.
+
+**Test APK’sı ile Play sürümü aynı telefonda.** İkisinin uygulama kimliği aynı (`com.pekerakademi.tabloom`) ama imzaları farklı; Play’den kurmadan önce telefondaki test sürümü kaldırılır (ilerleme “Tablomu taşı” koduyla aktarılabilir).
+
+**Ekran görüntüleri.** `node build.js && python3 store/play/make_shots.py` → `store/play/tr/` ve `store/play/en/`: 01 soru (doğru cevap ve geri bildirim), 02 sınav sonucu, 03 ana sayfa, 04 Tablolarım, 05 7’ler tablosu, 06 20 × 20 tablo, 07 öğretmen: sınıfın ödev sonuçları, 08 Rövanş. Mağaza sürümü açılır, eklentiler taklit edilir, örnek bir öğrencinin ilerlemesi yüklenir; öğretmen ekranındaki sınıf takma adlardan (Ela, Kerem, Defne, Mert, Zeynep / Mia, Leo, Ava, Noah, Emma) oluşur.
+
+**Tanıtım videosu.** 1920×1080, 30 fps, 30 sn, sessiz; Türkçe ve İngilizce iki dosya (`tabloom-tanitim-tr.mp4`, `tabloom-tanitim-en.mp4`, depoya konmaz). Yeniden üretmek için: `python3 store/play/make_shots.py video <klasör>` (soru ekranı kare dizisi) ve `python3 store/play/make_video.py <klasör> <çıktı>`. Sahneler: logo açılışı · soru ve cevap (dokunma izleriyle) · sınav sonucu · Tablolarım ve 7’ler · 20 × 20 tablo · öğretmen sonuçları · kapanış (Ücretsiz · Reklamsız · Kişisel veri toplamaz · Peker Academy). Play Console videoyu dosya olarak değil YouTube bağlantısıyla alır: video herkese açık ya da liste dışı (unlisted), gömülebilir, yaş kısıtlamasız ve reklamsız olmalı; bağlantı `https://www.youtube.com/watch?v=…` biçiminde, oynatma listesi ya da zaman parametresi olmadan girilir. Videonun mağazada görünmesi için öne çıkan görsel de yüklü olmalı.
 

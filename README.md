@@ -9,6 +9,7 @@ Uygulama kimliği: `com.pekerakademi.tabloom`
 ## Android test sürümü
 
 Her gönderimde GitHub Actions uygulamayı derler ve APK dosyasını bu deponun **Releases** bölümüne `test-N` adıyla ekler.
+Google Play için imzalı paket (`.aab`) `ci/play.json` değişince ayrı bir iş akışıyla (`play.yml`) derlenir ve `play-N` adıyla eklenir.
 
 1. Telefonda https://github.com/pekerakademi/Tabloom/releases/latest adresini açın, `tabloom-test-N.apk` dosyasına dokunun.
 2. İndirme bitince dosyayı açın. Android, bu kaynaktan uygulama kurmaya izin vermenizi ister; izin verin.
@@ -25,7 +26,8 @@ extract.js      tek dosyalık sayfadan src/ klasörünü geri kurar
 store/          simgeler, açılış ekranları, logo, yazı tipi, mağaza metinleri ve gizlilik taslakları
 test/           logic.js, i18n.js (Node); e2e*.py (Playwright)
 site/           GitHub Pages ek sayfaları: indir.html, gizlilik.html (store/privacy_page.py üretir)
-ci/             test imzası (yalnız test sürümleri için) ve bildirim simgesi
+ci/             test imzası (yalnız test sürümleri için), bildirim simgesi, Play sürüm numarası (play.json) ve parolayla şifreli yükleme anahtarı (keys/)
+store/play/     mağaza ekran görüntüleri (tr, en), ekran görüntüsü ve tanıtım videosu üreticileri
 .github/        derleme akışı
 ```
 

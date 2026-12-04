@@ -10,7 +10,7 @@ name: Android test sürümü
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'ci/play.json', 'ci/keys/**', '.github/workflows/play.yml', 'store/play/**']
+    paths-ignore: ['**.md', 'ci/play.json', 'ci/keys/**', '.github/workflows/play.yml', 'store/play/**', 'store/logo/**']
   workflow_dispatch:
 
 permissions:
