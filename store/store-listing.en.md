@@ -16,6 +16,8 @@ Check the current character limits on each store before submitting.
 
 Learn your times tables through play, and make them stick. Every fact you know by heart turns green: watch your table bloom.
 
+Made for primary and middle school pupils; teachers can send homework to their class too.
+
 Every table from the 2s to the 20s has its own tile. Tap one to see its facts, practise it or take a test. You choose whether to go up to 10 or up to 20.
 
 • Quiz: 20 questions. At the end your table shows which facts you know by heart and which you still work out.
@@ -32,6 +34,32 @@ Every table from the 2s to the 20s has its own tile. Tap one to see its facts, p
 No ads, no purchases, no accounts. The app does not connect to the internet on its own; your progress stays on your device.
 
 English and Turkish.
+
+**YouTube promo video (English, `tabloom-tanitim-en.mp4`)**
+
+- Title: Times Tabloom: Learn Your Times Tables Through Play
+- Audience: Yes, it's made for kids (promotes a game aimed at children)
+- Category: Education · Language: English · Altered or synthetic content: No · Paid promotion: No
+- Visibility: Public (or Unlisted if it should only appear on the Play listing)
+- Tags: times tables, multiplication, multiplication game, times tables app, learn times tables, math game, maths, Times Tabloom, Peker Academy
+- Description:
+
+```
+Times Tabloom teaches the times tables from the 2s to the 20s through play. Made for primary and middle school pupils.
+
+• Test: 20 questions. Every answer is timed, so you can see which facts come from memory and which are worked out.
+• My tables: practise each table on its own and watch the 20 × 20 table fill with colour.
+• Daily review: 5 facts a day.
+• Rematch: solve the same questions as a friend.
+• Teacher homework: a teacher sends homework as a link and the results come back as a message.
+
+No ads, no purchases, no accounts. Progress stays on the device.
+
+Download: https://pekerakademi.github.io/Tabloom/indir.html
+Peker Academy · pekeracademy@gmail.com
+```
+
+Once the app is live on Google Play, replace the download link with the Play listing link.
 
 **Keywords** (App Store, max 100 characters, comma-separated; words already in the name and subtitle are left out because the App Store searches those too):
 tables,division,math,maths,practice,kids,school,memorize,memorise,game,quiz,drill

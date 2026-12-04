@@ -16,6 +16,8 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 
 Çarpım tablosunu oyunla öğren, ezberini kalıcı yap. Ezberlediğin her kare yeşile döner; tablonun çiçek açışını izle.
 
+İlkokul ve ortaokul öğrencileri için hazırlandı; öğretmenler sınıflarına ödev de gönderebilir.
+
 2’lerden 20’lere her tablonun kendi kutusu var. İstediğin tabloya dokun; işlemlerini gör, çalış ya da sınav ol. 10’a kadar ya da 20’ye kadar çalışmayı sen seçersin.
 
 • Sınav: 20 soru. Sonunda tablonda hangi karelerin ezber, hangilerinin hesap olduğunu görürsün.
@@ -32,6 +34,43 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 Reklam yok, satın alma yok, hesap yok. Uygulama kendiliğinden internete bağlanmaz; ilerlemen yalnız cihazında kalır.
 
 Türkçe ve İngilizce.
+
+**Google Play sürüm notu** (kapalı test, ilk sürüm; Play Console'da dil etiketleriyle yapıştırılır):
+
+```
+<tr-TR>
+İlk test sürümü. Birkaç gün kullanıp takıldığınız ya da yanlış gördüğünüz bir şey olursa pekeracademy@gmail.com adresine yazabilirsiniz.
+</tr-TR>
+<en-US>
+First test version. Please use it for a few days and email pekeracademy@gmail.com if anything looks wrong or confusing.
+</en-US>
+```
+
+**YouTube tanıtım videosu (Türkçe, `tabloom-tanitim-tr.mp4`)**
+
+- Başlık: Times Tabloom: Çarpım Tablosunu Oyunla Öğren
+- Kitle: Evet, çocuklara özel (çocukları hedefleyen bir oyunun tanıtımı)
+- Kategori: Eğitim · Dil: Türkçe · Değiştirilmiş ya da yapay içerik: Hayır · Ücretli tanıtım: Hayır
+- Görünürlük: Herkese açık (yalnız Play sayfasında görünsün istenirse Liste dışı)
+- Etiketler: çarpım tablosu, çarpım tablosu oyunu, çarpım tablosu ezberleme, çarpım tablosu uygulaması, matematik oyunu, ilkokul matematik, ortaokul matematik, Times Tabloom, Peker Academy
+- Açıklama:
+
+```
+Times Tabloom, 2’lerden 20’lere çarpım tablosunu oyunla öğreten bir uygulama. İlkokul ve ortaokul öğrencileri için hazırlandı.
+
+• Sınav: 20 soru. Her cevabın süresi ölçülür; işlemin ezberden mi, hesaplayarak mı geldiği görünür.
+• Tablolarım: Her tabloyu ayrı çalış, 20 × 20 tablonun renklerle dolduğunu izle.
+• Günün tekrarı: Her gün 5 işlem.
+• Rövanş: Aynı soruları arkadaşınla çöz.
+• Öğretmen ödevi: Öğretmen ödevi bağlantıyla gönderir, sonuçlar mesajla geri döner.
+
+Reklam yok, satın alma yok, hesap yok. İlerleme yalnız cihazda kalır.
+
+İndir: https://pekerakademi.github.io/Tabloom/indir.html
+Peker Academy · pekeracademy@gmail.com
+```
+
+Google Play'de yayına çıkınca açıklamadaki indirme bağlantısı Play sayfasının bağlantısıyla değiştirilir.
 
 **Anahtar kelimeler** (App Store, en çok 100 karakter, virgülle; ad ve alt başlıkta geçen sözcükler App Store aramasına zaten girdiği için tekrar yazılmadı):
 çarpma,bölme,matematik,ezber,ilkokul,ortaokul,çocuk,oyun,alıştırma,times tables
