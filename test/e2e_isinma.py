@@ -1,5 +1,5 @@
 # Isınma (yazma payı) — tarayıcı sınaması (mağaza biçimi)
-# yönerge yazma ekranında, deneme sayısı ölçüye girmez, bir kez yapılır, eski kayıt geçerli kalır,
+# yönerge yazma ekranında, ilk (deneme) sayı ölçüye girmez, seyrek yapılır (ertesi gün, bir hafta sonra, sonra ayda bir), eski kayıt geçerli kalır,
 # yetersiz ölçüm kaydedilmez, Ayarlar'dan yeniden ölçülür; 360 × 640 ekrana sığar (tr, en)
 import asyncio, os
 from playwright.async_api import async_playwright
@@ -42,18 +42,23 @@ async def main():
             tops, hots = await run(pg, (5000, 0, 0, 0) if lang == 'tr' else (0, 0, 0, 0))
             check(lang + ' deneme + 3 ölçüm', len(tops) == 4, tops); check(lang + ' sayı tamamlanınca Tamam vurgulu', all(hots))
             await pg.wait_for_selector('#go'); await pg.screenshot(path=f'{OUT}/isinma_{lang}_hazir.png')
-            w = await pg.evaluate('CT_APP.S.warm'); check(lang + ' deneme ölçüye girmiyor', w and w['a'] <= 3, w)
+            w = await pg.evaluate('CT_APP.S.warm'); check(lang + ' deneme ölçüye girmiyor', w and w['a'] <= 3 and w['k'] == 1, w)
             if lang == 'en': await ctx.close(); continue
             await pg.click('#go'); await pg.wait_for_selector('#skip'); check('ısınmadan sonra sınav başlıyor', await pg.locator('.task').count() == 0)
             # eski tarihli kayıt: yeniden ısınma yok
-            await pg.evaluate("CT_APP.S.warm = { day: 20000, a: 7 }; localStorage.setItem('pk-carpim-v1', JSON.stringify(CT_APP.S))")
-            await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await pg.wait_for_selector('#keys')
-            check('eski ölçüm varken ısınma yok, sınav doğrudan başlıyor', await pg.locator('.task').count() == 0 and await pg.locator('#skip').count() == 1)
+            # sıklık: (kaçıncı ölçüm, kaç gün önce) → bugün ısınma var mı; k yoksa eski kayıt (sıradaki ölçüm bir hafta sonra)
+            for k, ago, want in ((1, 0, 0), (1, 1, 1), (2, 6, 0), (2, 7, 1), (3, 29, 0), (3, 30, 1), (9, 29, 0), (9, 31, 1), (None, 1, 0), (None, 7, 1)):
+                await pg.evaluate("([k, ago]) => { const T = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); const w = { day: T - ago, a: 7 }; if (k) w.k = k; CT_APP.S.warm = w; localStorage.setItem('pk-carpim-v1', JSON.stringify(CT_APP.S)); }", [k, ago])
+                await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await pg.wait_for_selector('#keys')
+                check(f'sıklık: ölçüm {k}, {ago} gün önce → {"ısınma" if want else "doğrudan sınav"}', await pg.locator('.task').count() == want)
+            # zamanı gelen ölçüm yetersiz kalırsa önceki değer geçerli, sayaç ilerlemez
+            await run(pg, (0, 0, 0, 0), wrong=(1, 2)); await pg.wait_for_selector('#go'); w = await pg.evaluate('CT_APP.S.warm'); check('zamanı gelen ama yetersiz ölçüm: önceki değer kalır', w['a'] == 7 and 'k' not in w, w)
+            await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await run(pg); await pg.wait_for_selector('#go'); w = await pg.evaluate('CT_APP.S.warm'); check('yenilenen ölçüm sayılıyor', w['k'] == 3 and w['a'] <= 3, w)
             # ayarlardan yeniden ölçme: yavaş yazınca pay artar, ana sayfaya dönülür
             await pg.goto(STORE); print('   ayarlar:', (await pg.inner_text('#prefs')).replace('\n', ' / '))
             await pg.locator('#prefs').screenshot(path=f'{OUT}/isinma_ayarlar.png')
             await pg.click('#rewarm'); await run(pg, (0, 2300, 2300, 2300)); await pg.wait_for_selector('#go')
-            print('   sonuç:', (await pg.inner_text('main')).replace('\n', ' / ')); w = await pg.evaluate('CT_APP.S.warm'); check('yeniden ölçme kaydedildi', 8 <= w['a'] <= 20 and w['day'] > 20000, w)
+            print('   sonuç:', (await pg.inner_text('main')).replace('\n', ' / ')); w = await pg.evaluate('CT_APP.S.warm'); check('yeniden ölçme kaydedildi', 8 <= w['a'] <= 20 and w['k'] == 4, w)
             await pg.click('#go'); check('ana sayfaya dönüldü', await pg.locator('#exam').count() == 1)
             # yetersiz ölçüm: üç ölçümün ikisi iki kez yanlış → eski değer kalır
             before = await pg.evaluate(warmS); await pg.click('#rewarm'); await run(pg, (0, 0, 0, 0), wrong=(1, 2)); await pg.wait_for_selector('#go')

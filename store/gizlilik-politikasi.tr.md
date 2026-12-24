@@ -3,7 +3,7 @@
 Yayındaki sürüm: https://pekerakademi.github.io/Tabloom/gizlilik.html (site/gizlilik.html; bu metinle aynı tutulur)
 Not: Yayımlamadan önce bir hukukçuya göstermek önerilir.
 
-Yürürlük tarihi: 4 Aralık 2026
+Yürürlük tarihi: 24 Aralık 2026
 Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com
 
 ## Kısaca
@@ -14,12 +14,12 @@ Times Tabloom kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap 
 
 Uygulamanın çalışması için şu bilgiler yalnız kullanıcının kendi cihazında, uygulamanın yerel deposunda tutulur:
 
-- Oyuncunun yazdığı ad ya da takma ad (isteğe bağlıdır),
-- Çözülen işlemler, süreleri ve tablo ilerlemesi,
+- Oyuncunun yazdığı ad ya da takma ad (isteğe bağlıdır); aynı cihaza eklenen diğer kullanıcıların takma adları,
+- Her kullanıcının çözdüğü işlemler, süreleri, yazma hızı ve tablo ilerlemesi,
 - Seçilen tablolar, dil, günün tekrarı bilgisi; ses, titreşim ve hatırlatma tercihleri,
 - Öğretmenin hazırladığı ödevler ve öğretmene gelen sonuçlar (yalnız öğretmenin cihazında).
 
-Bu bilgiler yayıncıya ya da başka bir kuruma gönderilmez. Uygulama silindiğinde ya da uygulamadaki "Tablomu sıfırla" düğmesiyle silinir.
+Bu bilgiler yayıncıya ya da başka bir kuruma gönderilmez. Uygulama silindiğinde hepsi silinir. Uygulamadaki "Tablomu sıfırla" düğmesi o kullanıcının tablosunu, Kullanıcılar ekranındaki "Sil" düğmesi o kullanıcının bütün kayıtlarını siler.
 
 ## Günlük hatırlatma
 

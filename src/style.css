@@ -143,6 +143,12 @@ footer a{color:var(--ok);font-weight:600;text-underline-offset:3px}
 .ovl .card{max-width:420px;width:100%}
 .wrap{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(40px,env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 
+/* kullanıcılar */
+.ubar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;margin:4px 0 0}
+.ubar .chips{flex-basis:100%}.ubar .chip{overflow-wrap:anywhere}.ubar .lnk{min-height:36px}
+.chips+.ubar{margin-top:14px}
+.urow{display:flex;align-items:center;gap:8px;margin-bottom:8px}.urow input{flex:1}.urow .lnk{flex:none;max-width:46%}
+
 /* ödev */
 .late{color:var(--bad)}
 .legend .t-r{background:var(--bad)}.legend .t-y{background:var(--slow)}.legend .t-g{background:var(--ok)}

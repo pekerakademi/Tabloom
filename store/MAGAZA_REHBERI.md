@@ -28,7 +28,7 @@ carpim/
     gizlilik-politikasi.tr.md, privacy-policy.en.md   gizlilik metni (site/gizlilik.html bunlardan üretilir)
     privacy_page.py   python3 store/privacy_page.py → site/gizlilik.html
     magaza-metni.tr.md, store-listing.en.md           mağaza sayfası taslakları
-  test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py, e2e_isinma.py
+  test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py, e2e_isinma.py, e2e_kullanici.py
   site/               GitHub Pages'e giden ek sayfalar: indir.html, gizlilik.html
   ci/debug.keystore   test sürümlerinin sabit imzası (Play Store sürümü için kullanılmaz)
   ci/res/drawable/ic_stat_tabloom.xml   bildirim simgesi (CI, Android projesine kopyalar)
@@ -208,3 +208,15 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Tek ölçüm güvenilir olsun diye** ısınma bir deneme sayısıyla başlar (süresi ölçüye girmez), ardından 1, 2 ve 3 basamaklı üç sayı ölçülür; pay, farkların ortancasıdır (0–2 sn). Üç ölçümden en az ikisi doğru yazılmadıysa sonuç kaydedilmez, bir dahaki sefere yeniden yapılır.
 - **Ayarlar → “Yazma hızımı yeniden ölç”.** İlk ölçümden sonra görünür; geçerli pay da burada yazar. Çocuk hızlandığında ya da telefonu başka bir çocuk kullanacaksa buradan yenilenir.
 - **Sınama:** `python3 test/e2e_isinma.py`.
+
+## 14. Sıradaki sürüm: 1.1.0 (kod 4) — hazır, henüz yayımlanmadı
+
+**Kural (24.12.2026):** Peker Hoca “yeni sürümü oluştur” demeden sürüm oluşturulmaz: `ci/play.json` artırılmaz, `main`’e gönderilmez (gönderim test APK’sını ve web sitesini de yeniler).
+
+- **Isınma seyrek yapılır** (13. maddedeki “bir kez” kararının yerine): ilk gün, ertesi gün, bir hafta sonra, ardından ayda bir. `S.warm = { day, a, k }`; k kaçıncı ölçüm olduğudur, k yoksa eski kayıttır ve sıradaki ölçüm bir hafta sonra gelir. Yetersiz ölçümde önceki değer geçerli kalır. Ölçümün ilk sayısı denemedir, hesaba katılmaz. Ayarlar’daki “Yazma hızımı yeniden ölç” duruyor.
+- **Kullanıcılar (kardeşler için).** Ana sayfada “+ Kullanıcı ekle”; en çok 6 kullanıcı. İki ya da daha çok kullanıcı varsa ana sayfada, sınav, rövanş, ödev ve davet ekranlarında “Kim oynuyor?” satırı çıkar. Kullanıcıya ait olanlar: tablo, günün tekrarı, yazma hızı, ödev denemeleri, seçilen tablolar. Cihaza ait olanlar: dil, ses, titreşim, hatırlatma, öğretmen ödevleri ve sonuçları.
+- **Ayrıntılar.** Aynı telefonda rövanşta ikinci rumuz hazır gelir; kayıtlı bir kullanıcıysa kendi yazma hızı kullanılır, ısınma sorulmaz. Davette adı geçen kullanıcı bu cihazda kayıtlıysa ona kendiliğinden geçilir. Hatırlatma, bütün kullanıcılar günün tekrarını yaptıysa o gün gelmez.
+- **Kayıt biçimi.** `S` oynayan kullanıcının kaydıdır; `S.us = [{ id, nm, d }]`, `S.uid` oynayan. Tek kullanıcıda bu alanlar yoktur, eski kayıtlar olduğu gibi çalışır.
+- **Sınama:** `python3 test/e2e_isinma.py`, `python3 test/e2e_kullanici.py`.
+- **Yayımlarken:** `ci/play.json` → 1.1.0 / 4; gizlilik metinlerindeki yürürlük tarihi yayın gününe çekilir ve `python3 store/privacy_page.py` çalıştırılır; ana sayfa ekran görüntüsü (03) yenilenir; sürüm notu `store/magaza-metni.tr.md` içinde; claude.ai sayfası ve projedeki tek dosya yenilenir.
+

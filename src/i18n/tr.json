@@ -136,6 +136,24 @@
     "duelSub": "{n} soru · arkadaşınla yarış",
     "code": "Kodum var"
   },
+  "usr": {
+    "who": "Kim oynuyor?",
+    "add": "Kullanıcı ekle",
+    "edit": "Düzenle",
+    "addText": "Kardeşin de oynuyorsa ona ayrı bir kullanıcı aç. Her kullanıcının tablosu, günün tekrarı, ödevleri ve yazma hızı ayrı tutulur.",
+    "first": "Şimdiye kadar oynayanın rumuzu",
+    "firstNew": "Birinci kullanıcının rumuzu",
+    "second": "Yeni kullanıcının rumuzu",
+    "create": "Ekle",
+    "title": "Kullanıcılar",
+    "text": "Rumuzları buradan değiştirebilirsin. Bir kullanıcıyı silersen tablosu, ödevleri ve yazma hızı da silinir.",
+    "nameN": "{n}. kullanıcının rumuzu",
+    "save": "Kaydet",
+    "del": "Sil",
+    "delSure": "Emin misin? Evet, sil",
+    "errEmpty": "Rumuz boş olmasın.",
+    "errSame": "İki kullanıcının rumuzu aynı olmasın."
+  },
   "set": {
     "tables": "Tablolar",
     "all": "Hepsi",
@@ -167,7 +185,7 @@
   "warm": {
     "label": "Isınma",
     "task": "Gördüğün sayıyı yaz, sonra Tamam’a bas.",
-    "why": "Bu bir soru değil, ısınma. Yazma hızın bir kez ölçülür; süre sınırları sana göre ayarlanır.",
+    "why": "Bu bir soru değil, ısınma. Yazma hızın ölçülüyor; süre sınırları sana göre ayarlanacak.",
     "retry": "Bir daha dene: {v}",
     "readyTitle": "Hazırsın!",
     "next": "Isınma bitti, şimdi asıl sorular başlıyor.",

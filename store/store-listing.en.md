@@ -28,6 +28,7 @@ Every table from the 2s to the 20s has its own tile. Tap one to see its facts, p
 • Rematch: solve the same questions as a friend, on the same phone or with an invite code.
 • Teacher homework: a teacher picks the tables, how far to go, number of questions, a goal and a due date, then sends a link. Each student’s best result comes back as a message, and the teacher sees the class list and the facts the class found hardest.
 • Division too: multiplication, missing-factor and division questions.
+• Players for brothers and sisters: everyone on the same device keeps their own table and typing speed.
 • Progress code: move your table to another device.
 • Quiet sounds and a light vibration (both can be turned off), and an optional daily reminder.
 

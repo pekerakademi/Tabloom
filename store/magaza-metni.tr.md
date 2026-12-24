@@ -28,6 +28,7 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 • Rövanş: Aynı soruları arkadaşınla çöz. Aynı telefonda sırayla ya da davet koduyla.
 • Öğretmen ödevi: Öğretmen tabloları, kaça kadar sorulacağını, soru sayısını, hedefi ve son teslim gününü seçip bir bağlantı gönderir. Her öğrencinin en iyi sonucu öğretmene mesajla döner; öğretmen sınıf listesini ve sınıfın en çok zorlandığı işlemleri görür.
 • Bölme de var: Çarpma, eksik çarpan ve bölme soruları.
+• Kardeşler için ayrı kullanıcılar: Aynı cihazda herkesin tablosu ve yazma hızı ayrı tutulur.
 • İlerleme kodu: Tablonu başka bir cihaza taşı.
 • Kısık sesler ve hafif titreşim (ikisi de kapatılabilir); istersen günlük hatırlatma.
 
@@ -54,6 +55,17 @@ The warm-up is clearer: the instruction now sits right above the number. It is d
 </en-US>
 <tr-TR>
 Isınma daha anlaşılır oldu: ne yapılacağı artık sayının hemen üstünde yazıyor. Isınma yalnız bir kez yapılır; yazma hızını Ayarlar’dan yeniden ölçebilirsin.
+</tr-TR>
+```
+
+**Google Play sürüm notu** (1.1.0, sürüm kodu 4; 1.0.1 hiç yüklenmediyse onun yerine de geçer):
+
+```
+<en-US>
+Brothers and sisters can now have their own player on the same device: separate table, daily review and typing speed. The warm-up is clearer and comes much less often.
+</en-US>
+<tr-TR>
+Kardeşler için kullanıcı ekleme geldi: aynı cihazda herkesin tablosu, günün tekrarı ve yazma hızı ayrı tutulur. Isınma daha anlaşılır oldu ve artık çok daha seyrek geliyor.
 </tr-TR>
 ```
 

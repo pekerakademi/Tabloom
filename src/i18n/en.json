@@ -136,6 +136,24 @@
     "duelSub": "{n} questions · race a friend",
     "code": "I have a code"
   },
+  "usr": {
+    "who": "Who’s playing?",
+    "add": "Add a player",
+    "edit": "Edit",
+    "addText": "If your brother or sister plays too, add a player for them. Each player’s table, daily review, homework and typing speed are kept separately.",
+    "first": "Nickname of the player so far",
+    "firstNew": "Nickname of the first player",
+    "second": "Nickname of the new player",
+    "create": "Add",
+    "title": "Players",
+    "text": "You can change the nicknames here. If you delete a player, their table, homework and typing speed are deleted too.",
+    "nameN": "Nickname of player {n}",
+    "save": "Save",
+    "del": "Delete",
+    "delSure": "Are you sure? Yes, delete",
+    "errEmpty": "The nickname can’t be empty.",
+    "errSame": "Two players can’t have the same nickname."
+  },
   "set": {
     "tables": "Tables",
     "all": "All",
@@ -167,7 +185,7 @@
   "warm": {
     "label": "Warm-up",
     "task": "Type the number you see, then press OK.",
-    "why": "This is a warm-up, not a question. Your typing speed is measured once, so the time limits fit you.",
+    "why": "This is a warm-up, not a question. It measures how fast you type, so the time limits fit you.",
     "retry": "Try again: {v}",
     "readyTitle": "You’re ready!",
     "next": "The warm-up is over; now the real questions start.",
