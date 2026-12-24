@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Grandstander;font-weight:100 900;src:url(../../fonts/Grandstander.ttf)}
+@font-face{font-family:Andika;font-weight:400;src:url(../../fonts/Andika-Regular.ttf)}
+@font-face{font-family:Andika;font-weight:700;src:url(../../fonts/Andika-Bold.ttf)}
+@font-face{font-family:Lora;font-weight:400 700;src:url(../../fonts/Lora.ttf)}
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#BDE9FF}
+#w{position:absolute;inset:0}
+#cap,#ttl,#end{position:absolute;color:var(--ink)}
+#cap{left:112px;top:150px;width:980px;height:470px;display:flex;flex-direction:column;justify-content:center}
+.h{font:800 104px/1.06 Grandstander;letter-spacing:-.5px}.h span,.s span,.pop{display:inline-block;transform-origin:50% 100%;will-change:transform}
+.s{font:400 43px/1.42 Andika;margin-top:26px;max-width:900px;text-wrap:balance}
+#ttl{left:880px;right:40px;top:372px;text-align:left}#ttl .n{font:800 128px/1 Grandstander}#ttl .d{font:400 50px/1.3 Andika;margin-top:20px}
+#end{left:0;right:0;top:120px;text-align:center}#end .lg{display:flex;align-items:center;justify-content:center;gap:34px}#end svg{width:190px;height:190px}#end .n{font:700 132px/1 Lora;color:#1A2331}#end .n b{color:#2F6B4F}
+#end .d{font:700 52px/1.3 Andika;margin-top:44px}#end .l{font:400 44px/1.4 Andika;margin-top:14px}
+#ph{position:absolute;left:1160px;top:50px;width:478px;height:980px;border-radius:62px;background:#143B2A;padding:13px;transform-origin:50% 60%}
+#sc{position:relative;width:452px;height:954px;border-radius:50px;overflow:hidden;background:#BDE9FF}
+#sc img{position:absolute;left:0;top:13.5px;width:452px;height:927px}
+#rip{position:absolute;width:104px;height:104px;margin:-52px;border-radius:52px;border:7px solid #143B2A;background:rgba(255,255,255,.55);opacity:0}
+</style></head><body><svg id="w" viewBox="0 0 1920 1080" width="1920" height="1080"></svg><div id="cap"><div class="h"></div><div class="s"></div></div><div id="ttl"><div class="n"></div><div class="d"></div></div>
+<div id="ph"><div id="sc"><img id="a"><img id="b"><div id="rip"></div></div></div><div id="end"></div>
+<script>
+const $ = (i) => document.getElementById(i), cl = (x) => Math.max(0, Math.min(1, x)), ez = (x) => 1 - (1 - cl(x)) ** 3, io = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+const bk = (x, s = 1.9) => { x = cl(x) - 1; return 1 + (s + 1) * x ** 3 + s * x * x; };
+const mixc = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const COL = ['#FF5C8A', '#12A79F', '#1E7BE0', '#FF8A1F', '#C23BC4', '#6A48F5', '#2F9E44', '#E0A100', '#F0463C'];
+function petal(a, r0, R, w) { a *= Math.PI / 180; const L = R - r0, p = (r, s) => (Math.cos(a) * r - Math.sin(a) * s).toFixed(1) + ' ' + (Math.sin(a) * r + Math.cos(a) * s).toFixed(1); return `M${p(r0, 0)}C${p(r0 + L * .35, w)} ${p(R - L * .02, w * 1.25)} ${p(R, 0)}C${p(R - L * .02, -w * 1.25)} ${p(r0 + L * .35, -w)} ${p(r0, 0)}Z`; }
+// open(i): i. yaprağın açılma oranı
+function flower(R, col, label, open, c = 1) { const r0 = R * .17; let s = ''; for (let i = 0; i < 10; i++) { const k = open(i); if (k <= 0) { s += `<path d="${petal(i * 36 - 90, r0, R * .36, R * .1)}" fill="#6FBF5A"/>`; } } for (let i = 0; i < 10; i++) { const k = open(i); if (k > 0) s += `<path d="${petal(i * 36 - 90, r0 * .8, r0 + (R - r0) * k, R * .235 * Math.min(1, k))}" fill="${col}"/>`; }
+  return s + `<circle r="${R * .3 * c}" fill="#FFD23F"/><text y="${R * .3 * .72 * .5}" font-family="Grandstander" font-weight="800" font-size="${R * .36 * c}" text-anchor="middle" fill="#143B2A">${label}</text>`; }
+let Z, X;
+const HOME = [100, 262, 424, 586, 748, 910, 1062, 1732, 1850], HY = [878, 800, 890, 812, 884, 806, 896, 806, 892], LEAF = 'M0 0 q36 -39 60 -12 q-24 30 -60 12z';
+const opt = (i, j) => (i === 0 ? .5 + j * .25 : 5 + ((i - 1) * 10 + j) * .25); // yaprağın açıldığı an: notalarla aynı
+window.init = async (z, x) => { Z = z; X = x; $('ttl').innerHTML = `<div class="n pop">Times Tabloom</div><br><div class="d pop">${x.alt}</div>`; $('end').innerHTML = x.son; X.im = {}; for (const [k, u] of Object.entries(x.resim)) { const i = new Image(); i.src = u; await i.decode(); X.im[k] = i; } await Promise.all(['800 100px Grandstander', '400 40px Andika', '700 40px Andika', '700 100px Lora'].map((f) => document.fonts.load(f, 'Ağş×'))); await document.fonts.ready; };
+let capK = '';
+window.seek = (t) => {
+  const g = Z.gece, n = io((t - g[0]) / (g[1] - g[0])) * (1 - io((t - g[2]) / (g[3] - g[2]))), ink = mixc('#143B2A', '#F3F6FF', io((n - .42) / .16)); document.documentElement.style.setProperty('--ink', ink);
+  // gökyüzü
+  let s = `<rect width="1920" height="1080" fill="${mixc('#BDE9FF', '#101C42', n)}"/>`;
+  s += `<circle cx="1790" cy="${120 + n * 420}" r="150" fill="#FFD23F" opacity="${1 - n}"/>`;
+  if (n > 0) { s += `<path transform="translate(${1716} ${-60 + 130 * ez(n)}) scale(2.1)" d="M34 0 A40 40 0 1 0 72 62 A32 32 0 1 1 34 0 Z" fill="#FFE9A0" opacity="${n}"/>`; [[130, 90], [420, 60], [690, 120], [980, 70], [1090, 180], [1690, 330], [1860, 420], [250, 620], [860, 640], [1040, 560], [60, 420]].forEach(([x, y], i) => { const k = n * (.65 + .35 * Math.sin(t * 6 + i * 1.7)); s += `<circle cx="${x}" cy="${y}" r="${(4 + (i % 3) * 2) * (.6 + .4 * k)}" fill="#FFE9A0" opacity="${k}"/>`; }); }
+  [[220, 118, 1.5, 9], [940, 74, 1.1, 14]].forEach(([x, y, z, v]) => { s += `<path transform="translate(${x + t * v} ${y}) scale(${z})" d="M12 36 a16 16 0 0 1 8 -30 a24 24 0 0 1 44 -2 a17 17 0 0 1 26 32 z" fill="#FFFFFF" opacity="${.95 * (1 - n) * (1 - io((t - 33.6) / .6))}"/>`; });
+  s += `<path d="M0 930 C380 800 860 800 1210 890 S1780 930 1920 850 V1080 H0Z" fill="${mixc('#8FD65E', '#1D4A4A', n)}"/>`;
+  const e = io((t - 34.1) / .9), hill = `<path d="M0 1010 C440 910 980 980 1330 968 S1780 944 1920 978 V1080 H0Z" fill="${mixc('#5DB944', '#14363C', n)}"/>`;
+  // çiçekler: ilki açılıştaki büyük çiçek; ötekiler her notada bir yaprak açar, sonda yan yana dizilir
+  let back = '', front = ''; const m = io((t - 3.35) / .75);
+  for (let i = 0; i < 9; i++) {
+    const st = i === 0 ? 0 : opt(i, 0) - .9, grow = i === 0 ? 1 : ez((t - st) / .8); if (grow <= 0) continue;
+    const fx = HOME[i] * (1 - e) + (140 + i * 205) * e, fy = HY[i] * (1 - e) + (i % 2 ? 742 : 848) * e, sw = Math.sin(t * 2.1 + i * 1.3) * 7, R0 = 82 * (1 - e) + 106 * e;
+    let x = fx + sw, y = 1080 - (1080 - fy) * grow, R = R0; if (i === 0) { const g0 = bk(t / .7, 1.2); x = (520 + sw) * (1 - m) + x * m; y = (1080 - 640 * g0) * (1 - m) + y * m; R = 268 * (1 - m) + R * m; }
+    const bx = i === 0 ? 520 * (1 - m) + fx * m : fx, green = mixc('#2F7D2B', '#3E9C6A', n), w = i === 0 ? 24 - 13 * m : 11;
+    front += `<path d="M${bx} 1090 Q${bx} ${(1080 + y) / 2} ${x} ${y}" stroke="${green}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+    if (grow > .5 && (i || m > .5)) front += `<path transform="translate(${bx} ${1012 - (i % 3) * 16}) scale(${i % 2 ? -1 : 1} 1)" d="${LEAF}" fill="${green}"/>`;
+    const op = (j) => { const k = (t - opt(i, j)) / .34; return k <= 0 ? 0 : bk(k, 2.2); }, hit = [...Array(10).keys()].reduce((a, j) => { const d = t - opt(i, j); return d > 0 && d < .25 ? Math.max(a, 1 - d / .25) : a; }, 0);
+    front += `<g transform="translate(${x} ${y}) rotate(${sw * .5}) scale(${1 + hit * .035})">${flower(R, COL[i], i === 0 && m < .5 ? '×' : i + 2, op)}</g>`;
+  }
+  $('w').innerHTML = s + back + hill + front;
+  // açılış yazısı
+  const ps = document.querySelectorAll('#ttl .pop'), out = io((t - 3.3) / .4); [[ps[0], 1.0], [ps[1], 2.0]].forEach(([el, t0]) => { const k = (t - t0) / .45; el.style.opacity = cl(k * 3) * (1 - out); el.style.transform = `translateY(${(1 - ez(k)) * 40}px) scale(${.8 + .2 * bk(k)})`; });
+  // yazılar
+  const c = Z.yazi.find(([a, b]) => t >= a - .01 && t < b + .3), H = document.querySelector('#cap .h'), D = document.querySelector('#cap .s');
+  if (!c) { $('cap').style.opacity = 0; capK = ''; } else {
+    if (capK !== c[2]) { capK = c[2]; const w = (x) => x.split(' ').map((q) => `<span>${q}</span>`).join(' '); H.innerHTML = X.yazi[capK][0].split('|').map(w).join('<br>'); D.innerHTML = `<span>${X.yazi[capK][1].replace('|', '<br>')}</span>`; }
+    $('cap').style.opacity = 1 - io((t - c[1]) / .25);
+    H.querySelectorAll('span').forEach((el, i) => { const k = (t - c[0] - i * .09) / .42; el.style.opacity = cl(k * 4); el.style.transform = `scale(${.7 + .3 * bk(k)}) rotate(${(1 - ez(k)) * -5}deg)`; });
+    const k = (t - c[0] - .55) / .4; D.firstChild.style.opacity = io(k); D.firstChild.style.transform = `translateY(${(1 - ez(k)) * 14}px)`;
+  }
+  // telefon
+  const inn = bk((t - 3.7) / .75, 1.1), ot = io((t - 34) / .55), P = $('ph'); let last = null; for (const x of Z.ekran) if (t >= x[0]) last = x;
+  P.style.display = t < 3.7 || ot >= 1 ? 'none' : 'block'; const rot = Math.sin(t * .9) * .5; P.style.transform = `translateY(${(1 - inn) * 1100 + ot * 1150}px) rotate(${rot + (1 - inn) * 6 + ot * 5}deg)`; P.style.background = mixc('#143B2A', '#060B1D', n);
+  if (last) { const i = Z.ekran.indexOf(last), prev = Z.ekran[i - 1], k = last[2] === 'gec' && prev ? io((t - last[0]) / .26) : 1; $('a').src = X.im[prev && k < 1 ? prev[1] : last[1]].src; $('b').src = X.im[last[1]].src; $('b').style.opacity = k; const nm = prev && k < .5 ? prev[1] : last[1], up = nm === 'gece' ? '#101C42' : nm === 'klasik' ? '#FCFAF6' : '#BDE9FF', dn = nm === 'gece' ? '#18244F' : nm === 'sinif' ? '#BDE9FF' : /^s|^y\d/.test(nm) ? '#5DB944' : '#FFFFFF'; $('sc').style.background = `linear-gradient(${up} 50%, ${dn} 50%)`; }
+  const tp = Z.dokun.find(([a]) => t >= a - .28 && t < a + .4), r = $('rip'); if (!tp) r.style.opacity = 0; else { const p = X.dokun[tp[1]], d = t - tp[0]; r.style.left = p[0] * 452 + 'px'; r.style.top = 13.5 + p[1] * 927 + 'px'; r.style.opacity = d < 0 ? io((d + .28) / .2) : 1 - io(d / .4); r.style.transform = `scale(${d < 0 ? 1.25 - .45 * io((d + .28) / .28) : .8 + .75 * ez(d / .4)})`; }
+  // kapanış
+  const en = document.querySelectorAll('#end .pop'); $('end').style.display = t < 34 ? 'none' : 'block'; [34.5, 34.75, 36, 36.5].forEach((t0, i) => { const el = en[i]; if (!el) return; const k = (t - t0) / .55; el.style.opacity = cl(k * 3); el.style.transform = `scale(${.6 + .4 * bk(k)})` + (i === 0 ? ` rotate(${(1 - ez((t - t0) / .9)) * -90}deg)` : ''); });
+};
+</script></body></html>
