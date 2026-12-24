@@ -142,8 +142,7 @@ if __name__ == '__main__':
         h = round(w * float(vb[3]) / float(vb[2]))
         png(L(n + '.svg'), L(n + '.png'), w, h)
     png(L('tabloom-mark.svg'), L('tabloom-mark.png'), 1024)
-    png(L('feature-graphic.svg'), L('feature-graphic.png'), 1024, 500, flatten=NAVY)
-    png(L('feature-graphic-tr.svg'), L('feature-graphic-tr.png'), 1024, 500, flatten=NAVY)
+    # feature-graphic*.png artık bahçe tasarımıdır ve store/play/gorsel.py tarafından üretilir (25.12.2026); buradan yazılmaz.
 
     # simge kaynakları (store/)
     write(S('icon.svg'), icon(0.60))                 # iOS ve genel: tam kare zemin, Apple köşeleri kendisi yuvarlar

@@ -88,7 +88,7 @@ Kimlik (4.12.2026 kararı): `capacitor.config.json` içindeki `appId` **`com.pek
    - İzinler: bildirim (POST_NOTIFICATIONS, yalnız hatırlatma açılınca sorulur), titreşim (VIBRATE), açılışta hatırlatmaları geri kurma (RECEIVE_BOOT_COMPLETED). Tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM) `ci/android_patch.py` ile birleştirilmiş bildirimden çıkarılır; hatırlatma birkaç dakika kayabilir.
    - Geliştirici adı: Peker Academy · iletişim e-postası: pekeracademy@gmail.com.
    - İçerik derecelendirmesi anketi: şiddet, kumar, sohbet yok.
-4. Mağaza sayfası (4.12.2026 kararı: **varsayılan dil İngilizce (en-US), Türkçe (tr-TR) çeviri olarak eklenir**; Türkçe ve İngilizce kullanıcılar kendi dillerini görür, başka dildeki kullanıcılar İngilizce sayfanın otomatik çevirisini ve İngilizce görselleri görür, bu da uygulamanın onlara açılan İngilizce arayüzüyle uyuşur): `store/store-listing.en.md` ve `store/magaza-metni.tr.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (Türkçe sayfa `store/logo/feature-graphic-tr.png`, İngilizce sayfa `store/logo/feature-graphic.png`), telefon ekran görüntüleri `store/play/tr/` ve `store/play/en/` (8’er tane, 1080×1920, dosya adındaki sırayla yüklenir), tanıtım videosu YouTube bağlantısıyla (bkz. 12. madde).
+4. Mağaza sayfası (4.12.2026 kararı: **varsayılan dil İngilizce (en-US), Türkçe (tr-TR) çeviri olarak eklenir**; Türkçe ve İngilizce kullanıcılar kendi dillerini görür, başka dildeki kullanıcılar İngilizce sayfanın otomatik çevirisini ve İngilizce görselleri görür, bu da uygulamanın onlara açılan İngilizce arayüzüyle uyuşur): `store/store-listing.en.md` ve `store/magaza-metni.tr.md` taslakları. Simge 512×512 (`store/icons/icon-512.png`), öne çıkan görsel 1024×500 (Türkçe sayfa `store/logo/feature-graphic-tr.png`, İngilizce sayfa `store/logo/feature-graphic.png`), telefon ekran görüntüleri `store/play/tr/` ve `store/play/en/` (01–08, 1080×1920, dosya adındaki sırayla yüklenir), tablet ekran görüntüleri aynı klasörlerde (`tablet-1`–`tablet-4`, 1440×2560; 7 ve 10 inç alanlarının ikisine de aynı dosyalar yüklenir), tanıtım videosu YouTube bağlantısıyla (bkz. 12. madde).
 5. Hedef API düzeyi: 31 Ağustos 2026’dan beri yeni uygulamalar ve güncellemeler en az API 36 (Android 16) hedeflemeli. Capacitor 8 projesi `targetSdkVersion = 36` ile geliyor; `play.yml` bunu her derlemede denetler, düşükse durur.
 
 ## 5. App Store
@@ -124,7 +124,7 @@ Mağaza sürümü dışarıya istek atmasın diye Google Fonts bağlantısı kal
 Mağazaların ikisi de herkese açık bir bağlantı ister. **4.12.2026’dan beri yayında:** https://pekerakademi.github.io/Tabloom/gizlilik.html (Türkçe/İngilizce; tarayıcı diline göre açılır, `?lang=tr` / `?lang=en` ile seçilebilir).
 
 - Kaynak: `gizlilik-politikasi.tr.md`, `privacy-policy.en.md`. Metin değişince `python3 store/privacy_page.py` çalıştırılır, `site/gizlilik.html` yenilenir ve depoya gönderilir.
-- Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com · Yürürlük: 4 Aralık 2026.
+- Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com · Yürürlük: 25 Aralık 2026.
 - Metnin bir hukukçuya gösterilmesi önerilir (KVKK, COPPA, GDPR).
 
 ## 8. Yeni dil eklemek
@@ -197,7 +197,7 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 
 **Test APK’sı ile Play sürümü aynı telefonda.** İkisinin uygulama kimliği aynı (`com.pekerakademi.tabloom`) ama imzaları farklı; Play’den kurmadan önce telefondaki test sürümü kaldırılır (ilerleme “Tablomu taşı” koduyla aktarılabilir).
 
-**Ekran görüntüleri.** `node build.js && python3 store/play/make_shots.py` → `store/play/tr/` ve `store/play/en/`: 01 soru (doğru cevap ve geri bildirim), 02 sınav sonucu, 03 ana sayfa, 04 Tablolarım, 05 7’ler tablosu, 06 20 × 20 tablo, 07 öğretmen: sınıfın ödev sonuçları, 08 Rövanş. Mağaza sürümü açılır, eklentiler taklit edilir, örnek bir öğrencinin ilerlemesi yüklenir; öğretmen ekranındaki sınıf takma adlardan (Ela, Kerem, Defne, Mert, Zeynep / Mia, Leo, Ava, Noah, Emma) oluşur.
+**Ekran görüntüleri (1.1.0’dan beri 14. maddedeki `gorsel.py` ile üretilir; buradaki eski yöntemdir).** `node build.js && python3 store/play/make_shots.py` → `store/play/tr/` ve `store/play/en/`: 01 soru (doğru cevap ve geri bildirim), 02 sınav sonucu, 03 ana sayfa, 04 Tablolarım, 05 7’ler tablosu, 06 20 × 20 tablo, 07 öğretmen: sınıfın ödev sonuçları, 08 Rövanş. Mağaza sürümü açılır, eklentiler taklit edilir, örnek bir öğrencinin ilerlemesi yüklenir; öğretmen ekranındaki sınıf takma adlardan (Ela, Kerem, Defne, Mert, Zeynep / Mia, Leo, Ava, Noah, Emma) oluşur.
 
 **Tanıtım videosu.** 1920×1080, 30 fps, 30 sn, sessiz; Türkçe ve İngilizce iki dosya (`tabloom-tanitim-tr.mp4`, `tabloom-tanitim-en.mp4`, depoya konmaz). Yeniden üretmek için: `python3 store/play/make_shots.py video <klasör>` (soru ekranı kare dizisi) ve `python3 store/play/make_video.py <klasör> <çıktı>`. Sahneler: logo açılışı · soru ve cevap (dokunma izleriyle) · sınav sonucu · Tablolarım ve 7’ler · 20 × 20 tablo · öğretmen sonuçları · kapanış (Ücretsiz · Reklamsız · Kişisel veri toplamaz · Peker Academy). Play Console videoyu dosya olarak değil YouTube bağlantısıyla alır: video herkese açık ya da liste dışı (unlisted), gömülebilir, yaş kısıtlamasız ve reklamsız olmalı; bağlantı `https://www.youtube.com/watch?v=…` biçiminde, oynatma listesi ya da zaman parametresi olmadan girilir. Videonun mağazada görünmesi için öne çıkan görsel de yüklü olmalı.
 
@@ -209,7 +209,7 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Ayarlar → “Yazma hızımı yeniden ölç”.** İlk ölçümden sonra görünür; geçerli pay da burada yazar. Çocuk hızlandığında ya da telefonu başka bir çocuk kullanacaksa buradan yenilenir.
 - **Sınama:** `python3 test/e2e_isinma.py`.
 
-## 14. Sıradaki sürüm: 1.1.0 (kod 4) — hazır, henüz yayımlanmadı
+## 14. Sürüm 1.1.0 (kod 4) — 25.12.2026
 
 **Kural (24.12.2026):** Peker Hoca “yeni sürümü oluştur” demeden sürüm oluşturulmaz: `ci/play.json` artırılmaz, `main`’e gönderilmez (gönderim test APK’sını ve web sitesini de yeniler).
 
@@ -224,5 +224,7 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Kayıt biçimi.** `S` oynayan kullanıcının kaydıdır; `S.us = [{ id, nm, d }]`, `S.uid` oynayan. Tek kullanıcıda bu alanlar yoktur, eski kayıtlar olduğu gibi çalışır.
 - **Sınama:** `npm test` ve `test/` içindeki beş `e2e*.py`.
 - **Yeni tanıtım videosu (25.12.2026, müzikli).** 1920×1080, 30 fps, 40 sn; Türkçe ve İngilizce. Müzik ve sesler `store/play/video/ses.py` içinde hesaplanır; hazır kayıt ya da ses kitaplığı yoktur, bu yüzden telif sorunu olmaz. Doğru ve yanlış sesleri uygulamadakilerle aynıdır. Zamanlar `zaman.json` içinde ses ile görüntü için ortaktır (120 vuruş/dk; her nota bir yaprak açar). Üretmek için: `node build.js`, sonra `cek.py <klasör>`, `ses.py <klasör>/ses.wav`, `film.py <klasör> tr` ve `film.py <klasör> en`. Tek sahne değişirse numarası verilir: `film.py <klasör> tr 5`. Video yeni arayüzü gösterir; 1.1.0 yayımlanmadan YouTube’a konmaz. Eski sessiz videonun üreticisi (`make_video.py`) duruyor.
-- **Yayımlarken:** `ci/play.json` → 1.1.0 / 4; gizlilik metinlerindeki yürürlük tarihi yayın gününe çekilir ve `python3 store/privacy_page.py` çalıştırılır; **bütün mağaza ekran görüntüleri yeni arayüzle yenilenir** (`make_shots.py` eski ekranlara göre yazıldı); arayüz değiştiyse tanıtım videosu yeniden üretilir; sürüm notu `store/magaza-metni.tr.md` içinde; claude.ai sayfası ve projedeki tek dosya yenilenir.
+- **Mağaza görselleri (25.12.2026).** `node build.js`, sonra `python3 store/play/video/cek.py <klasör>` ve `python3 store/play/gorsel.py <klasör>`. Çıktı: her dilde 8 telefon ve 4 tablet görseli (`store/play/<dil>/`), iki dilde öne çıkan görsel (`store/logo/feature-graphic*.png`). Başlıklar `gorsel.py` içindeki `TEL` listesindedir. `make_shots.py` eski arayüze göredir, kullanılmaz. Uygulama simgesi değişmedi.
+- **Yayımlarken yapılanlar:** `ci/play.json` → 1.1.0 / 4, gizlilik metni 25 Aralık 2026, mağaza metinleri ve görselleri, sürüm notu (`store/magaza-metni.tr.md`), claude.ai sayfası ve projedeki tek dosya.
+- **Sonraki sürümlerde:** Peker Hoca “yeni sürümü oluştur” demeden `ci/play.json` artırılmaz ve `main`’e gönderilmez.
 

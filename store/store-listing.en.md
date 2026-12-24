@@ -10,27 +10,28 @@ Check the current character limits on each store before submitting.
 
 **Google Play title** (max 30): Times Tabloom: Multiplication
 
-**Google Play short description** (max 80): Times tables from 2s to 20s: quiz, rematch and a 5-fact daily review.
+**Google Play short description** (max 80): Learn your times tables by playing: every fact you know opens a petal.
 
-**Full description**
+**Full description** (max 4000)
 
-Learn your times tables through play, and make them stick. Every fact you know by heart turns green: watch your table bloom.
+Your times tables are now a garden. Every table is a flower and every fact is a petal. As you learn, the petals open and your garden fills with colour.
 
-Made for primary and middle school pupils; teachers can send homework to their class too.
+Made for primary and middle school pupils. Teachers can send homework to their class too.
 
-Every table from the 2s to the 20s has its own tile. Tap one to see its facts, practise it or take a test. You choose whether to go up to 10 or up to 20.
+Every table from the 2s to the 20s has its own flower. Tap it to see its facts, practise it or take a test.
 
-• Quiz: 20 questions. At the end your table shows which facts you know by heart and which you still work out.
-• By heart or worked out? Every answer is timed. Quick answers count as memorised, slower ones as calculated. Answer a fact at memory speed on two different days and it becomes permanent.
-• Daily review: 5 facts a day — the ones that are due, the ones you found hard, and new ones.
-• Strategy hints: when you get stuck, shortcuts for ×9, ×5, ×11 and more.
-• Warm-up: your typing speed is measured so the time limits fit you.
+• Daily review: 5 facts a day: the ones that are due, the ones you found hard, and new ones.
+• Test: pick the tables you need and answer 20 questions. At the end you see which facts came from memory and which you worked out.
+• From memory or worked out? Every answer is timed. Answer a fact at memory speed on two different days and it becomes permanent.
+• Got it wrong? What you wrote stays next to the correct answer, with an easy way to work it out below.
 • Rematch: solve the same questions as a friend, on the same phone or with an invite code.
-• Teacher homework: a teacher picks the tables, how far to go, number of questions, a goal and a due date, then sends a link. Each student’s best result comes back as a message, and the teacher sees the class list and the facts the class found hardest.
+• Players: brothers and sisters can share a device. Everyone keeps their own garden and typing speed.
+• Teacher homework: a teacher picks the tables, the number of questions, a goal and a due date, then sends a link. Results come back as messages, and the teacher sees the class list and the facts the class found hardest.
 • Division too: multiplication, missing-factor and division questions.
-• Players for brothers and sisters: everyone on the same device keeps their own table and typing speed.
-• Progress code: move your table to another device.
+• Warm-up: your typing speed is measured so the time limits fit you.
+• Your look: garden or classic, light or dark. Choose it in Settings.
 • Quiet sounds and a light vibration (both can be turned off), and an optional daily reminder.
+• Move your table to another device with a code.
 
 No ads, no purchases, no accounts. The app does not connect to the internet on its own; your progress stays on your device.
 
@@ -42,6 +43,7 @@ English and Turkish.
 - Audience: Yes, it's made for kids (promotes a game aimed at children)
 - Category: Education · Language: English · Altered or synthetic content: No · Paid promotion: No
 - Visibility: Public (or Unlisted if it should only appear on the Play listing)
+- The music and sounds were made from scratch for this video; no stock music.
 - Tags: times tables, multiplication, multiplication game, times tables app, learn times tables, math game, maths, Times Tabloom, Peker Academy
 - Description:
 
@@ -49,7 +51,9 @@ English and Turkish.
 Times Tabloom teaches the times tables from the 2s to the 20s through play. Made for primary and middle school pupils.
 
 • Test: 20 questions. Every answer is timed, so you can see which facts come from memory and which are worked out.
-• My tables: practise each table on its own and watch the 20 × 20 table fill with colour.
+• Garden: every table is a flower and every fact is a petal. Petals open as you learn.
+• When an answer is wrong, what you wrote stays next to the correct answer, with an easy way to work it out.
+• Separate players for brothers and sisters; garden, classic and dark looks.
 • Daily review: 5 facts a day.
 • Rematch: solve the same questions as a friend.
 • Teacher homework: a teacher sends homework as a link and the results come back as a message.

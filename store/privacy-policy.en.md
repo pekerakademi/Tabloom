@@ -3,7 +3,7 @@
 Published version: https://pekerakademi.github.io/Tabloom/gizlilik.html (site/gizlilik.html; kept identical to this text)
 Note: it is advisable to have this reviewed by a lawyer before publishing.
 
-Effective date: 24 December 2026
+Effective date: 25 December 2026
 Publisher: Peker Academy · Contact: pekeracademy@gmail.com
 
 ## In short
@@ -16,7 +16,7 @@ To work, the app keeps the following only on the user's own device, in the app's
 
 - The name or nickname the player types (optional), and the nicknames of other players added on the same device,
 - Each player's answered facts, their times, typing speed and table progress,
-- The chosen tables, language, daily review status, and sound, vibration and reminder preferences,
+- The chosen tables, language, daily review status, and sound, vibration, reminder and appearance preferences,
 - Homework a teacher has set and the results the teacher has received (only on the teacher's device).
 
 This information is never sent to the publisher or anyone else. All of it is deleted when the app is uninstalled. The in-app "Reset my table" button deletes that player's table, and "Delete" on the Players screen deletes all of that player's records.

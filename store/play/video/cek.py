@@ -1,4 +1,4 @@
-# Tanıtım videosu için uygulama ekranlarını çeker (gerçek uygulama, dist/www). Çıktı: <klasör>/<dil>/*.png ve dokunma.json
+# Tanıtım videosu ve mağaza görselleri için uygulama ekranlarını çeker (gerçek uygulama, dist/www). Çıktı: <klasör>/<dil>/*.png ve dokunma.json
 #   node build.js && python3 store/play/video/cek.py <klasör>
 import json, pathlib, sys
 from playwright.sync_api import sync_playwright
@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for lang in ('tr', 'en'):
         d = OUT / lang; d.mkdir(parents=True, exist_ok=True); taps = {}
-        pg = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, locale='tr-TR' if lang == 'tr' else 'en-US').new_page()
+        pg = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=3, locale='tr-TR' if lang == 'tr' else 'en-US').new_page()
         def shot(n): pg.wait_for_timeout(90); pg.screenshot(path=str(d / (n + '.png')))
         def tap(n, sel): r = pg.locator(sel).first.bounding_box(); taps[n] = [round((r['x'] + r['width'] / 2) / W, 4), round((r['y'] + r['height'] / 2) / H, 4)]; pg.click(sel)
         def start(look='f', tone='l'): pg.goto(U); pg.evaluate(SEED, [lang, NAMES[lang], look, tone]); pg.goto(U); pg.wait_for_timeout(350); pg.evaluate('document.fonts.ready')
@@ -32,5 +32,11 @@ with sync_playwright() as p:
             return 'R-' + CT.encodeHR({ hw, name, seed, ans: CT.ansEnc(qs.map((q, j) => (bad.has(j) ? { res: 0, ds: 45, v: '1' } : { res: 1, ds: 14 + (i * 7 + j * 5) % 14, v: String(q.ans) }))), al: 0, tries: 1 + i % 2, day: T }); }).join('\\n\\n'); }""", lang)
         pg.click('#tch'); pg.click('#res'); pg.fill('#tx', msg); pg.click('#add'); pg.wait_for_timeout(100)
         pg.evaluate("() => { document.querySelectorAll('#tx,#add,#err').forEach((x) => x.remove()); document.querySelector('#app > p').remove(); const c = document.querySelector('#app .card'); c.style.border = 0; c.style.margin = 0; c.style.padding = 0; document.activeElement && document.activeElement.blur(); }"); shot('sinif')
+        # tablet (600 × 1080): mağazanın tablet görselleri için dört ekran
+        tb = b.new_context(viewport={'width': 600, 'height': 1080}, device_scale_factor=2.5, locale='tr-TR' if lang == 'tr' else 'en-US').new_page(); tb.goto(U); tb.evaluate(SEED, [lang, NAMES[lang], 'f', 'l']); tb.goto(U); tb.wait_for_timeout(350)
+        ts = lambda n: (tb.wait_for_timeout(100), tb.screenshot(path=str(d / f'tab-{n}.png')))
+        ts('oyna'); tb.click('#tabs [data-tab=tables]'); ts('tablolar'); tb.click('#tabs [data-tab=play]'); tb.click('#exam'); tb.click('.pk[data-v="7"]'); tb.click('.pk[data-v="8"]'); ts('sec2'); tb.evaluate(f'Math.random = () => ({seed} + 0.5) / 4294967295'); tb.click('#go')
+        for k in ('5', '6', 'ok'): tb.click(f'.key[data-k="{k}"]')
+        ts('s3')
         (d / 'dokunma.json').write_text(json.dumps(taps)); print(taps)
     b.close()

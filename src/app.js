@@ -444,7 +444,7 @@
       else { if (res === 0) slot.classList.add('no'); else slot.textContent = '?'; fb.className = 'fb no'; fb.textContent = t(res === 2 ? 'play.fbSkip' : 'play.fbWrong'); }
       if (res !== 1 || tier === 'y') { // yanlıştan ya da uzun süren cevaptan sonra tuşların yerine açıklama gelir; “Devam”la geçilir
         const full = q.parts.map((p) => (p === null ? q.ans : partTxt(p))).join(' ');
-        $('expIn').innerHTML = (res === 1 ? '' : `<div class="two">${res === 0 ? `<div class="you" id="you"><span>${th('play.you')}</span><b>${esc(typed)}</b></div>` : ''}<div class="right" id="right"><span>${th('play.right')}</span><b>${esc(full)}</b></div></div>`) + `<p class="hint" id="hint"><b>${th('play.hintTitle')}</b> ${esc(hintTxt(CT.hintOf(q)))}</p>`;
+        $('expIn').innerHTML = (res === 1 ? '' : `<div class="two">${res === 0 ? `<div class="you" id="you"><span>${th('play.you')}</span><b>${esc(typed)}</b></div>` : ''}<div class="right" id="right"><span>${th('play.right')}</span><b>${esc(full)}</b></div></div>`) + `<p class="hint" id="hint"><b>${th('play.hintTitle')}</b> ${esc(hintTxt(CT.hintOf(q))).replace(/ ([×÷:+−–]) (?=\d)/g, '\u00a0$1\u00a0').replace(/= (?=\d)/g, '=\u00a0')}</p>`; // işlemler satır sonunda bölünmesin
         const lw = $('keys').closest('.lawn'); lw.style.minHeight = lw.offsetHeight + 'px'; // açıklama gelince soru yerinden oynamasın
         $('keys').hidden = true; $('exp').hidden = false; $('nextBtn').hidden = false; $('nextBtn').addEventListener('click', advance);
         if ($('skip')) $('skip').hidden = true;

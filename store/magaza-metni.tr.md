@@ -10,27 +10,28 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 
 **Google Play başlığı** (en çok 30): Times Tabloom: Çarpım Tablosu
 
-**Google Play kısa açıklama** (en çok 80): 2’lerden 20’lere çarpım tablosu: sınav, rövanş ve her gün 5 işlem tekrar.
+**Google Play kısa açıklama** (en çok 80): Çarpım tablosunu oyunla öğren: öğrendiğin her işlem bir yaprak açar.
 
-**Uzun açıklama**
+**Uzun açıklama** (en çok 4000)
 
-Çarpım tablosunu oyunla öğren, ezberini kalıcı yap. Ezberlediğin her kare yeşile döner; tablonun çiçek açışını izle.
+Çarpım tablosu bir bahçeye dönüştü. Her tablo bir çiçek, her işlem bir yaprak. Ezberledikçe yapraklar açılır, bahçen renklenir.
 
-İlkokul ve ortaokul öğrencileri için hazırlandı; öğretmenler sınıflarına ödev de gönderebilir.
+İlkokul ve ortaokul öğrencileri için hazırlandı. Öğretmenler sınıflarına ödev de gönderebilir.
 
-2’lerden 20’lere her tablonun kendi kutusu var. İstediğin tabloya dokun; işlemlerini gör, çalış ya da sınav ol. 10’a kadar ya da 20’ye kadar çalışmayı sen seçersin.
+2’lerden 20’lere her tablonun kendi çiçeği var. Çiçeğe dokun; işlemlerini gör, çalış ya da sınav ol.
 
-• Sınav: 20 soru. Sonunda tablonda hangi karelerin ezber, hangilerinin hesap olduğunu görürsün.
-• Ezber mi, hesap mı? Her cevabın süresi ölçülür. Hızlı cevaplar ezber, biraz düşünülenler hesap sayılır. Bir işlemi iki farklı günde ezber hızında yaparsan kalıcı olur.
 • Günün tekrarı: Her gün 5 işlem. Zamanı gelen, zorlandığın ve yeni işlemler sırayla gelir.
-• Strateji ipuçları: Takıldığın işlemde ×9, ×5, ×11 gibi kolay yolları gösterir.
-• Isınma: Yazma hızın ölçülür; süre sınırları sana göre ayarlanır.
+• Sınav: Çalışacağın tabloları seç, 20 soruyu çöz. Sonunda hangi işlemlerin ezberden, hangilerinin hesaplayarak geldiğini görürsün.
+• Ezber mi, hesap mı? Her cevabın süresi ölçülür. Bir işlemi iki farklı günde ezber hızında yaparsan kalıcı olur.
+• Yanılırsan: Yazdığın sayı ile doğrusu yan yana durur, altında kolay bir yol gösterilir.
 • Rövanş: Aynı soruları arkadaşınla çöz. Aynı telefonda sırayla ya da davet koduyla.
-• Öğretmen ödevi: Öğretmen tabloları, kaça kadar sorulacağını, soru sayısını, hedefi ve son teslim gününü seçip bir bağlantı gönderir. Her öğrencinin en iyi sonucu öğretmene mesajla döner; öğretmen sınıf listesini ve sınıfın en çok zorlandığı işlemleri görür.
+• Kullanıcılar: Kardeşler aynı cihazı paylaşabilir. Herkesin bahçesi ve yazma hızı ayrı tutulur.
+• Öğretmen ödevi: Öğretmen tabloları, soru sayısını, hedefi ve son günü seçip bir bağlantı gönderir. Sonuçlar mesajla döner; öğretmen sınıf listesini ve sınıfın en çok zorlandığı işlemleri görür.
 • Bölme de var: Çarpma, eksik çarpan ve bölme soruları.
-• Kardeşler için ayrı kullanıcılar: Aynı cihazda herkesin tablosu ve yazma hızı ayrı tutulur.
-• İlerleme kodu: Tablonu başka bir cihaza taşı.
-• Kısık sesler ve hafif titreşim (ikisi de kapatılabilir); istersen günlük hatırlatma.
+• Isınma: Yazma hızın ölçülür, süreler sana göre ayarlanır.
+• Görünüm: Çiçekli ya da klasik, açık ya da koyu. Ayarlar’dan seçersin.
+• Kısık sesler ve hafif titreşim (ikisi de kapatılabilir), istersen günlük hatırlatma.
+• Tablonu bir kodla başka bir cihaza taşıyabilirsin.
 
 Reklam yok, satın alma yok, hesap yok. Uygulama kendiliğinden internete bağlanmaz; ilerlemen yalnız cihazında kalır.
 
@@ -79,6 +80,7 @@ Kardeşler için kullanıcı ekleme geldi.
 - Kitle: Evet, çocuklara özel (çocukları hedefleyen bir oyunun tanıtımı)
 - Kategori: Eğitim · Dil: Türkçe · Değiştirilmiş ya da yapay içerik: Hayır · Ücretli tanıtım: Hayır
 - Görünürlük: Herkese açık (yalnız Play sayfasında görünsün istenirse Liste dışı)
+- Müzik ve sesler bu video için sıfırdan üretildi, hazır müzik yok.
 - Etiketler: çarpım tablosu, çarpım tablosu oyunu, çarpım tablosu ezberleme, çarpım tablosu uygulaması, matematik oyunu, ilkokul matematik, ortaokul matematik, Times Tabloom, Peker Academy
 - Açıklama:
 
@@ -86,7 +88,9 @@ Kardeşler için kullanıcı ekleme geldi.
 Times Tabloom, 2’lerden 20’lere çarpım tablosunu oyunla öğreten bir uygulama. İlkokul ve ortaokul öğrencileri için hazırlandı.
 
 • Sınav: 20 soru. Her cevabın süresi ölçülür; işlemin ezberden mi, hesaplayarak mı geldiği görünür.
-• Tablolarım: Her tabloyu ayrı çalış, 20 × 20 tablonun renklerle dolduğunu izle.
+• Bahçe: Her tablo bir çiçek, her işlem bir yaprak. Ezberledikçe yapraklar açılır.
+• Yanılırsan yazdığın sayı ile doğrusu yan yana durur, kolay bir yol gösterilir.
+• Kardeşler için ayrı kullanıcılar, çiçekli, klasik ve koyu görünüm.
 • Günün tekrarı: Her gün 5 işlem.
 • Rövanş: Aynı soruları arkadaşınla çöz.
 • Öğretmen ödevi: Öğretmen ödevi bağlantıyla gönderir, sonuçlar mesajla geri döner.

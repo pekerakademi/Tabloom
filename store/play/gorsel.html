@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Grandstander;font-weight:100 900;src:url(../fonts/Grandstander.ttf)}
+@font-face{font-family:Andika;font-weight:400;src:url(../fonts/Andika-Regular.ttf)}
+@font-face{font-family:Andika;font-weight:700;src:url(../fonts/Andika-Bold.ttf)}
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden}#k{position:relative;overflow:hidden}#k>svg{position:absolute;left:0;top:0}
+.t{position:absolute;left:0;right:0;text-align:center;font:800 100px/1.04 Grandstander;letter-spacing:-.5px;text-wrap:balance}
+.f{position:absolute;background:#143B2A}.f div{width:100%;height:100%;overflow:hidden;position:relative}.f img{position:absolute;left:0;top:0;width:100%}
+</style></head><body><div id="k"></div><script>
+const COL = ['#FF5C8A', '#12A79F', '#1E7BE0', '#FF8A1F', '#C23BC4', '#6A48F5', '#2F9E44', '#E0A100', '#F0463C'];
+function petal(a, r0, R, w) { a *= Math.PI / 180; const L = R - r0, p = (r, s) => (Math.cos(a) * r - Math.sin(a) * s).toFixed(1) + ' ' + (Math.sin(a) * r + Math.cos(a) * s).toFixed(1); return `M${p(r0, 0)}C${p(r0 + L * .35, w)} ${p(R - L * .02, w * 1.25)} ${p(R, 0)}C${p(R - L * .02, -w * 1.25)} ${p(r0 + L * .35, -w)} ${p(r0, 0)}Z`; }
+const fl = (x, y, R, i, l) => `<g transform="translate(${x} ${y})">${[...Array(10).keys()].map((j) => `<path d="${petal(j * 36 - 90, R * .136, R, R * .235)}" fill="${COL[i]}"/>`).join('')}<circle r="${R * .3}" fill="#FFD23F"/><text y="${R * .13}" font-family="Grandstander" font-weight="800" font-size="${R * .36}" text-anchor="middle" fill="#143B2A">${l}</text></g>`;
+const stem = (x, y, H, w) => `<path d="M${x} ${H} V${y}" stroke="#2F7D2B" stroke-width="${w}" stroke-linecap="round"/>`, leaf = (x, y, s, d) => `<path transform="translate(${x} ${y}) scale(${d * s} ${s})" d="M0 0 q36 -39 60 -12 q-24 30 -60 12z" fill="#2F7D2B"/>`;
+const ready = async () => { await Promise.all(['800 100px Grandstander', '400 40px Andika', '700 40px Andika'].map((f) => document.fonts.load(f, 'Ağş×'))); await Promise.all([...document.images].map((i) => i.decode())); };
+// ekran görüntüsü: üstte başlık, altta uygulama ekranı; bahçe zemini
+window.shot = async ({ W, H, t, img, night, fw, top, r, b, fs }) => {
+  document.body.style.cssText = `width:${W}px;height:${H}px`; const c = night ? ['#101C42', '#1D4A4A', '#14363C', '#F3F6FF', '#060B1D'] : ['#BDE9FF', '#8FD65E', '#5DB944', '#143B2A', '#143B2A'], x = (W - fw) / 2;
+  let s = `<rect width="${W}" height="${H}" fill="${c[0]}"/>`; s += night ? `<path transform="translate(${W - 190} 70) scale(2.2)" d="M34 0 A40 40 0 1 0 72 62 A32 32 0 1 1 34 0 Z" fill="#FFE9A0"/>` + [[80, 90], [210, 420], [60, 620], [W - 60, 480], [W - 110, 700], [W * .5, 50]].map(([a, q], i) => `<circle cx="${a}" cy="${q}" r="${5 + i % 3 * 2}" fill="#FFE9A0"/>`).join('') : `<circle cx="${W - 20}" cy="30" r="150" fill="#FFD23F"/>`;
+  s += `<path d="M0 ${H * .8} C${W * .2} ${H * .74} ${W * .55} ${H * .74} ${W * .7} ${H * .79} S${W * .93} ${H * .8} ${W} ${H * .76} V${H} H0Z" fill="${c[1]}"/><path d="M0 ${H * .88} C${W * .25} ${H * .83} ${W * .6} ${H * .87} ${W * .75} ${H * .86} S${W} ${H * .86} ${W} ${H * .85} V${H} H0Z" fill="${c[2]}"/>`;
+  document.getElementById('k').style.cssText = `width:${W}px;height:${H}px`;
+  document.getElementById('k').innerHTML = `<svg width="${W}" height="${H}">${s}</svg><div class="t" style="color:${c[3]};height:${top}px;display:flex;align-items:center;justify-content:center;padding:${fs * .3}px ${W * .07}px 0;font-size:${fs}px"><span>${t}</span></div><div class="f" style="left:${x}px;top:${top}px;width:${fw}px;height:${H}px;border-radius:${r}px;padding:${b}px;background:${c[4]}"><div style="border-radius:${r - b}px;background:${c[0]}"><img src="${img}"></div></div>`;
+  await ready();
+};
+// öne çıkan görsel (1024×500): ortası boş bırakılır, video varsa Play oynat düğmesini oraya koyar
+window.feature = async ({ sub }) => {
+  const W = 1024, H = 500; document.body.style.cssText = `width:${W}px;height:${H}px`; const X = [552, 632, 712, 794, 872, 950], Y = [300, 196, 322, 182, 306, 214], N = [0, 3, 2, 5, 4, 8];
+  let s = `<rect width="${W}" height="${H}" fill="#BDE9FF"/><circle cx="1010" cy="16" r="86" fill="#FFD23F"/><path transform="translate(96 40)" d="M12 36 a16 16 0 0 1 8 -30 a24 24 0 0 1 44 -2 a17 17 0 0 1 26 32 z" fill="#fff"/><path transform="translate(430 66) scale(.8)" d="M12 36 a16 16 0 0 1 8 -30 a24 24 0 0 1 44 -2 a17 17 0 0 1 26 32 z" fill="#fff"/><path d="M0 402 C210 342 470 352 640 392 S930 402 1024 366 V500 H0Z" fill="#8FD65E"/>`;
+  X.forEach((x, i) => { s += stem(x, Y[i], 500, 8); }); s += '<path d="M0 446 C240 404 560 440 740 432 S960 424 1024 436 V500 H0Z" fill="#5DB944"/>'; X.forEach((x, i) => { s += stem(x, Math.max(Y[i], 400), 500, 8) + leaf(x, 452 - i % 3 * 8, .5, i % 2 ? -1 : 1) + fl(x, Y[i], 62, N[i], N[i] + 2); });
+  document.getElementById('k').style.cssText = `width:${W}px;height:${H}px`; document.getElementById('k').innerHTML = `<svg width="${W}" height="${H}">${s}</svg><div style="position:absolute;left:48px;top:128px;color:#143B2A"><div style="font:800 86px/.98 Grandstander">Times<br>Tabloom</div><div style="font:700 28px/1.3 Andika;margin-top:16px;width:430px">${sub}</div></div>`; await ready();
+};
+</script></body></html>
