@@ -5,7 +5,7 @@
   const N_EXAM = 20, N_DUEL = 15, BATCH = 5;
   const RANK = { r: 0, y: 1, h: 2, n: 3, g: 4 };
   const RANGE = { 1: '1–10 × 1–10', 2: '1–10 × 11–20', 3: '11–20 × 1–10', 4: '11–20 × 11–20' };
-  const app = document.getElementById('app'), homeBtn = document.getElementById('homeBtn'), langSel = document.getElementById('langSel');
+  const app = document.getElementById('app'), homeBtn = document.getElementById('homeBtn');
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -68,22 +68,68 @@
   // logo işareti: dört yaprak bir × çizer ve çiçek gibi açar (store/logo/make_logo.py ile aynı geometri)
   const LEAF = 'M3.3,0 L6.5,0 A40,40 0 0 1 46.5,40 L46.5,43.3 A3.3,3.3 0 0 1 43.3,46.5 L40,46.5 A40,40 0 0 1 0,6.5 L0,3.3 A3.3,3.3 0 0 1 3.3,0 Z';
   const MARK = '<svg viewBox="0 0 100 100" aria-hidden="true">' + [0, 1, 2, 3].map((i) => `<path class="l${i + 1}" d="${LEAF}" transform="rotate(${90 * i} 50 50) translate(53.5 53.5)"/>`).join('') + '<circle class="ld" cx="50" cy="50" r="9.3"/></svg>';
+  const logoHTML = () => '<span class="logo">' + MARK + '<span>' + esc(P.brand.slice(0, P.brandSplit || 0)) + '<b>' + esc(P.brand.slice(P.brandSplit || 0)) + '</b></span></span>';
   function applyLang() {
-    document.documentElement.lang = LANG; document.documentElement.dir = CT_I18N[LANG].meta.dir || 'ltr';
-    document.title = P.brand + ' · ' + t('app.title');
-    $('logo').innerHTML = MARK + '<span>' + esc(P.brand.slice(0, P.brandSplit || 0)) + '<b>' + esc(P.brand.slice(P.brandSplit || 0)) + '</b></span>'; homeBtn.textContent = t('app.home');
-    // alt bilgi (yalnız ana sayfada görünür): yayıncı, iletişim, gizlilik; web sürümünde indirme bağlantısı
-    $('foot').innerHTML = esc(P.fullName) + ' · ' + esc(P.publisher) + '<br>' + `<a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a> · <a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>` + (P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : '');
-    const langs = P.langs.filter((l) => CT_I18N[l]);
-    langSel.hidden = langs.length < 2; langSel.setAttribute('aria-label', t('app.lang'));
-    langSel.innerHTML = langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('');
+    root.lang = LANG; root.dir = CT_I18N[LANG].meta.dir || 'ltr';
+    document.title = P.brand + ' · ' + t('app.title'); drawTabs();
   }
-  langSel.addEventListener('change', () => { LANG = langSel.value; S.lang = LANG; save(); applyLang(); remSchedule(); home(); });
+
+  // ---------- görünüm (25.12.2026): Çiçekli ya da Klasik; açık, koyu ya da telefona göre. Her kullanıcının seçimi ayrıdır ----------
+  const root = document.documentElement, tabsEl = document.getElementById('tabs');
+  const lookF = () => S.look !== 'c';
+  const darkQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const isDark = () => (S.tone === 'd' ? true : S.tone === 'l' ? false : root.dataset.theme ? root.dataset.theme === 'dark' : !!(darkQ && darkQ.matches));
+  function applyLook() {
+    const dark = isDark(); root.dataset.look = lookF() ? 'f' : 'c'; root.dataset.tone = dark ? 'dark' : 'light';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = lookF() ? (dark ? '#101C42' : '#BDE9FF') : dark ? '#11151C' : '#FCFAF6';
+    try { const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SystemBars; if (B && B.setStyle) Promise.resolve(B.setStyle({ style: dark ? 'DARK' : 'LIGHT' })).catch(() => {}); } catch (e) { /* durum çubuğu telefonun ayarında kalır */ }
+  }
+  if (darkQ && darkQ.addEventListener) darkQ.addEventListener('change', applyLook);
+  // çiçek: her yaprak bir işlem. Uzunluk ve renk durumu anlatır: kalıcı ezber en uzun ve dolu, ezber dolu, hesaplayarak soluk, tekrar kısa, sorulmamış tomurcuk
+  const LEN = { g: 1, n: 0.84, h: 0.8, y: 0.54, r: 0.54, '': 0.34 }, WID = { g: 1, n: 1, h: 1, y: 0.8, r: 0.8, '': 0.62 }, CLS = { g: 'pf', n: 'pf', h: 'ps', y: 'ps', r: 'ps', '': 'pb' };
+  const r1 = (x) => Math.round(x * 10) / 10;
+  function petal(cx, cy, deg, r0, R, w) {
+    const a = deg * Math.PI / 180, L = R - r0, p = (r, s) => r1(cx + Math.cos(a) * r - Math.sin(a) * s) + ' ' + r1(cy + Math.sin(a) * r + Math.cos(a) * s);
+    return `M${p(r0, 0)} C${p(r0 + L * 0.35, w)} ${p(R - L * 0.02, w * 1.25)} ${p(R, 0)} C${p(R - L * 0.02, -w * 1.25)} ${p(r0 + L * 0.35, -w)} ${p(r0, 0)} Z`;
+  }
+  const kCls = (n) => 'k' + (n - 2) % 9;
+  function flower(cx, cy, R, st, label, fs, r0) {
+    const N = st.length, k = 0.24 * Math.min(1, 11 / N), by = { pf: '', ps: '', pb: '' }; r0 = r0 || R * 0.17;
+    st.forEach((s, i) => { by[CLS[s]] += petal(cx, cy, i * 360 / N - 90, r0 * 0.8, r0 + (R - r0) * LEN[s], R * k * WID[s]); });
+    return ['pb', 'ps', 'pf'].map((c) => (by[c] ? `<path class="${c}" d="${by[c]}"/>` : '')).join('') + `<circle class="pm" cx="${cx}" cy="${cy}" r="${r1(r0 * 1.75)}"/>` + (label ? `<text class="pt" x="${cx}" y="${r1(cy + fs * 0.36)}" font-size="${fs}">${label}</text>` : '');
+  }
+  // tur ilerlemesi (en çok 5 işlem): doğru bulunan her işlem bir yaprak açar
+  const prgFlower = (d, n, cls) => `<svg viewBox="0 0 76 76" class="${cls || ''}" aria-hidden="true">${Array.from({ length: n }, (x, i) => `<path class="${i < d ? 'p1' : 'p0'}" d="${petal(38, 38, i * 360 / n - 90, 8, 37, 75 / Math.max(n, 5))}"/>`).join('')}<circle class="pm" cx="38" cy="38" r="11"/></svg>`;
+  const HILL = '<svg class="hill" viewBox="0 0 390 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C80 -8 180 -8 250 26 S360 34 390 8 V62 H0 Z"/><path d="M0 52 C90 22 200 46 270 42 S360 34 390 46 V62 H0 Z"/></svg>';
+  const DECO = '<svg viewBox="0 0 200 150"><circle class="sun" cx="176" cy="22" r="58" fill="#FFD23F"/><path class="moon" d="M152 24 A40 40 0 1 0 190 86 A32 32 0 1 1 152 24 Z" fill="#FFE9A0"/><path class="cloud" d="M104 62 a16 16 0 0 1 8 -30 a24 24 0 0 1 44 -2 a17 17 0 0 1 26 32 z" fill="#FFFFFF"/><g class="stars" fill="#FFE9A0"><circle cx="60" cy="34" r="3"/><circle cx="104" cy="66" r="2"/><circle cx="24" cy="70" r="2"/><circle cx="126" cy="18" r="2"/></g></svg>';
+  const ICO = {
+    play: '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M9 5 L25 15 L9 25 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>',
+    tables: '<svg viewBox="0 0 30 30" aria-hidden="true"><g fill="currentColor"><circle cx="15" cy="7" r="5"/><circle cx="22.500" cy="12.500" r="5"/><circle cx="19.600" cy="21.500" r="5"/><circle cx="10.400" cy="21.500" r="5"/><circle cx="7.500" cy="12.500" r="5"/></g><circle cx="15" cy="15" r="4.500" style="fill:var(--hole)"/></svg>',
+    user: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="9" r="6.500" fill="currentColor"/><path d="M3 27 a12 11 0 0 1 24 0 z" fill="currentColor"/></svg>',
+    prefs: '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 8 H26 M4 22 H26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="8" r="5" fill="currentColor"/><circle cx="11" cy="22" r="5" fill="currentColor"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+    tick: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500 L6.500 12 L13 4.500" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    go: '<svg viewBox="0 0 60 60" aria-hidden="true"><circle class="d1" cx="30" cy="30" r="30"/><path class="d2" d="M24 18 L43 30 L24 42 Z" stroke-width="5" stroke-linejoin="round"/></svg>',
+    exam: '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="3" width="32" height="38" rx="7" fill="#1E7BE0"/><path d="M13 15 l3 3 l6 -7 M13 28 l3 3 l6 -7 M28 16 h4 M28 29 h4" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    duel: '<svg viewBox="0 0 64 44" aria-hidden="true"><path d="M10 4 V40 M54 4 V40" style="stroke:var(--post)" stroke-width="4" stroke-linecap="round"/><path d="M10 6 H30 L24 15 L30 24 H10 Z" fill="#F0463C"/><path d="M54 6 H34 L40 15 L34 24 H54 Z" fill="#7B5CFF"/></svg>',
+    plus: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" style="fill:var(--btn)"/><path d="M32 18 V46 M18 32 H46" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></svg>'
+  };
+  // kullanıcı resimleri (sırayla): uğur böceği, arı, salyangoz, kelebek, kurbağa, tırtıl; Klasik görünümde adın baş harfi
+  const PET = [
+    '<circle cx="50" cy="26" r="15" fill="#143B2A"/><path d="M42 14 Q36 4 28 6 M58 14 Q64 4 72 6" stroke="#143B2A" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="44" cy="24" r="4" fill="#FFFFFF"/><circle cx="56" cy="24" r="4" fill="#FFFFFF"/><ellipse cx="50" cy="60" rx="33" ry="31" fill="#F0463C"/><path d="M50 29 V91" stroke="#143B2A" stroke-width="4"/><g fill="#143B2A"><circle cx="34" cy="50" r="6"/><circle cx="66" cy="50" r="6"/><circle cx="36" cy="71" r="6"/><circle cx="64" cy="71" r="6"/></g>',
+    '<ellipse cx="36" cy="30" rx="15" ry="22" transform="rotate(-24 36 30)" fill="#D9F0FF"/><ellipse cx="62" cy="28" rx="15" ry="22" transform="rotate(20 62 28)" fill="#D9F0FF"/><ellipse cx="50" cy="60" rx="36" ry="26" fill="#FFC21A"/><path d="M42 35.500 Q36 60 42 84.500 M58 35.500 Q52 60 58 84.500" stroke="#143B2A" stroke-width="8" fill="none"/><circle cx="74" cy="55" r="4.500" fill="#143B2A"/><path d="M70 67 q5 5 9 0" stroke="#143B2A" stroke-width="3" stroke-linecap="round" fill="none"/>',
+    '<path d="M12 84 H78 Q90 84 90 70 V42" stroke="#F2A65A" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M86 38 L80 22 M94 38 L98 22" stroke="#F2A65A" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="21" r="4" fill="#143B2A"/><circle cx="95" cy="21" r="4" fill="#143B2A"/><circle cx="44" cy="52" r="31" fill="#1E7BE0"/><path d="M44 52 q8 -7 12 3 q0 14 -14 13 q-17 -3 -15 -20 q5 -17 23 -14" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none"/>',
+    '<path d="M48 46 C30 8 2 16 8 38 C11 52 30 54 48 50 Z M48 54 C28 54 12 66 20 82 C30 96 46 78 48 58 Z" fill="#C23BC4"/><path d="M52 46 C70 8 98 16 92 38 C89 52 70 54 52 50 Z M52 54 C72 54 88 66 80 82 C70 96 54 78 52 58 Z" fill="#E07BE2"/><circle cx="26" cy="35" r="7" fill="#FFD23F"/><circle cx="74" cy="35" r="7" fill="#FFD23F"/><path d="M50 32 V82" stroke="#143B2A" stroke-width="8" stroke-linecap="round"/><path d="M48 30 Q42 16 34 14 M52 30 Q58 16 66 14" stroke="#143B2A" stroke-width="3.500" stroke-linecap="round" fill="none"/>',
+    '<ellipse cx="50" cy="62" rx="40" ry="28" fill="#4DB24A"/><circle cx="30" cy="30" r="16" fill="#4DB24A"/><circle cx="70" cy="30" r="16" fill="#4DB24A"/><circle cx="30" cy="29" r="9" fill="#FFFFFF"/><circle cx="70" cy="29" r="9" fill="#FFFFFF"/><circle cx="31" cy="30" r="4.500" fill="#143B2A"/><circle cx="69" cy="30" r="4.500" fill="#143B2A"/><path d="M28 62 Q50 82 72 62" stroke="#143B2A" stroke-width="4.500" stroke-linecap="round" fill="none"/>',
+    '<g fill="#8FD65E"><circle cx="14" cy="72" r="13"/><circle cx="50" cy="72" r="13"/></g><g fill="#2F9E44"><circle cx="32" cy="64" r="13"/><circle cx="68" cy="64" r="13"/></g><circle cx="80" cy="42" r="18" fill="#8FD65E"/><path d="M72 26 L66 10 M86 25 L92 10" stroke="#143B2A" stroke-width="3.500" stroke-linecap="round"/><circle cx="66" cy="9" r="4" fill="#F0463C"/><circle cx="92" cy="9" r="4" fill="#F0463C"/><circle cx="75" cy="40" r="3.500" fill="#143B2A"/><circle cx="88" cy="40" r="3.500" fill="#143B2A"/><path d="M76 50 q5 5 10 0" stroke="#143B2A" stroke-width="3" stroke-linecap="round" fill="none"/>'
+  ];
+  const avatar = (i, nm) => `<span class="av" aria-hidden="true">${lookF() ? `<svg viewBox="0 0 100 100">${PET[i % PET.length]}</svg>` : esc((nm || '').charAt(0).toUpperCase() || '·')}</span>`;
 
   // ---------- kullanıcılar (24.12.2026): aynı cihazda oynayan kardeşler ----------
   // S her zaman oynayan kullanıcının kaydıdır. Birden çok kullanıcı varsa S.us = [{ id, nm (rumuz), d (oynamayanın kaydı) }], S.uid oynayan.
-  // Dil, ses, titreşim, hatırlatma ve öğretmen kayıtları cihazındır; aşağıdaki alanlar kullanıcıya aittir.
-  const UK = ['f', 'warm', 'name', 'daily', 'hw', 'upTo', 'tables', 'ops', 'regions', 'view', 'bigOpen'], U_MAX = 6;
+  // Dil, ses, titreşim, hatırlatma ve öğretmen kayıtları cihazındır; aşağıdaki alanlar (görünüm dâhil) kullanıcıya aittir.
+  const UK = ['f', 'warm', 'name', 'daily', 'hw', 'upTo', 'tables', 'ops', 'regions', 'view', 'bigOpen', 'look', 'tone'], U_MAX = 6;
   const multi = () => Array.isArray(S.us) && S.us.length > 1 && S.us.some((u) => u.id === S.uid);
   const curU = () => S.us.find((u) => u.id === S.uid);
   const uName = () => (multi() ? curU().nm : '');
@@ -94,7 +140,7 @@
     curU().d = d; Object.assign(S, to.d || {}); delete to.d; S.uid = id;
     if (!S.f || typeof S.f !== 'object') S.f = {};
     if (!S.name) S.name = to.nm;
-    save();
+    save(); applyLook();
   }
   function removeUser(id) {
     if (!multi()) return;
@@ -103,45 +149,83 @@
     if (S.us.length < 2) { S.name = S.us[0].nm; delete S.us; delete S.uid; }
     save();
   }
-  // “Kim oynuyor?” satırı: yalnız birden çok kullanıcı varsa; full ise (ana sayfa) ekleme ve düzenleme de görünür
-  const ubar = (full) => (multi() ? `<div class="ubar" id="ubar"><span class="muted" id="uq">${th('usr.who')}</span>${full ? `<button type="button" class="lnk" id="uedit">${th('usr.edit')}</button>` : ''}<div class="chips" role="group" aria-labelledby="uq">${S.us.map((u) => `<button type="button" class="chip${u.id === S.uid ? ' on' : ''}" data-u="${esc(u.id)}" aria-pressed="${u.id === S.uid}">${esc(u.nm)}</button>`).join('')}${full && S.us.length < U_MAX ? `<button type="button" class="chip" id="uadd" aria-label="${th('usr.add')}">+</button>` : ''}</div></div>` : '');
+  // “Kim oynuyor?” satırı (davet, ödev ve tablo yükleme ekranlarında): yalnız birden çok kullanıcı varsa
+  const ubar = () => (multi() ? `<div class="ubar" id="ubar"><span class="muted" id="uq">${th('usr.who')}</span><div class="chips" role="group" aria-labelledby="uq">${S.us.map((u) => `<button type="button" class="chip${u.id === S.uid ? ' on' : ''}" data-u="${esc(u.id)}" aria-pressed="${u.id === S.uid}">${esc(u.nm)}</button>`).join('')}</div></div>` : '');
   function bindUbar(redraw) {
     if (!$('ubar')) return;
     $('ubar').querySelectorAll('[data-u]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.u !== S.uid) { switchUser(b.dataset.u); redraw(); } }));
   }
+  const users = () => (multi() ? S.us : [{ id: '', nm: S.name || '' }]);
+  const uIdx = () => (multi() ? S.us.findIndex((u) => u.id === S.uid) : 0);
+  // Kullanıcı sekmesi: oynayanı seçme, ekleme; rumuzlar ve tablo taşıma
+  function usersPage() {
+    const us = users(), cells = us.length + (us.length < U_MAX ? 1 : 0);
+    show(`<section class="sky"><h1>${th('usr.who')}</h1><div class="ugrid${cells <= 2 ? ' s' : cells <= 4 ? ' m' : ''}" id="ubar">${us.map((u, i) => { const on = !multi() || u.id === S.uid; return `<button type="button" class="uc${on ? ' on' : ''}" data-u="${esc(u.id)}" aria-pressed="${on}">${avatar(i, u.nm)}<span>${u.nm ? esc(u.nm) : th('usr.me')}</span></button>`; }).join('')}${us.length < U_MAX ? `<button type="button" class="uc add" id="uadd">${ICO.plus}<span>${th('usr.add')}</span></button>` : ''}</div></section>
+      <div class="lawn">${HILL}<button type="button" class="btn" id="uedit">${th(multi() ? 'usr.editNames' : S.name ? 'usr.editName' : 'usr.setName')}</button><button type="button" class="btn" id="move">${th('map.move')}</button></div>`, { pg: 'tab', tab: 'user' });
+    $('ubar').querySelectorAll('[data-u]').forEach((b) => b.addEventListener('click', () => { if (multi() && b.dataset.u !== S.uid) { switchUser(b.dataset.u); usersPage(); } }));
+    if ($('uadd')) $('uadd').addEventListener('click', addUser);
+    $('uedit').addEventListener('click', usersScreen); $('move').addEventListener('click', moveScreen);
+  }
   function addUser() {
     const one = !multi(), seen = Object.keys(S.f).length;
-    show(`<h2>${th('usr.add')}</h2><p>${th('usr.addText')}</p><div class="card">${one ? nameField('u0', S.name, seen ? 'usr.first' : 'usr.firstNew') : ''}${nameField('u1', '', 'usr.second')}
-      <p class="note">${th('set.nameNote2')}</p><div class="err" id="err"></div><button type="button" class="btn" id="go">${th('usr.create')}</button></div>`);
+    doc(th('usr.add'), `<p>${th('usr.addText')}</p>${one ? nameField('u0', S.name, seen ? 'usr.first' : 'usr.firstNew') : ''}${nameField('u1', '', 'usr.second')}
+      <p class="note">${th('set.nameNote2')}</p><div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('usr.create')}</button>`, { back: usersPage });
     $('go').addEventListener('click', () => {
       const a = one ? CT.cleanName($('u0').value) : '', b = CT.cleanName($('u1').value);
       if (!b || (one && !a)) return ($('err').textContent = t(one ? 'duel.errNames' : 'usr.errEmpty'));
       if (one ? lower(a) === lower(b) : uFind(b)) return ($('err').textContent = t('usr.errSame'));
       if (one) { S.us = [{ id: newId(), nm: a }]; S.uid = S.us[0].id; S.name = a; }
       const u = { id: newId(), nm: b, d: { f: {}, name: b } };
-      S.us.push(u); switchUser(u.id); remSchedule(); home();
+      S.us.push(u); switchUser(u.id); remSchedule(); usersPage();
     });
   }
+  // rumuzları düzenleme; en altta oynayanın tablosunu sıfırlama
   function usersScreen() {
-    show(`<h2>${th('usr.title')}</h2><p>${th('usr.text')}</p><div class="card">${S.us.map((u, i) => `<div class="urow"><input type="text" data-n="${esc(u.id)}" maxlength="18" autocomplete="off" value="${esc(u.nm)}" aria-label="${th('usr.nameN', { n: i + 1 })}"><button type="button" class="lnk" data-del="${esc(u.id)}">${th('usr.del')}</button></div>`).join('')}
-      <div class="err" id="err"></div><button type="button" class="btn" id="go">${th('usr.save')}</button></div>${S.us.length < U_MAX ? `<button type="button" class="btn ghost" id="uadd">${th('usr.add')}</button>` : ''}`);
+    const seen = Object.keys(S.f).length, m = multi();
+    doc(th(m ? 'usr.title' : 'set.name'), `<p>${th(m ? 'usr.text' : 'set.nameNote')}</p>${users().map((u, i) => `<div class="urow"><input type="text" data-n="${esc(u.id)}" maxlength="18" autocomplete="off" value="${esc(u.nm)}" placeholder="${th('set.namePh')}" aria-label="${m ? th('usr.nameN', { n: i + 1 }) : th('set.name')}">${m ? `<button type="button" class="lnk" data-del="${esc(u.id)}">${th('usr.del')}</button>` : ''}</div>`).join('')}
+      <div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('usr.save')}</button>${seen ? `<p style="margin:22px 0 0;text-align:center"><button type="button" class="lnk" id="reset">${m ? th('usr.resetOf', { name: uName() }) : th('map.reset')}</button></p>` : ''}`, { back: usersPage });
     $('go').addEventListener('click', () => {
       const v = [...document.querySelectorAll('[data-n]')].map((x) => [x.dataset.n, CT.cleanName(x.value)]);
       if (v.some((x) => !x[1])) return ($('err').textContent = t('usr.errEmpty'));
       if (new Set(v.map((x) => lower(x[1]))).size < v.length) return ($('err').textContent = t('usr.errSame'));
-      v.forEach(([id, nm]) => { const u = S.us.find((x) => x.id === id); u.nm = nm; if (id === S.uid) S.name = nm; else if (u.d) u.d.name = nm; });
-      save(); home();
+      if (m) v.forEach(([id, nm]) => { const u = S.us.find((x) => x.id === id); u.nm = nm; if (id === S.uid) S.name = nm; else if (u.d) u.d.name = nm; }); else S.name = v[0][1];
+      save(); usersPage();
     });
-    document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('usr.delSure'); return; } removeUser(b.dataset.del); remSchedule(); if (multi()) usersScreen(); else home(); }));
-    if ($('uadd')) $('uadd').addEventListener('click', addUser);
+    document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('usr.delSure'); return; } removeUser(b.dataset.del); applyLook(); remSchedule(); if (multi()) usersScreen(); else usersPage(); }));
+    if ($('reset')) $('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { S.f = {}; S.daily = null; save(); usersPage(); } else { b.dataset.sure = '1'; b.textContent = t('map.resetSure'); } });
   }
   // kurulum ekranlarında ad alanı: birden çok kullanıcı varsa yazmak yerine kullanıcı seçilir
   const whoField = (id, val, label) => (multi() ? ubar() + `<input type="hidden" id="${id}" value="${esc(uName())}">` : nameField(id, val, label));
 
   // ---------- ekran ----------
-  // guard: sınav, rövanş ve ödev turu sürerken ana sayfaya ya da geri tuşuyla çıkmadan önce sorulur
-  let nav = 0, keyH = null, atHome = false, guard = false, pausedMs = 0;
-  const show = (html, withHome = true) => { nav++; keyH = null; atHome = false; guard = false; app.innerHTML = html; homeBtn.hidden = !withHome; $('foot').hidden = true; window.scrollTo(0, 0); };
+  // Sekme ekranları (Oyna, Tablolar, Kullanıcı, Ayarlar) altta düğmelerle açılır ve ekrana sığar. Ötekilerde üstte geri düğmesi ile ekranın adı durur.
+  // o: { pg: 'tab' | 'page' | 'play' | 'doc' (kâğıt üstünde uzun içerik), title (kaçışlı), tab (alt düğmeler görünür, seçili olan), back (geri düğmesinin gideceği yer; yoksa Oyna), noBack, sun }
+  // guard: sınav, rövanş ve ödev turu sürerken çıkmadan önce sorulur
+  let nav = 0, keyH = null, atHome = false, guard = false, pausedMs = 0, backFn = null;
+  function show(html, o) {
+    o = o || {}; nav++; keyH = null; atHome = false; guard = false; backFn = o.back || null;
+    document.querySelectorAll('.ovl').forEach((x) => x.remove());
+    const pg = o.pg || 'doc', B = document.body; B.dataset.pg = pg; if (o.sun) B.dataset.sun = '1'; else delete B.dataset.sun;
+    app.className = pg === 'doc' ? 'doc' : ''; app.innerHTML = html; app.scrollTop = 0;
+    $('ttl').innerHTML = o.title || ''; homeBtn.hidden = !!o.noBack; homeBtn.innerHTML = pg === 'play' ? ICO.close : ICO.back; homeBtn.setAttribute('aria-label', t(pg === 'play' ? 'leave.go' : backFn ? 'app.back' : 'app.home'));
+    tabsEl.hidden = !o.tab; tabsEl.querySelectorAll('button').forEach((b) => { if (b.dataset.tab === o.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  const doc = (title, html, o) => show(html, Object.assign({ title }, o));
+  const TABS = [['play', () => home()], ['tables', () => tablesPage()], ['user', () => usersPage()], ['prefs', () => prefsPage()]];
+  const drawTabs = () => { tabsEl.setAttribute('aria-label', t('tab.label')); tabsEl.innerHTML = TABS.map(([k]) => `<button type="button" data-tab="${k}">${ICO[k]}<span>${th('tab.' + k)}</span></button>`).join(''); };
+  tabsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) TABS.find((x) => x[0] === b.dataset.tab)[1](); });
+  const goBack = () => leave(backFn || home);
+  // alttan açılan pencere; geri tuşu ve boşluğa dokunma kapatır
+  function sheet(label, html, onClose) {
+    const ov = document.createElement('div'); ov.className = 'ovl btm';
+    ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${label}">${html}<button type="button" class="btn pri" data-cancel>${th('app.ok')}</button></div>`;
+    const close = () => { ov.remove(); if (onClose) onClose(); };
+    document.body.appendChild(ov); ov.querySelector('[data-cancel]').addEventListener('click', close); ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    ov.querySelector('[data-cancel]').focus({ preventScroll: true }); return ov;
+  }
+  // iki ya da üç seçenekli geçiş: items = [[değer, yazı]]
+  const seg = (id, items, cur, label) => `<div class="seg" id="${id}" role="group"${label ? ` aria-label="${label}"` : ''}>${items.map(([v, x]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${x}</button>`).join('')}</div>`;
+  const bindSeg = (id, onPick) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach((c) => setOn(c, c === b)); onPick(b.dataset.v); });
   document.addEventListener('keydown', (e) => { if (!keyH || (e.target && e.target.closest && e.target.closest('input,textarea,select'))) return; if (/^[0-9]$/.test(e.key)) { keyH(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { keyH('del'); e.preventDefault(); } else if (e.key === 'Enter') { keyH('ok'); e.preventDefault(); } });
   const newSeed = () => (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
   // turdan çıkma onayı; kutu açıkken geçen süre sorunun süresine sayılmaz
@@ -243,18 +327,13 @@
     }
     return out;
   }
-  // Tablolarım: her tablo bir düğme; üstünde hedefteki işlem sayısı, altında işlemlerin renkleri
+  // Tablolar sekmesinde her tablo bir düğme: Çiçekli görünümde çiçek, Klasik görünümde renk şeridi; yanında hedefteki işlem sayısı
   const tkeys = (n, M) => Array.from({ length: M }, (x, i) => CT.key(n, i + 1));
   const tMet = (n, M, stat) => tkeys(n, M).filter((k) => CT.meets(stat(k), k)).length;
-  const strip = (n, M, stat) => '<span class="strip" aria-hidden="true">' + tkeys(n, M).map((k) => { const s = stat(k); return `<i class="${s ? 't-' + s : ''}"></i>`; }).join('') + '</span>';
-  const tile = (n, M, stat) => `<button type="button" class="tt" data-t="${n}"><span class="tl"><b>${esc(tName(n))}</b><span class="cnt">${tMet(n, M, stat)}/${M}</span></span>${strip(n, M, stat)}</button>`;
-  const upSeg = (id, M) => `<div class="chips seg" id="${id}" role="group" aria-label="${th('set.upToLabel')}">${CT.UPTO.map((m) => `<button type="button" class="chip sm${m === M ? ' on' : ''}" data-m="${m}" aria-pressed="${m === M}">${esc(upToTxt(m))}</button>`).join('')}</div>`;
-  const bindSeg = (id, onPick) => $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; document.querySelectorAll('#' + id + ' .chip').forEach((c) => setOn(c, c === b)); onPick(+b.dataset.m); });
-  function tablesBlock(stat, M, openBig) {
-    const small = CT.TABLES.filter((n) => n <= 10), big = CT.TABLES.filter((n) => n > 10);
-    return `<p class="rgt">${th('tbl.small')}</p><div class="tgrid">${small.map((n) => tile(n, M, stat)).join('')}</div>
-      <details id="bigd"${openBig ? ' open' : ''}><summary>${th('tbl.big')}</summary><div class="tgrid">${big.map((n) => tile(n, M, stat)).join('')}</div></details>`;
-  }
+  const strip = (n, M, stat) => '<span class="strip' + (M > 10 ? ' x' : '') + '" aria-hidden="true">' + tkeys(n, M).map((k) => { const s = stat(k); return `<i class="${s ? 't-' + s : ''}"></i>`; }).join('') + '</span>';
+  const tile = (n, M, stat) => { const met = tMet(n, M, stat), lb = `${esc(tLong(n))}, ${th('tbl.onTarget', { n: met, m: M })}`;
+    return lookF() ? `<button type="button" class="tt ${kCls(n)}" data-t="${n}" aria-label="${lb}"><svg viewBox="0 0 120 120" aria-hidden="true">${flower(60, 60, 58, tkeys(n, M).map(stat), n, 30, 11)}</svg><span class="cnt">${met}/${M}</span></button>`
+      : `<button type="button" class="tt" data-t="${n}" aria-label="${lb}"><span class="tl"><b>${esc(tName(n))}</b><span class="cnt">${met}/${M}</span></span>${strip(n, M, stat)}</button>`; };
   // 20 × 20 tablonun tamamı: yalnız renkler; tap ise satır başındaki sayı o tablonun sayfasını açar
   function fullGrid(stat, tap) {
     let h = `<div class="fg"><b class="c">${esc(opSym('x'))}</b>`;
@@ -276,33 +355,46 @@
   const rulesNote = () => `<p class="note">${th('rules.times')} ${th('rules.target')}</p>`;
   // renkler her zaman görünür; süre ve hedef açıklaması kapalı kutuda
   const legend = (kind) => legendRow(kind) + `<details><summary>${th('rules.timesSummary')}</summary>${rulesNote()}</details>`;
-  const colorsBox = (kind) => `<details class="colors"><summary>${th('tbl.colors')}</summary>${legendRow(kind || 'status')}${rulesNote()}</details>`;
   const rulesBox = () => `<details><summary>${th('rules.summary')}</summary><p class="note">${th('rules.points')} ${th('rules.times')} ${th('rules.tie')}</p></details>`;
 
-  // ---------- seçim: tablolar, kaça kadar, soru türleri ----------
+  // ---------- tablo seçimi (25.12.2026) ----------
+  // Sınav, rövanş ve ödevde ilk soru “Hangi tabloları çalışalım?”. Hiçbir tablo seçili gelmez; dokunulan tablo renklenir ve tik alır.
+  // “Kaça kadar” ile soru türleri ayrı pencerede durur. o: { title, sel (hazır seçim), set ({ upTo, ops }), go (düğme yazısı), back, onGo(s) }
   const setOn = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); };
   const chipsHTML = (id, items, on) => `<div class="chips" id="${id}">` + items.map(([v, txt]) => `<button type="button" class="chip${on.includes(v) ? ' on' : ''}" data-v="${v}" aria-pressed="${on.includes(v)}">${esc(txt)}</button>`).join('') + '</div>';
-  function bindChips(id, onChange) { $(id).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { setOn(b, !b.classList.contains('on')); if (onChange) onChange(); } }); }
   const chipVals = (id) => [...document.querySelectorAll('#' + id + ' .chip.on:not([hidden])')].map((b) => b.dataset.v);
-  const PRESETS = [['2-5', '2–5'], ['6-9', '6–9'], ['2-10', '2–10'], ['11-15', '11–15'], ['16-20', '16–20'], ['all', null]];
-  const selHTML = (st) => `<span class="l">${th('set.tables')}</span>${chipsHTML('tb', CT.TABLES.map((x) => [String(x), String(x)]), st.tables.map(String))}
-    <div class="chips" id="pre" style="margin-top:8px">${PRESETS.map(([p, txt]) => `<button type="button" class="chip sm" data-p="${p}">${txt ? esc(txt) : th('set.all')}</button>`).join('')}</div>
-    <span class="l">${th('set.upToLabel')}</span>${upSeg('ut', st.upTo)}
-    <span class="l">${th('set.ops')}</span>${chipsHTML('op', CT.OPS.map((o) => [o, t('set.op.' + o)]), st.ops)}`;
-  let selM = 10; // kurulum ekranında seçili “kaça kadar”
-  const readSel = () => ({ upTo: selM, tables: chipVals('tb').map(Number), ops: chipVals('op') });
-  const checkSel = (s) => (!s.tables.length || !s.ops.length ? t('set.errTable') : '');
-  // özet satırı + Değiştir: seçim kapalı durur, Başla düğmesi üstte kalır; açık ise seçim hemen görünür (öğretmen ödevi)
-  function selBlock(st, open) {
-    selM = st.upTo;
-    return `<span class="l">${th('set.sel')}</span><p class="selsum"><span id="ssum">${esc(setTxt(st))}</span>${open ? '' : ` <button type="button" class="lnk" id="schg">${th('set.change')}</button>`}</p><div id="spanel"${open ? '' : ' hidden'}>${selHTML(st)}</div>`;
-  }
-  function bindSel() {
-    const upd = () => { const s = readSel(); $('ssum').textContent = s.tables.length && s.ops.length ? setTxt(s) : '—'; };
-    bindChips('tb', upd); bindChips('op', upd);
-    bindSeg('ut', (m) => { selM = m; upd(); });
-    $('pre').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const p = b.dataset.p, [a, z] = p === 'all' ? [1, 20] : p.split('-').map(Number); document.querySelectorAll('#tb .chip').forEach((c) => setOn(c, +c.dataset.v >= a && +c.dataset.v <= z)); upd(); });
-    if ($('schg')) $('schg').addEventListener('click', () => { $('spanel').hidden = false; $('schg').hidden = true; });
+  const rangeSeg = (big) => seg('sz', [['2', th('tbl.small')], ['11', th('tbl.big')]], big ? '11' : '2', th('set.tables'));
+  const optTxt = (s) => upToTxt(s.upTo) + ', ' + (s.ops.length === CT.OPS.length ? t('pick.mixed') : opsTxt(s.ops));
+  function pickTables(o) {
+    const base = o.set || lastSettings(), st = { upTo: base.upTo, ops: base.ops.slice() }, sel = new Set(o.sel || []);
+    const last = valid(S.tables, CT.TABLES) ? S.tables : null; let big = sel.size ? [...sel].every((n) => n > 10) : false;
+    show(`<section class="sky">${rangeSeg(big)}<div class="pgrid" id="tb"></div><div class="row2 quick"><button type="button" class="btn${last ? '' : ' one'}" id="all"></button>${last ? `<button type="button" class="btn" id="prev">${th('pick.last', { list: tablesTxt(last) })}</button>` : ''}</div></section>
+      <div class="lawn">${HILL}<p class="err" id="err" role="status"></p><button type="button" class="optrow" id="schg"><span id="sset"></span><b>${th('set.change')}</b></button><button type="button" class="btn pri" id="go"></button></div>`, { pg: 'page', title: o.title, back: o.back });
+    const range = () => CT.TABLES.filter((n) => (big ? n > 10 : n <= 10));
+    const upd = () => {
+      $('tb').querySelectorAll('.pk').forEach((b) => setOn(b, sel.has(+b.dataset.v)));
+      $('all').textContent = t(range().every((n) => sel.has(n)) ? 'pick.none' : 'pick.all');
+      $('sset').textContent = optTxt(st); $('err').textContent = '';
+      $('go').classList.toggle('off', !sel.size);
+      $('go').innerHTML = sel.size ? `${o.go}<small id="ssum">${th('pick.sel', { list: tablesTxt([...sel]) })}</small>` : `${th('pick.first')}<small id="ssum">${th('pick.firstSub')}</small>`;
+    };
+    const grid = () => {
+      $('tb').className = 'pgrid' + (big ? ' b' : '');
+      $('tb').innerHTML = range().map((n) => `<button type="button" class="pk ${kCls(n)}" data-v="${n}" aria-label="${esc(tLong(n))}">${lookF() ? `<svg viewBox="0 0 108 108" aria-hidden="true">${flower(54, 54, 52, Array(10).fill('g'), n, 29, 9.5)}</svg>` : n}<span class="ck">${ICO.tick}</span></button>`).join('');
+      upd();
+    };
+    grid();
+    bindSeg('sz', (v) => { big = v === '11'; grid(); });
+    $('tb').addEventListener('click', (e) => { const b = e.target.closest('.pk'); if (!b) return; const n = +b.dataset.v; if (sel.has(n)) sel.delete(n); else sel.add(n); upd(); });
+    $('all').addEventListener('click', () => { const r = range(), full = r.every((n) => sel.has(n)); r.forEach((n) => (full ? sel.delete(n) : sel.add(n))); upd(); });
+    if (last) $('prev').addEventListener('click', () => { sel.clear(); last.forEach((n) => sel.add(n)); big = last.every((n) => n > 10); document.querySelectorAll('#sz button').forEach((b) => setOn(b, (b.dataset.v === '11') === big)); grid(); });
+    $('schg').addEventListener('click', () => {
+      const ex = { x: '7 ' + opSym('x') + ' 8 = ?', e: '7 ' + opSym('x') + ' ? = 56', d: '56 ' + opSym('d') + ' 7 = ?' };
+      sheet(th('set.ops'), `<h2>${th('set.upToLabel')}</h2>${seg('ut', CT.UPTO.map((m) => [m, esc(upToTxt(m))]), st.upTo)}<h2>${th('pick.ops')}</h2><div id="op">${CT.OPS.map((k) => `<button type="button" class="opt${st.ops.includes(k) ? ' on' : ''}" data-v="${k}" aria-pressed="${st.ops.includes(k)}"><span>${th('pick.op.' + k)}</span><span>${esc(ex[k])}</span></button>`).join('')}</div>${rulesBox()}`, upd);
+      bindSeg('ut', (v) => { st.upTo = +v; });
+      $('op').addEventListener('click', (e) => { const b = e.target.closest('.opt'); if (!b) return; const k = b.dataset.v, has = st.ops.includes(k); if (has && st.ops.length === 1) return; st.ops = CT.OPS.filter((x) => (x === k ? !has : st.ops.includes(x))); setOn(b, !has); });
+    });
+    $('go').addEventListener('click', () => { if (!sel.size) { $('err').textContent = t('pick.firstSub'); return; } o.onGo({ upTo: st.upTo, tables: [...sel].sort((a, b) => a - b), ops: st.ops.slice() }); });
   }
   const valid = (a, all) => Array.isArray(a) && a.length && a.every((v) => all.includes(v));
   // son seçim; eski kayıtta bölge varsa: yalnız Bölge 1 → 10’a kadar, değilse 20’ye kadar. İlk açılışta 2–10 tabloları, 10’a kadar.
@@ -316,16 +408,16 @@
   const nameField = (id, val, label) => `<label class="l" for="${id}">${th(label)}</label><input type="text" id="${id}" maxlength="18" autocomplete="off" value="${esc(val || '')}" placeholder="${th('set.namePh')}">`;
 
   // ---------- oynatıcı ----------
-  // qs: sorular; o: { top, who, al (yazma payı), warm (ısınma: yönerge sayının üstünde durur), why (ısınmada tuşların altındaki not), prog (ilerleme çubuğu), guard (çıkmadan önce sor), onAnswer(q, a), onDone(ans) }
+  // qs: sorular; o: { top, who, al (yazma payı), warm (ısınma: yönerge sayının üstünde durur), why (ısınmada tuşların altındaki not), prog (ilerleme çubuğu), petals ([tamam, toplam]: 5’erli turlarda çiçek), guard (çıkmadan önce sor), onAnswer(q, a), onDone(ans) }
   function play(qs, o) {
     let i = 0, typed = '', t0 = 0, lock = false; const ans = [];
     const draw = () => {
-      const q = qs[i];
-      show(`<div class="qtop"><span>${esc(o.top ? o.top(i) : t('play.q') + ' ' + (i + 1) + ' / ' + qs.length)}</span>${o.who ? `<b>${esc(o.who)}</b>` : ''}</div><div class="bar"><i style="width:${(o.prog === undefined ? i / qs.length : o.prog) * 100}%"></i></div>${o.warm ? `<p class="task">${th('warm.task')}</p>` : ''}
-        <div class="q" id="q" aria-live="polite">${q.parts.map((p) => (p === null ? '<span class="slot" id="slot">&nbsp;</span>' : esc(partTxt(p)))).join(' ')}</div>
-        <div class="fb" id="fb"></div><div class="hint" id="hint" hidden></div><button type="button" class="btn" id="nextBtn" hidden>${th('play.next')}</button>
+      const q = qs[i], fl = o.petals && lookF();
+      show(`<div class="qtop"><span>${esc(o.top ? o.top(i) : t('play.q') + ' ' + (i + 1) + ' / ' + qs.length)}</span>${fl ? prgFlower(o.petals[0], o.petals[1]) : ''}${o.who ? `<b>${esc(o.who)}</b>` : ''}</div>${fl ? '' : `<div class="bar"><i style="width:${(o.petals ? o.petals[0] / o.petals[1] : o.prog === undefined ? i / qs.length : o.prog) * 100}%"></i></div>`}
+        <section class="sky">${o.warm ? `<p class="task">${th('warm.task')}</p>` : ''}<div class="q${q.parts.map((p) => (p === null ? '00' : partTxt(p))).join('').length > 7 ? ' long' : ''}" id="q" aria-live="polite">${q.parts.map((p) => (p === null ? '<span class="slot" id="slot">&nbsp;</span>' : `<span>${esc(partTxt(p))}</span>`)).join(' ')}</div><div class="fb" id="fb" role="status"></div></section>
+        <div class="lawn">${HILL}<div class="exp" id="exp" hidden><div id="expIn"></div><button type="button" class="btn pri" id="nextBtn" hidden>${th('play.next')}</button></div>
         <div class="keys" id="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" class="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="key del" data-k="del" aria-label="${th('play.del')}">${th('play.del')}</button><button type="button" class="key" data-k="0">0</button><button type="button" class="key ok" data-k="ok">${th('play.ok')}</button></div>
-        ${o.warm ? `<p class="note why">${esc(o.why)}</p>` : `<button type="button" class="lnk skip" id="skip">${th('play.skip')}</button>`}`);
+        ${o.warm ? `<p class="note why">${esc(o.why)}</p>` : `<button type="button" class="btn skip" id="skip">${th('play.skip')}</button>`}</div>`, { pg: 'play' });
       $('keys').addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b && keyH) keyH(b.dataset.k); });
       if ($('skip')) $('skip').addEventListener('click', () => submit(true));
       keyH = (k) => { if (lock) return; if (k === 'ok') return submit(false); if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < 3) typed = (typed === '0' ? '' : typed) + k; $('slot').innerHTML = typed || '&nbsp;'; if (o.warm) $('keys').querySelector('.ok').classList.toggle('hot', typed.length >= String(q.ans).length); };
@@ -347,11 +439,14 @@
       }
       if (res === 1) beep('ok'); else if (res === 0) { beep('no'); buzz(); }
       const tier = CT.tierOf(res, ds, q, o.al);
+      // Yanlışta yazılan cevap kutuda olduğu gibi kalır (üstü çizili); doğrusu kutuya yazılmaz, aşağıda ayrı gösterilir (25.12.2026).
       if (res === 1) { slot.classList.add('ok'); fb.className = 'fb ' + (tier === 'y' ? 'mid' : 'ok'); fb.textContent = t(tier === 'g' ? 'play.fbG' : tier === 'h' ? 'play.fbH' : 'play.fbY') + ' +' + CT.PTS[tier]; }
-      else { slot.classList.add('no'); slot.textContent = q.ans; fb.className = 'fb no'; fb.textContent = res === 2 ? t('play.fbSkip', { a: q.ans }) : t('play.fbWrong', { v: typed, a: q.ans }); }
-      if (res !== 1 || tier === 'y') { // yanlıştan ya da uzun süren cevaptan sonra strateji ipucu; “Devam”la geçilir
-        $('hint').innerHTML = `<b>${th('play.hintTitle')}</b> ${esc(hintTxt(CT.hintOf(q)))}`; $('hint').hidden = false;
-        $('keys').classList.add('dim'); $('nextBtn').hidden = false; $('nextBtn').addEventListener('click', advance);
+      else { if (res === 0) slot.classList.add('no'); else slot.textContent = '?'; fb.className = 'fb no'; fb.textContent = t(res === 2 ? 'play.fbSkip' : 'play.fbWrong'); }
+      if (res !== 1 || tier === 'y') { // yanlıştan ya da uzun süren cevaptan sonra tuşların yerine açıklama gelir; “Devam”la geçilir
+        const full = q.parts.map((p) => (p === null ? q.ans : partTxt(p))).join(' ');
+        $('expIn').innerHTML = (res === 1 ? '' : `<div class="two">${res === 0 ? `<div class="you" id="you"><span>${th('play.you')}</span><b>${esc(typed)}</b></div>` : ''}<div class="right" id="right"><span>${th('play.right')}</span><b>${esc(full)}</b></div></div>`) + `<p class="hint" id="hint"><b>${th('play.hintTitle')}</b> ${esc(hintTxt(CT.hintOf(q)))}</p>`;
+        const lw = $('keys').closest('.lawn'); lw.style.minHeight = lw.offsetHeight + 'px'; // açıklama gelince soru yerinden oynamasın
+        $('keys').hidden = true; $('exp').hidden = false; $('nextBtn').hidden = false; $('nextBtn').addEventListener('click', advance);
         if ($('skip')) $('skip').hidden = true;
         keyH = (k) => { if (k === 'ok') advance(); };
       } else setTimeout(advance, 650);
@@ -373,9 +468,9 @@
     };
     step();
   }
-  // alone: Ayarlar'dan yapılan ölçüm; ardından soru gelmez, ana sayfaya dönülür
+  // alone: Ayarlar'dan yapılan ölçüm; ardından soru gelmez, Ayarlar'a dönülür
   function warmReady(a, go, alone) {
-    show(`<h2>${th(alone ? 'warm.doneTitle' : 'warm.readyTitle')}</h2>${alone ? '' : `<p>${th('warm.next')}</p>`}<p class="muted">${a === null ? th('warm.notDone') : a ? th('warm.added', { s: sec(a) }) : th('warm.none')}</p><button type="button" class="btn" id="go">${th(alone ? 'app.home' : 'warm.go')}</button>`);
+    doc(th(alone ? 'warm.doneTitle' : 'warm.readyTitle'), `${alone ? '' : `<p>${th('warm.next')}</p>`}<p class="muted">${a === null ? th('warm.notDone') : a ? th('warm.added', { s: sec(a) }) : th('warm.none')}</p><button type="button" class="btn pri" id="go">${th(alone ? 'pref.title' : 'warm.go')}</button>`, alone ? { back: prefsPage } : {});
     $('go').addEventListener('click', go);
   }
   // Isınma seyrek yapılır (24.12.2026; önce günde birdi): ilk gün, ertesi gün, bir hafta sonra, ardından ayda bir. Ayarlar'dan her zaman yenilenir.
@@ -388,7 +483,7 @@
     if (!warmDue()) return next(S.warm.a);
     warm(uName(), (a) => { keepWarm(a); warmReady(a, () => next(warmSaved() ? S.warm.a : 0)); });
   }
-  const rewarm = () => warm(uName(), (a) => { keepWarm(a); warmReady(a, home, true); });
+  const rewarm = () => warm(uName(), (a) => { keepWarm(a); warmReady(a, prefsPage, true); });
 
   // ---------- günün tekrarı ----------
   function dailyKeys() {
@@ -404,99 +499,124 @@
     return out;
   }
 
-  // ---------- ana sayfa ----------
-  // sıra: günün tekrarı, sınav ve rövanş, zorlandıklarım, kod/öğretmen/paylaş; sonra Tablolarım; en altta ayarlar ve alt bilgi
+  // ---------- Oyna sekmesi ----------
+  // Üstte Çiçekli görünümde bahçe (2’ler–10’lar; çiçeğe dokununca o tablo açılır), Klasik görünümde küçük tablo; altta günün tekrarı, sınav, rövanş, zorlandıklarım, kod
+  const SMALL = CT.TABLES.filter((n) => n <= 10);
+  function garden() {
+    const ys = [198, 96, 214, 80, 194, 100, 218, 84, 200], X = (i) => 36 + i * 39.75; let a = '', b = '';
+    SMALL.forEach((n, i) => { const x = r1(X(i)), y = ys[i], d = i % 2 ? 1 : -1; a += `<path class="st" d="M${x} 300 V${y}"/><path class="lf" transform="translate(${x} ${268 - (i % 3) * 9}) scale(${d * 0.62} .62)" d="M0 0 q24 -26 40 -8 q-16 20 -40 8z"/>`;
+      b += `<g class="${kCls(n)}" data-t="${n}" role="button" tabindex="0" aria-label="${esc(tLong(n))}, ${th('tbl.onTarget', { n: tMet(n, 10, statusOf), m: 10 })}"><circle cx="${x}" cy="${y}" r="38" fill="transparent"/>${flower(x, y, 36, tkeys(n, 10).map(statusOf), n, 19, 7.2)}</g>`; });
+    return `<svg class="garden" viewBox="0 36 390 264" preserveAspectRatio="xMidYMax meet" role="group" aria-label="${th('home.garden')}">${a}${b}</svg>`;
+  }
+  const miniMap = () => `<button type="button" class="mini" id="mini"><span class="mh">${th('tbl.mine')}<span>${SMALL.reduce((s, n) => s + tMet(n, 10, statusOf), 0)} / ${SMALL.length * 10}</span></span><span class="mg" aria-hidden="true">${SMALL.map((n) => `<b>${n}</b>` + tkeys(n, 10).map((k) => { const s = statusOf(k); return `<i class="${s ? 't-' + s : ''}"></i>`; }).join('')).join('')}</span></button>`;
   function home() {
-    const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = S.daily && S.daily.day === today(), M = viewM();
-    const bigSeen = Object.keys(S.f).some((k) => CT.pair(k)[1] > 10);
-    show(`<h1>${th('app.title')}</h1>${multi() ? ubar(true) : `<p class="muted" style="margin-top:0">${th('app.intro')}</p><button type="button" class="chip sm" id="uadd">+ ${th('usr.add')}</button>`}
-      ${dk.length ? `<div class="card daily"><div><h2>${th('daily.title')}</h2><p class="${doneToday ? 'ok-line' : 'muted'}">${doneToday ? th('daily.done') : th('daily.desc', { n: dk.length })}</p></div><button type="button" class="btn${doneToday ? ' ghost' : ' gold'}" id="daily">${th(doneToday ? 'daily.again' : 'daily.start')}</button></div>` : ''}
-      <div class="row2 tiles"><button type="button" class="btn" id="exam">${th('mode.exam')}<small>${th('mode.examSub', { n: N_EXAM })}</small></button><button type="button" class="btn" id="duel">${th('mode.duel')}<small>${th('mode.duelSub', { n: N_DUEL })}</small></button></div>
-      ${wk.length ? `<button type="button" class="btn gold" id="prac">${th('map.practice')} <small>${th('map.practiceCount', { n: wk.length })}</small></button>` : ''}
-      <div class="row2"><button type="button" class="btn ghost" id="code">${th('mode.code')}</button><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button></div>
-      ${appLink() ? `<p style="text-align:center;margin:4px 0 0"><button type="button" class="lnk" id="shr">${th('shareApp.btn')}</button></p>` : ''}
-      <div class="card" id="tbc"><div class="thead"><h2>${th('tbl.mine')}</h2>${upSeg('hm10', M)}</div><p class="note" style="margin-top:0">${th('tbl.tap')}</p>
-      <div id="tblist">${tablesBlock(statusOf, M, M === 20 || bigSeen || S.bigOpen)}</div>
-      ${seen ? '' : `<p class="note">${th('map.empty')}</p>`}${colorsBox()}
-      <button type="button" class="lnk" id="full">${th('tbl.full')}</button>
-      ${seen ? `<br><button type="button" class="lnk" id="move">${th('map.move')}</button><br><button type="button" class="lnk" id="reset">${th('map.reset')}</button>` : ''}</div>
-      ${prefsCard()}`, false);
-    atHome = true; $('foot').hidden = false;
-    bindUbar(home); if ($('uadd')) $('uadd').addEventListener('click', addUser); if ($('uedit')) $('uedit').addEventListener('click', usersScreen);
-    const bindTiles = () => { $('tblist').querySelectorAll('.tt').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t))); const d = $('bigd'); if (d) d.addEventListener('toggle', () => { S.bigOpen = d.open; save(); }); };
-    bindTiles();
-    bindSeg('hm10', (m) => { S.view = m; save(); const open = $('bigd') && $('bigd').open; $('tblist').innerHTML = tablesBlock(statusOf, m, open || m === 20); bindTiles(); });
+    const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = !!S.daily && S.daily.day === today(), nm = S.name || t('usr.me');
+    show(`<h1 class="vh">${th('app.title')}</h1><section class="sky"><div class="hrow">${lookF() ? '' : logoHTML()}<button type="button" class="who" id="who" aria-label="${th('home.who', { name: nm })}">${avatar(uIdx(), nm)}<span>${esc(nm)}</span></button></div>${lookF() ? garden() : miniMap()}</section>
+      <div class="lawn">${HILL}${seen ? '' : `<p class="tip">${th(lookF() ? 'home.firstF' : 'home.firstC')}</p>`}
+      ${dk.length ? `<button type="button" class="btn pri daily" id="daily"><span><b>${th('daily.title')}</b><small>${doneToday ? th('daily.done') : th('home.waiting', { n: dk.length })}</small></span>${ICO.go}</button>` : ''}
+      <div class="row2"><button type="button" class="btn tile" id="exam">${ICO.exam}<b>${th('mode.exam')}</b><small>${th('tbl.examSub', { n: N_EXAM })}</small></button><button type="button" class="btn tile" id="duel">${ICO.duel}<b>${th('mode.duel')}</b><small>${th('home.duelSub')}</small></button></div>
+      <div class="row2">${wk.length ? `<button type="button" class="btn ghost" id="prac">${th('home.hard')}</button>` : ''}<button type="button" class="btn ghost${wk.length ? '' : ' one'}" id="code">${th('mode.code')}</button></div></div>`, { pg: 'tab', tab: 'play', sun: true });
+    atHome = true;
+    $('who').addEventListener('click', usersPage);
+    if ($('mini')) $('mini').addEventListener('click', () => tablesPage());
+    document.querySelectorAll('.garden g[data-t]').forEach((g) => { const go = () => tablePage(+g.dataset.t, 0, home); g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
     if ($('daily')) $('daily').addEventListener('click', () => practice(dk, lastSettings().ops, 'daily'));
     $('exam').addEventListener('click', () => examSetup()); $('duel').addEventListener('click', duelSetup); $('code').addEventListener('click', () => codeScreen());
     if ($('prac')) $('prac').addEventListener('click', () => practice(wk, lastSettings().ops, 'practice'));
-    $('full').addEventListener('click', () => fullView());
-    if ($('move')) $('move').addEventListener('click', moveScreen);
-    $('tch').addEventListener('click', teacherHub);
-    if ($('shr')) $('shr').addEventListener('click', shareApp);
-    if ($('reset')) $('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { S.f = {}; S.daily = null; save(); home(); } else { b.dataset.sure = '1'; b.textContent = t('map.resetSure'); } });
-    bindPrefs();
   }
-  // ayarlar: ses, titreşim (cihaz destekliyorsa), günlük hatırlatma (yalnız mağaza uygulamasında)
-  const prefChip = (k, label, on) => `<button type="button" class="chip pref${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}">${esc(label)} · ${th(on ? 'pref.on' : 'pref.off')}</button>`;
-  const prefsCard = () => `<div class="card" id="prefs"><h2 style="margin-top:2px">${th('pref.title')}</h2><div class="chips">${prefChip('snd', t('pref.snd'), sndOn())}${canVib() ? prefChip('vib', t('pref.vib'), vibOn()) : ''}${LN() ? prefChip('rem', t('pref.rem'), !!S.rem) : ''}</div>
-    ${LN() ? `<div id="remRow"${S.rem ? '' : ' hidden'}><label class="l" for="remT">${th('pref.time')}</label><input type="time" id="remT" value="${esc(remTime())}"><p class="note">${th('pref.remNote')}</p></div><p class="err" id="remErr"></p>` : ''}
-    ${warmSaved() ? `<p class="note" style="margin:10px 0 0">${S.warm.a ? th('pref.warmNow', { s: sec(S.warm.a) }) : th('warm.none')}</p><button type="button" class="lnk" id="rewarm">${th('pref.rewarm')}</button>` : ''}</div>`;
-  function bindPrefs() {
-    const redraw = () => { $('prefs').outerHTML = prefsCard(); bindPrefs(); };
+
+  // ---------- Ayarlar sekmesi ----------
+  // görünüm (kullanıcıya ait), ses, titreşim (cihaz destekliyorsa), günlük hatırlatma (yalnız mağaza uygulamasında), dil, yazma hızı; öğretmen, paylaşma ve iletişim
+  const lookPic = (f) => (f ? `<svg viewBox="0 0 136 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="136" height="92" fill="${isDark() ? '#101C42' : '#BDE9FF'}"/><path d="M0 66 Q40 46 80 62 T136 56 V92 H0 Z" fill="${isDark() ? '#1D4A4A' : '#5DB944'}"/><path d="M38 40 V92 M94 36 V92" stroke="#2F7D2B" stroke-width="5"/><g class="k0">${flower(38, 40, 23, Array(10).fill('g'))}</g><g class="k3">${flower(94, 36, 25, Array(10).fill('g'))}</g></svg>`
+    : `<svg viewBox="0 0 136 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="136" height="92" fill="${isDark() ? '#11151C' : '#FCFAF6'}"/>${Array.from({ length: 24 }, (x, i) => `<rect x="${r1(18 + (i % 6) * 17.4)}" y="${r1(14 + Math.floor(i / 6) * 16.4)}" width="13" height="12" rx="3" fill="${['#2F6B4F', '#6BA886', '#D9A94E', '#4E9A72'][(i * 7 + Math.floor(i / 6)) % 4]}"/>`).join('')}</svg>`);
+  const swRow = (k, label, on) => `<button type="button" class="srow pref" role="switch" aria-checked="${on}" data-k="${k}"><span>${esc(label)}</span><span class="sw" aria-hidden="true"></span></button>`;
+  function prefsPage(err) {
+    const langs = P.langs.filter((l) => CT_I18N[l]);
+    show(`<section class="sky"><h1>${th('pref.title')}</h1>
+      <div class="set"><h2>${th('look.title')}</h2><div class="looks" id="lk">${[['f', true], ['c', false]].map(([v, f]) => `<button type="button" data-v="${v}" class="${lookF() === f ? 'on' : ''}" aria-pressed="${lookF() === f}">${lookPic(f)}${th('look.' + v)}</button>`).join('')}</div>
+      ${seg('tone', [['l', th('look.light')], ['d', th('look.dark')], ['a', th('look.auto')]], S.tone || 'a', th('look.tone'))}</div>
+      <div class="set" id="prefs"><div class="srow2">${swRow('snd', t('pref.snd'), sndOn())}${canVib() ? swRow('vib', t('pref.vib'), vibOn()) : ''}</div>
+      ${LN() ? `<div class="srow2">${swRow('rem', t('pref.rem'), !!S.rem)}${S.rem ? `<input type="time" id="remT" value="${esc(remTime())}" aria-label="${th('pref.time')}">` : ''}</div><p class="err" id="remErr">${err ? esc(err) : ''}</p>` : ''}
+      ${langs.length > 1 ? `<div class="srow"><label for="langSel">${th('app.lang')}</label><select class="langsel" id="langSel">${langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('')}</select></div>` : ''}
+      ${warmSaved() ? `<button type="button" class="srow" id="rewarm"><span>${th('pref.rewarm')}</span>${S.warm.a ? `<span class="muted">+${esc(sec(S.warm.a))} ${th('play.sec')}</span>` : ''}</button>` : ''}</div></section>
+      <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button><button type="button" class="btn ghost" id="abt">${th('about.btn')}</button></div></div>`, { pg: 'tab', tab: 'prefs' });
+    $('lk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.look = b.dataset.v; save(); applyLook(); prefsPage(); });
+    bindSeg('tone', (v) => { S.tone = v; save(); applyLook(); prefsPage(); });
     $('prefs').querySelectorAll('.pref').forEach((b) => b.addEventListener('click', async () => {
       const k = b.dataset.k;
-      if (k === 'snd') { S.snd = !sndOn(); save(); beep('ok'); return redraw(); }
-      if (k === 'vib') { S.vib = !vibOn(); save(); buzz(); return redraw(); }
-      if (k === 'rem') {
-        if (S.rem) { S.rem = false; save(); await remSchedule(); return redraw(); }
-        const ok = await remEnable(); redraw(); if (!ok && $('remErr')) $('remErr').textContent = t('pref.denied');
-      }
+      if (k === 'snd') { S.snd = !sndOn(); save(); beep('ok'); return prefsPage(); }
+      if (k === 'vib') { S.vib = !vibOn(); save(); buzz(); return prefsPage(); }
+      if (S.rem) { S.rem = false; save(); await remSchedule(); return prefsPage(); }
+      prefsPage((await remEnable()) ? '' : t('pref.denied'));
     }));
+    if ($('langSel')) $('langSel').addEventListener('change', (e) => { LANG = e.target.value; S.lang = LANG; save(); applyLang(); remSchedule(); prefsPage(); });
     if ($('rewarm')) $('rewarm').addEventListener('click', rewarm);
     if ($('remT')) $('remT').addEventListener('change', (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) { S.remT = e.target.value; save(); remSchedule(); } });
+    $('tch').addEventListener('click', teacherHub); $('abt').addEventListener('click', aboutPage);
+  }
+  // paylaşma, iletişim, gizlilik; web sürümünde indirme bağlantısı
+  function aboutPage() {
+    doc(th('about.btn'), `<p>${logoHTML()}</p>${appLink() ? `<p>${th('shareApp.text')}</p><button type="button" class="btn pri" id="shr">${th('shareApp.btn')}</button>` : ''}
+      <div class="card" id="foot"><p>${th('about.contact')} <a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a></p><p><a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>${P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : ''}</p><p class="muted">${esc(P.fullName)}, ${esc(P.publisher)}</p></div>`, { back: prefsPage, tab: 'prefs' });
+    if ($('shr')) $('shr').addEventListener('click', shareApp);
+  }
+
+  // ---------- Tablolar sekmesi ----------
+  function legendSheet() {
+    const f = lookF(), it = ['g', 'n', 'h', 'y', 'r', ''].filter((s) => !(f && s === 'y'));
+    sheet(th(f ? 'tbl.meanF' : 'tbl.meanC'), `<h2>${th(f ? 'tbl.meanF' : 'tbl.meanC')}</h2>${f ? `<p>${th('tbl.meanText')}</p>` : ''}<ul class="lgd">${it.map((s) => `<li>${f ? `<svg class="k2" viewBox="0 0 34 34" aria-hidden="true"><path class="${CLS[s]}" d="${petal(17, 33, -90, 0, 31 * (s ? LEN[s] : 0.3), s ? 9 : 6)}"/></svg>` : `<i class="${s ? 't-' + s : ''}" style="${s ? '' : 'background:var(--none)'}"></i>`}${th(s === '' ? 'tbl.st0' : f && s === 'r' ? 'tbl.stYR' : 'status.' + s)}</li>`).join('')}</ul><details><summary>${th('rules.timesSummary')}</summary><p class="note">${th('rules.times')} ${th('rules.target')}</p></details>`);
+  }
+  function tablesPage() {
+    const M = viewM();
+    show(`<section class="sky"><h1>${th('tbl.mine')}</h1><p class="sub">${th(lookF() ? 'tbl.tapF' : 'tbl.tapC')}</p>${rangeSeg(!!S.bigOpen)}<div class="tgrid" id="tblist"></div></section>
+      <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn ghost" id="full">${th('tbl.fullTitle')}</button><button type="button" class="btn ghost" id="mean">${th(lookF() ? 'tbl.meanF' : 'tbl.meanC')}</button></div></div>`, { pg: 'tab', tab: 'tables' });
+    const draw = () => { $('tblist').className = 'tgrid' + (S.bigOpen ? ' b' : ''); $('tblist').innerHTML = CT.TABLES.filter((n) => (S.bigOpen ? n > 10 : n <= 10)).map((n) => tile(n, M, statusOf)).join(''); $('tblist').querySelectorAll('.tt').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t))); };
+    draw(); bindSeg('sz', (v) => { S.bigOpen = v === '11'; save(); draw(); });
+    $('full').addEventListener('click', () => fullView()); $('mean').addEventListener('click', legendSheet);
   }
 
   // ---------- bir tablonun sayfası: işlemler, Çalış, Sınav ----------
-  function tablePage(n, M) {
-    M = CT.UPTO.includes(M) ? M : viewM();
-    const ks = tkeys(n, M), met = tMet(n, M, statusOf), byRank = (k) => (statusOf(k) ? RANK[statusOf(k)] : 2.5);
+  // Çiçekli: her yaprakta çarpan ve sonuç yazar, dokunulan işlem çiçeğin ortasında büyür. Klasik: işlemler iki sütun hâlinde.
+  function bloom(n, M, sel) {
+    const ks = tkeys(n, M), st = ks.map(statusOf), R = 172, r0 = 38, big = M === 10, ra = big ? 126 : 134; let g = '';
+    st.forEach((s, i) => { const a = (i * 360 / M - 90) * Math.PI / 180, x = r1(180 + Math.cos(a) * ra), y = r1(180 + Math.sin(a) * ra), full = s === 'g' || s === 'n', c = full ? 'var(--ci)' : 'var(--ink)';
+      g += `<g data-i="${i + 1}" class="${i + 1 === sel ? 'on' : ''}" role="button" tabindex="0" aria-label="${n} ${esc(opSym('x'))} ${i + 1} = ${n * (i + 1)}"><circle cx="${x}" cy="${y}" r="${big ? 29 : 20}" fill="transparent"/><text class="pn1" x="${x}" y="${r1(y - (big ? 5 : 3))}" font-size="${big ? 15 : 11}" style="fill:${c}">${esc(opSym('x'))}${i + 1}</text><text class="pn1" x="${x}" y="${r1(y + (big ? 17 : 12))}" font-size="${big ? 23 : 15}" style="fill:${c}">${n * (i + 1)}</text></g>`; });
+    return `<svg class="bloom ${kCls(n)}" id="bloom" viewBox="0 0 360 360" role="group" aria-label="${esc(tLong(n))}">${flower(180, 180, R, st, '', 0, r0)}${g}<text class="pt" x="180" y="170" font-size="24">${n} ${esc(opSym('x'))} ${sel}</text><text class="pt" x="180" y="212" font-size="44">${n * sel}</text></svg>`;
+  }
+  // back: Oyna’daki bahçeden gelindiyse oraya dönülür
+  function tablePage(n, M, back) {
+    M = CT.UPTO.includes(M) ? M : viewM(); back = back || tablesPage;
+    const ks = tkeys(n, M), byRank = (k) => (statusOf(k) ? RANK[statusOf(k)] : 2.5);
     const todo = ks.filter((k) => !CT.meets(statusOf(k), k)).sort((a, b) => byRank(a) - byRank(b) || CT.easeOf(a) - CT.easeOf(b));
-    const facts = ks.map((k, i) => { const s = statusOf(k); return `<div class="tf${s ? ' t-' + s : ''}"><span>${n} ${esc(opSym('x'))} ${i + 1}</span><b>${n * (i + 1)}</b></div>`; }).join('');
-    const prev = n > 2 ? n - 1 : null, next = n < 20 ? n + 1 : null;
-    show(`<h2>${esc(tLong(n))}</h2><p class="muted" style="margin-top:0">${th('tbl.onTarget', { n: met, m: M })}</p>${upSeg('tp10', M)}
-      <div class="tfacts" style="grid-template-rows:repeat(${M / 2},auto)">${facts}</div>
-      <div class="row2 tiles"><button type="button" class="btn gold" id="tpr">${th('tbl.practice')}<small>${todo.length ? th('tbl.practiceSub', { n: todo.length }) : th('tbl.practiceAll')}</small></button><button type="button" class="btn" id="tex">${th('tbl.exam')}<small>${th('tbl.examSub', { n: N_EXAM })}</small></button></div>
-      ${colorsBox()}
-      <div class="row2 pn">${prev ? `<button type="button" class="lnk" id="tprev">‹ ${esc(tName(prev))}</button>` : '<span></span>'}${next ? `<button type="button" class="lnk" id="tnext" style="text-align:right">${esc(tName(next))} ›</button>` : '<span></span>'}</div>
-      <button type="button" class="btn ghost" id="tbk">${th('tbl.back')}</button>`);
-    bindSeg('tp10', (m) => { S.view = m; save(); tablePage(n, m); });
-    const back = { label: t('tbl.back') + ' · ' + tName(n), go: () => tablePage(n, M) };
-    $('tpr').addEventListener('click', () => practice(todo.length ? todo : ks.slice().sort((a, b) => CT.easeOf(a) - CT.easeOf(b)), lastSettings().ops, 'practice', back));
-    $('tex').addEventListener('click', () => examSetup({ upTo: M, tables: [n], ops: lastSettings().ops }));
-    if ($('tprev')) $('tprev').addEventListener('click', () => tablePage(prev, M));
-    if ($('tnext')) $('tnext').addEventListener('click', () => tablePage(next, M));
-    $('tbk').addEventListener('click', home);
+    const facts = () => ks.map((k, i) => { const s = statusOf(k); return `<div class="tf${s ? ' t-' + s : ''}"><span>${n} ${esc(opSym('x'))} ${i + 1}</span><b>${n * (i + 1)}</b></div>`; }).join('');
+    const prev = n > 2 ? n - 1 : null, next = n < 20 ? n + 1 : null; let sel = Math.max(1, ks.indexOf(todo[0]) + 1);
+    const stTxt = (i) => { const s = statusOf(ks[i - 1]); return th(s === '' ? 'tbl.st0' : 'status.' + s); };
+    show(`<section class="sky" style="padding-top:0">${seg('tp10', CT.UPTO.map((m) => [m, esc(upToTxt(m))]), M, th('set.upToLabel'))}
+      ${lookF() ? `${bloom(n, M, sel)}<p class="bstat" id="bst" role="status">${stTxt(sel)}</p>` : `<div class="tfacts" style="grid-template-rows:repeat(${M / 2},minmax(0,1fr))">${facts()}</div>`}</section>
+      <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn pri" id="tpr">${th('tbl.practice')}<small>${todo.length ? th(lookF() ? 'tbl.leftF' : 'tbl.leftC', { n: todo.length }) : th('tbl.practiceAll')}</small></button><button type="button" class="btn tile" id="tex" style="text-align:center;align-items:center"><b>${th('tbl.exam')}</b><small>${th('tbl.examSub', { n: N_EXAM })}</small></button></div>
+      <div class="pnav">${prev ? `<button type="button" class="btn ghost" id="tprev">‹ ${esc(tName(prev))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn ghost" id="tnext">${esc(tName(next))} ›</button>` : '<span></span>'}</div></div>`, { pg: 'page', title: esc(tLong(n)), tab: 'tables', back });
+    bindSeg('tp10', (m) => { S.view = +m; save(); tablePage(n, +m, back); });
+    const bindBloom = () => { if ($('bloom')) $('bloom').querySelectorAll('g[data-i]').forEach((g) => { const go = () => { sel = +g.dataset.i; $('bloom').outerHTML = bloom(n, M, sel); $('bst').innerHTML = stTxt(sel); bindBloom(); }; g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); $('bloom').querySelector('g.on').focus(); } }); }); };
+    bindBloom();
+    const again = { label: t('tbl.back') + ' · ' + tName(n), go: () => tablePage(n, M, back) };
+    $('tpr').addEventListener('click', () => practice(todo.length ? todo : ks.slice().sort((a, b) => CT.easeOf(a) - CT.easeOf(b)), lastSettings().ops, 'practice', again));
+    $('tex').addEventListener('click', () => examSetup({ upTo: M, tables: [n], ops: lastSettings().ops }, () => tablePage(n, M, back)));
+    if ($('tprev')) $('tprev').addEventListener('click', () => tablePage(prev, M, back));
+    if ($('tnext')) $('tnext').addEventListener('click', () => tablePage(next, M, back));
   }
   // 20 × 20 tablonun tamamı (renkler); satır başına dokununca o tablo açılır
   function fullView() {
-    show(`<h2>${th('tbl.fullTitle')}</h2><p class="note">${th('tbl.fullNote')}</p><div class="card">${fullGrid(statusOf, true)}${legend('status')}</div><button type="button" class="btn ghost" id="tbk">${th('tbl.back')}</button>`);
-    document.querySelectorAll('.fg .rh').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t, 20)));
-    $('tbk').addEventListener('click', home);
+    doc(th('tbl.fullTitle'), `<p class="note">${th('tbl.fullNote')}</p>${fullGrid(statusOf, true)}${legendRow('status')}`, { back: tablesPage });
+    document.querySelectorAll('.fg .rh').forEach((b) => b.addEventListener('click', () => tablePage(+b.dataset.t, 20, fullView)));
   }
 
   // ---------- sınav ----------
   // pre: tablo sayfasından gelen hazır seçim (ör. yalnız 7’ler, 10’a kadar)
-  function examSetup(pre) {
-    const st = pre || lastSettings();
-    show(`<h2>${th('exam.title')}</h2><p class="muted">${th('exam.desc', { n: N_EXAM })}</p>
-      <div class="card">${whoField('nm', S.name, 'set.name')}${multi() ? '' : `<p class="note">${th('set.nameNote')}</p>`}${selBlock(st, false)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>${rulesBox()}`);
-    bindSel(); bindUbar(() => examSetup(pre));
-    $('go').addEventListener('click', () => {
-      const s = readSel(), nm = CT.cleanName($('nm').value), bad = checkSel(s);
-      if (bad) { $('err').textContent = bad; $('spanel').hidden = false; return; }
-      S.name = nm; keep(s); save();
-      ensureWarm((al) => { const qs = CT.makeSet(newSeed(), s, N_EXAM); play(qs, { who: nm, al, guard: true, onAnswer: recorder(al), onDone: (ans) => { save(); examResult(qs, ans, s, nm, al); } }); });
-    });
+  function examSetup(pre, back) {
+    pickTables({ title: th('pick.title'), sel: pre && pre.tables, set: pre, back, go: th('set.start'), onGo: (s) => {
+      const nm = S.name || ''; keep(s); save();
+      ensureWarm((al) => { const qs = CT.makeSet(newSeed(), s, N_EXAM); play(qs, { who: uName(), al, guard: true, onAnswer: recorder(al), onDone: (ans) => { save(); examResult(qs, ans, s, nm, al); } }); });
+    } });
   }
   // eski (bölgeli) seçimlerin tabloları: bölge başına bir tablo, seçilmeyen tablolar soluk
   const regionGrids = (s, stat, T) => s.regions.slice().sort().filter((g) => !(g === 3 && s.regions.includes(2)))
@@ -510,17 +630,18 @@
     const red = {}; qs.forEach((q, i) => { if (tiers[i] === 'r') red[q.key] = (red[q.key] || 0) + 1; });
     const redK = Object.keys(red), slowK = Object.keys(st).filter((k) => st[k] === 'y'), memoK = Object.keys(st).filter((k) => st[k] === 'h' && CT.targetOf(k) === 'g'), weak = redK.concat(slowK, memoK);
     const grids = s.upTo ? tgrid(s.tables, s.upTo, (k) => st[k]) : regionGrids(s, (k) => st[k], T);
-    const chip = (x, c) => `<span style="background:var(${c});color:${x === 'h' ? 'var(--calcInk)' : x === 'y' ? 'var(--slowInk)' : '#fff'}">${th('tier.' + x)} ${cnt[x]}</span>`;
+    const row = (x, c) => `<div class="trow"><span>${th('tier.' + x)}</span><i><u style="width:${cnt[x] / qs.length * 100}%;background:var(${c})"></u></i><b>${cnt[x]}</b></div>`;
     const tag = (k, n) => `<span>${esc(kTxt(k))}${n > 1 ? ' (' + th('exam.times', { n }) + ')' : ''}</span>`;
-    const html = `<div class="big">${ok}<span class="of"> ${th('exam.correct', { n: qs.length })}</span></div>
-      <div class="tiers">${chip('g', '--ok')}${chip('h', '--calc')}${chip('y', '--slow')}${chip('r', '--bad')}</div><p class="muted" style="margin-top:4px">${th('exam.points', { p: pts, max: maxP })}${al ? ' · ' + th('exam.warmNote', { s: sec(al) }) : ''}</p>
-      <div class="card"><h2 style="margin-top:2px">${th('exam.thisExam')}</h2>${grids}${legend('tier')}
+    // iki parça: Özet (kademeler ve çalışılacak işlemler) ile Tablo; ekrana sığsın diye aynı yerde değişir (bindResult)
+    const html = `<div class="big">${ok}<span class="of"> ${th('exam.correct', { n: qs.length })}</span></div><p class="muted" style="margin:2px 0 0">${th('exam.points', { p: pts, max: maxP })}${al ? ' · ' + th('exam.warmNote', { s: sec(al) }) : ''}</p>
+      <div class="paper res">${seg('rt', [['s', th('exam.sum')], ['t', th('exam.table')]], 's')}<div class="pane" id="rs">${row('g', '--ok')}${row('h', '--calc')}${row('y', '--slow')}${row('r', '--bad')}
       ${redK.length ? `<p style="margin-top:14px"><b>${th('exam.redo')}</b></p><div class="tags">${redK.map((k) => tag(k, red[k])).join('')}</div>` : ''}
       ${slowK.length ? `<p style="margin-top:12px"><b>${th('exam.faster')}</b></p><div class="tags">${slowK.map((k) => tag(k, 1)).join('')}</div>` : ''}
       ${memoK.length ? `<p style="margin-top:12px"><b>${th('exam.memo')}</b> <span class="muted">${th('exam.memoNote')}</span></p><div class="tags">${memoK.map((k) => tag(k, 1)).join('')}</div>` : ''}
-      ${!weak.length ? `<p style="margin-top:12px">${th('exam.allGood')}</p>` : ''}</div>`;
+      ${!weak.length ? `<p style="margin-top:12px">${th('exam.allGood')}</p>` : ''}</div><div class="pane" id="rg" hidden>${grids}${legend('tier')}</div></div>`;
     return { html, weak, cnt, ok, pts, maxP, red, redK, slowK, memoK, n: qs.length };
   }
+  const bindResult = () => bindSeg('rt', (v) => { $('rs').hidden = v !== 's'; $('rg').hidden = v !== 't'; });
   // sonuç mesajının ortak satırları
   function reportLines(R, al) {
     const list = (ks) => (ks.length ? ks.map(kTxt).join(', ') : t('report.none'));
@@ -528,20 +649,30 @@
     return [t('report.result', { ok: R.ok, n: R.n, p: R.pts, max: R.maxP }), t('report.tiers', R.cnt), t('report.redo', { list: redList }), t('report.slow', { list: list(R.slowK) }), t('report.memo', { list: list(R.memoK) })].concat(al ? [t('report.warm', { s: sec(al) })] : []);
   }
   const moodKey = (ok, n) => (ok >= n * 0.9 ? 'exam.msgHigh' : ok >= n * 0.7 ? 'exam.msgMid' : 'exam.msgLow');
-  function examResult(qs, ans, s, nm, al) {
-    const R = resultCard(qs, ans, s, al);
-    const msg = [P.brand + ' · ' + t('report.head'), t('report.nick', { name: nm || '—' }), setTxt(s)].concat(reportLines(R, al), [t('report.date', { d: dateTxt(new Date()) })]).join('\n') + getLine();
-    show(`<p class="muted" style="margin-bottom:0">${th(moodKey(R.ok, R.n))}</p>${R.html}
-      ${R.weak.length ? `<button type="button" class="btn gold" id="prac">${th('exam.practice')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
-      ${sendBlock(t('exam.share'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
-      <div class="row2"><button type="button" class="btn ghost" id="again">${th('exam.again')}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button></div>`);
-    bindBlock(msg); beep('end');
+  // gönderme ekranı: düğme, not, kopyalama ve mesajın tamamı
+  function sendPage(title, label, note, msg, back, no) { doc(title, sendBlock(label, note, msg, no), { back }); bindBlock(msg, no); }
+  const sendNote = () => t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote');
+  // rumuz yoksa sonucu göndermeden önce bir kez sorulur; istenirse rumuzsuz gönderilir
+  function withName(back, next) {
+    if (S.name) return next(S.name);
+    doc(th('set.name'), `<p>${th('exam.askName')}</p>${nameField('nm', '', 'set.name')}<p class="note">${th('set.nameNote')}</p><div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('play.next')}</button><button type="button" class="btn ghost" id="nn">${th('exam.noName')}</button>`, { back });
+    $('go').addEventListener('click', () => { const nm = CT.cleanName($('nm').value); if (!nm) return ($('err').textContent = t('duel.errName')); S.name = nm; save(); next(nm); });
+    $('nn').addEventListener('click', () => next(''));
+  }
+  function examResult(qs, ans, s, nm, al, again) {
+    const R = resultCard(qs, ans, s, al), back = () => examResult(qs, ans, s, nm, al, true), when = dateTxt(new Date());
+    const msgOf = (name) => [P.brand + ' · ' + t('report.head'), t('report.nick', { name: name || '—' }), setTxt(s)].concat(reportLines(R, al), [t('report.date', { d: when })]).join('\n') + getLine();
+    show(`<section class="sky"><p class="mood">${th(moodKey(R.ok, R.n))}</p>${R.html}</section><div class="lawn">${HILL}${R.weak.length ? `<button type="button" class="btn pri" id="prac">${th('exam.practice')}</button>` : ''}
+      <div class="row2"><button type="button" class="btn ghost" id="snd">${th('exam.share')}</button><button type="button" class="btn ghost" id="again">${th('exam.again')}</button></div></div>`, { pg: 'tab', tab: 'play', sun: true });
+    bindResult(); if (!again) beep('end');
     if ($('prac')) $('prac').addEventListener('click', () => practice(R.weak, s.ops, 'practice'));
-    $('again').addEventListener('click', () => examSetup(s)); $('hm').addEventListener('click', home);
+    $('snd').addEventListener('click', () => withName(back, (name) => sendPage(th('exam.share'), t('exam.share'), sendNote(), msgOf(name), back)));
+    $('again').addEventListener('click', () => examSetup(s));
   }
 
   // ---------- çalışma ve günün tekrarı: 5’erli turlar; her işlem hedefine ulaşana kadar ----------
   // doğru ama hedefin altında kalan işlem en çok üç kez sorulur
+  const cele = (n) => (lookF() ? prgFlower(n, n, 'cele') : '');
   function practice(keys, ops, kind, back) {
     const rest = keys.slice();
     ensureWarm((al) => {
@@ -551,15 +682,14 @@
         const step = () => {
           if (!queue.length) {
             save(); beep('end');
-            if (kind === 'daily') { S.daily = { day: today() }; save(); remSchedule(); show(`<h2>${th('daily.endTitle')}</h2><p>${th('daily.endText')}</p><button type="button" class="btn" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
-            else show(`<h2>${th('practice.endTitle', { n: total })}</h2><p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
-              ${back ? `<button type="button" class="btn gold" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'gold'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn${back ? ' ghost' : ''}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
+            if (kind === 'daily') { S.daily = { day: today() }; save(); remSchedule(); doc(th('daily.endTitle'), `${cele(total)}<p>${th('daily.endText')}</p><button type="button" class="btn pri" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
+            else doc(th('practice.endTitle', { n: total }), `${cele(total)}<p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
+              ${back ? `<button type="button" class="btn pri" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'pri'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn ${back || rest.length ? 'ghost' : 'pri'}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
             if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', () => examSetup()); return;
           }
           const it = queue.shift(), q = CT.makeOne(newSeed(), it.k, ops);
-          play([q], { al, who: uName(), top: () => t('practice.progress', { label, d: done, n: total }),
+          play([q], { al, who: uName(), petals: [done, total], top: () => t('practice.progress', { label, d: done, n: total }),
             onAnswer: (q2, a) => { const x = CT.tierOf(a.res, a.ds, q2, al); record(it.k, x, a.ds); it.n++; const st = statusOf(it.k); if (CT.meets(st, it.k) || st === 'n' || (a.res === 1 && it.n >= 3)) done++; else queue.splice(Math.min(2, queue.length), 0, it); }, onDone: step });
-          const bar = document.querySelector('.bar i'); if (bar) bar.style.width = (done / total) * 100 + '%';
         };
         step();
       };
@@ -568,22 +698,24 @@
   }
 
   // ---------- rövanş ----------
-  function duelSetup() {
-    const st = lastSettings();
-    show(`<h2>${th('duel.title')}</h2><p class="muted">${th('duel.desc', { n: N_DUEL })}</p>
-      <div class="card"><span class="l" style="margin-top:0">${th('duel.how')}</span>${chipsHTML('wh', [['uzak', t('duel.remote')], ['yakin', t('duel.near')]], ['uzak'])}
-      ${whoField('n0', S.name, 'set.name')}<div id="n1box" hidden>${nameField('n1', multi() ? S.us.find((u) => u.id !== S.uid).nm : '', 'set.name2')}</div>
-      <p class="note">${th('set.nameNote2')}</p>${selBlock(st, false)}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>${rulesBox()}`);
-    bindSel(); bindUbar(duelSetup);
-    $('wh').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; $('wh').querySelectorAll('.chip').forEach((c) => setOn(c, c === b)); $('n1box').hidden = b.dataset.v !== 'yakin'; });
+  // önce nasıl ve kiminle, sonra tablo seçimi
+  function duelSetup(v) {
+    v = v && v.how ? v : { how: 'uzak', a: S.name || '', b: multi() ? S.us.find((u) => u.id !== S.uid).nm : '' };
+    doc(th('duel.title'), `<span class="l" style="margin-top:0">${th('duel.how')}</span>${seg('wh', [['uzak', th('duel.remote')], ['yakin', th('duel.near')]], v.how)}
+      ${whoField('n0', v.a, 'set.name')}<div id="n1box"${v.how === 'yakin' ? '' : ' hidden'}>${nameField('n1', v.b, 'set.name2')}</div>
+      ${multi() ? '' : `<p class="note">${th('set.nameNote2')}</p>`}<div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('duel.pick')}</button><p class="note" style="margin-top:14px">${th('duel.desc', { n: N_DUEL })}</p>`);
+    bindUbar(() => duelSetup({ how: v.how, a: S.name, b: S.us.find((u) => u.id !== S.uid).nm }));
+    bindSeg('wh', (x) => { v.how = x; $('n1box').hidden = x !== 'yakin'; });
     $('go').addEventListener('click', () => {
-      const s = readSel(), near = chipVals('wh')[0] === 'yakin', a = CT.cleanName($('n0').value), b = CT.cleanName($('n1').value), bad = checkSel(s);
-      if (bad) { $('spanel').hidden = false; return ($('err').textContent = bad); }
+      const near = v.how === 'yakin', a = v.a = CT.cleanName($('n0').value), b = v.b = CT.cleanName($('n1').value);
       if (!a || (near && !b)) return ($('err').textContent = t(near ? 'duel.errNames' : 'duel.errName'));
       if (near && lower(a) === lower(b)) return ($('err').textContent = t('duel.errSame'));
-      S.name = a; keep(s); save();
-      const D = { upTo: s.upTo, tables: s.tables, ops: s.ops, n: N_DUEL, names: [a, near ? b : ''], wins: [0, 0], al: near ? [null, null] : [0, 0], last: null, cur: null };
-      if (near) nearRound(D, 0); else playAndInvite(D, 0);
+      S.name = a; save();
+      pickTables({ title: th('pick.title'), back: () => duelSetup(v), go: th('set.start'), onGo: (s) => {
+        keep(s); save();
+        const D = { upTo: s.upTo, tables: s.tables, ops: s.ops, n: N_DUEL, names: [a, near ? b : ''], wins: [0, 0], al: near ? [null, null] : [0, 0], last: null, cur: null };
+        if (near) nearRound(D, 0); else playAndInvite(D, 0);
+      } });
     });
   }
   const qsOf = (D, seed) => CT.makeSet(seed, D, D.n);
@@ -607,26 +739,25 @@
   }
   function share(D, me, myAns, qs) {
     const other = D.names[1 - me], al = alOf(D), inv = inviteText(D);
-    let msg, head;
+    let msg, head, title;
     const series = t('duel.msgSeries', { a: D.names[0], w0: D.wins[0], w1: D.wins[1], b: D.names[1] });
     if (D.cur) {
-      head = `<div class="big">${CT.total(myAns, qs, al[me])}</div><p class="muted">${th('duel.myPoints', { ok: myAns.filter((x) => x.res === 1).length, n: D.n })}</p><h2>${th('duel.invite')}</h2><p>${th('duel.inviteText')}</p>`;
+      title = th('duel.invite'); head = `<div class="big">${CT.total(myAns, qs, al[me])}</div><p class="muted">${th('duel.myPoints', { ok: myAns.filter((x) => x.res === 1).length, n: D.n })}</p><p>${th('duel.inviteText')}</p>`;
       msg = t('duel.msgInvite', { name: D.names[me], set: setTxt(D), n: D.n }) + (D.last ? '\n' + series : '') + inv.tail;
     } else {
       const lq = qsOf(D, D.last.seed), a0 = CT.ansDec(D.last.a[0]), a1 = CT.ansDec(D.last.a[1]), w = CT.winner(a0, a1, lq, al);
-      head = `<h2>${th('duel.sendResult')}</h2><p>${th('duel.sendResultText', { name: other })}</p>`;
+      title = th('duel.sendResult'); head = `<p>${th('duel.sendResultText', { name: other })}</p>`;
       msg = t('duel.msgResult', { a: D.names[0], s0: CT.total(a0, lq, al[0]), s1: CT.total(a1, lq, al[1]), b: D.names[1] }) + (w === null ? t('duel.msgTie') : t('duel.msgWon', { name: D.names[w] })) + '\n' + series + (P.pageUrl ? '\n' + t('duel.msgResultLink') : '') + inv.tail;
     }
-    show(`${head}${sendBtn('wa', t(P.share === 'whatsapp' ? 'duel.sendWa' : 'duel.share'), msg, '')}
+    doc(title, `${head}${sendBtn('wa', t(P.share === 'whatsapp' ? 'duel.sendWa' : 'duel.share'), msg, '')}
       <button type="button" class="btn ghost" id="cp">${th('duel.copy')}</button><div class="codebox" id="cb">${esc(msg)}</div>
-      <p class="note">${th('duel.sendNote')}</p><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
+      <p class="note">${th('duel.sendNote')}</p>`);
     bindSend('wa', msg, '', $('cb'));
     $('cp').addEventListener('click', () => copyText(msg, $('cp'), $('cb')));
-    $('hm').addEventListener('click', home);
   }
   // davet mesajı (#d- ya da D-) ya da tablo kodu (T1-) yapıştırma
   function codeScreen(err) {
-    show(`<h2>${th('code.title')}</h2><p>${th('code.text')}</p><textarea id="tx" rows="5" placeholder="${th('code.ph')}"></textarea><div class="err" id="err">${err ? esc(err) : ''}</div><button type="button" class="btn" id="go">${th('code.open')}</button>`);
+    doc(th('code.title'), `<p>${th('code.text')}</p><textarea id="tx" rows="5" placeholder="${th('code.ph')}"></textarea><div class="err" id="err">${err ? esc(err) : ''}</div><button type="button" class="btn pri" id="go">${th('code.open')}</button>`);
     $('go').addEventListener('click', () => {
       const v = $('tx').value, p = v.match(/T1-[0-9a-z]+-[0-9a-z]*/), m = v.match(/(?:#d-|\bD-)([0-9A-Za-z]+)/), o = v.match(/(?:#o-|\bO-)([0-9A-Za-z]+)/), r = v.match(/(?:#r-|\bR-)([0-9A-Za-z]+)/);
       if (p) return progressOpen(p[0]);
@@ -646,8 +777,8 @@
   function receive(D) {
     if (!D.cur) return duelResult(D, null);
     const me = 1 - D.cur.by, from = D.names[D.cur.by], mine = uFind(D.names[me]); if (mine) switchUser(mine.id); // rumuzu bu cihazda kayıtlıysa o kullanıcıya geçilir
-    show(`<h2>${th('duel.invited', { name: from })}</h2><p>${th('duel.invitedText', { set: setTxt(D), n: D.n, name: from })}</p>${lastBlock(D)}
-      <div class="card">${D.names[me] ? `<p style="margin:0">${th('duel.you')} <b>${esc(D.names[me])}</b></p>${mine ? '' : ubar()}` : whoField('nm', S.name, 'set.name')}${rulesBox()}<div class="err" id="err"></div><button type="button" class="btn" id="go">${th('set.start')}</button></div>`);
+    doc(th('duel.invited', { name: from }), `<p>${th('duel.invitedText', { set: setTxt(D), n: D.n, name: from })}</p>${lastBlock(D)}
+      <div class="card">${D.names[me] ? `<p style="margin:0">${th('duel.you')} <b>${esc(D.names[me])}</b></p>${mine ? '' : ubar()}` : whoField('nm', S.name, 'set.name')}<div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('set.start')}</button>${rulesBox()}</div>`);
     bindUbar(() => receive(D));
     $('go').addEventListener('click', () => {
       const D2 = Object.assign({}, D, { names: D.names.slice(), wins: D.wins.slice(), al: alOf(D) });
@@ -676,16 +807,17 @@
       <div class="vs"><div><div class="big">${s0}</div><div class="n">${esc(D.names[0])}</div></div><div class="dash">–</div><div><div class="big">${s1}</div><div class="n">${esc(D.names[1])}</div></div></div>
       <p class="muted" style="text-align:center">${th('duel.series', { a: D.names[0], w0: D.wins[0], w1: D.wins[1], b: D.names[1] })}</p>`;
   }
+  // sonuç ekranı: skor yukarıda, soru soru karşılaştırma ortada (uzunsa kendi içinde kayar), düğmeler altta
+  const duelPage = (D, a0, a1, qs, btns) => show(`<section class="sky">${resultHead(D, a0, a1, qs)}<div class="paper res"><div class="pane">${cmpTable(qs, a0, a1, D)}</div></div></section><div class="lawn">${HILL}${btns}</div>`, { pg: 'tab', tab: 'play', sun: true });
   // uzaktan rövanşta bir turun sonucu; me: bu cihazdaki oyuncu (bilinmiyorsa null)
   function duelResult(D, me) {
     const a0 = CT.ansDec(D.last.a[0]), a1 = CT.ansDec(D.last.a[1]), qs = qsOf(D, D.last.seed);
     const btns = me === null
       ? D.names.map((n, i) => `<button type="button" class="btn" data-me="${i}">${th('duel.startAs', { name: n })}</button>`).join('')
-      : `<button type="button" class="btn gold" id="rv">${th('duel.rematch')}</button><button type="button" class="btn ghost" id="snd">${th('duel.onlyResult')}</button>`;
-    show(`${resultHead(D, a0, a1, qs)}<div class="card">${cmpTable(qs, a0, a1, D)}</div>${btns}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`); if (me !== null) beep('end');
+      : `<button type="button" class="btn pri" id="rv">${th('duel.rematch')}</button><button type="button" class="btn ghost" id="snd">${th('duel.onlyResult')}</button>`;
+    duelPage(D, a0, a1, qs, btns); if (me !== null) beep('end');
     if (me === null) document.querySelectorAll('[data-me]').forEach((b) => b.addEventListener('click', () => { const m = +b.dataset.me, u = uFind(D.names[m]); if (u) switchUser(u.id); S.name = D.names[m]; save(); playAndInvite(D, m); }));
     else { $('rv').addEventListener('click', () => playAndInvite(D, me)); $('snd').addEventListener('click', () => share(D, me)); }
-    $('hm').addEventListener('click', home);
   }
   // aynı telefonda: first önce oynar, telefon diğerine geçer; ikinci oyuncu ilk turunda kendi ısınmasını yapar
   function nearRound(D, first) {
@@ -694,12 +826,11 @@
     const seed = newSeed(), qs = qsOf(D, seed);
     const turn = (idx, then) => needWarm(idx, () => play(qs, { who: D.names[idx], al: D.al[idx], guard: true, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onDone: (a) => { ans[idx] = a; then(); } }));
     turn(first, () => {
-      show(`<h2>${th('duel.nextPlayer', { name: D.names[second] })}</h2><p>${th('duel.handoff', { name: D.names[first] })}</p><button type="button" class="btn" id="go">${th('duel.ready')}</button>`, false);
+      doc(th('duel.nextPlayer', { name: D.names[second] }), `<p>${th('duel.handoff', { name: D.names[first] })}</p><button type="button" class="btn pri" id="go">${th('duel.ready')}</button>`, { noBack: true });
       $('go').addEventListener('click', () => turn(second, () => {
         const w = CT.winner(ans[0], ans[1], qs, alOf(D)); if (w !== null) D.wins[w]++;
-        show(`${resultHead(D, ans[0], ans[1], qs)}<div class="card">${cmpTable(qs, ans[0], ans[1], D)}</div>
-          <button type="button" class="btn gold" id="rv">${th('duel.rematchNear', { name: D.names[second] })}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`); beep('end');
-        $('rv').addEventListener('click', () => nearRound(D, second)); $('hm').addEventListener('click', home);
+        duelPage(D, ans[0], ans[1], qs, `<button type="button" class="btn pri" id="rv">${th('duel.rematchNear', { name: D.names[second] })}</button>`); beep('end');
+        $('rv').addEventListener('click', () => nearRound(D, second));
       }));
     });
   }
@@ -714,10 +845,10 @@
   };
   function moveScreen() {
     const code = CT.encodeProgress(summary(), today()), msg = t('move.msg', { name: S.name || '—' }) + '\n' + code + getLine();
-    show(`<h2>${th('move.title')}</h2><p>${th('move.text')}</p><div class="codebox" id="cb">${esc(code)}</div>
-      <button type="button" class="btn ghost" id="cp">${th('move.copy')}</button>${sendBlock(t('move.send'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
-      <div class="card"><h2 style="margin-top:2px">${th('move.loadTitle')}</h2><p class="muted">${th('move.loadText')}</p><textarea id="tx" rows="4" placeholder="${th('code.ph')}"></textarea><div class="err" id="err"></div>
-      <div class="row2"><button type="button" class="btn ghost" id="vw">${th('move.view')}</button><button type="button" class="btn" id="ld">${th('move.load')}</button></div></div>`);
+    doc(th('move.title'), `${seg('mv', [['s', th('move.tabSend')], ['l', th('move.tabLoad')]], 's')}<div id="ms"><p>${th('move.text')}</p>${sendBlock(t('move.send'), sendNote(), msg)}<div class="codebox" id="cb">${esc(code)}</div><button type="button" class="btn ghost" id="cp">${th('move.copy')}</button></div>
+      <div id="ml" hidden><p>${th('move.loadText')}</p><textarea id="tx" rows="4" placeholder="${th('code.ph')}"></textarea><div class="err" id="err"></div>
+      <button type="button" class="btn pri" id="ld">${th('move.load')}</button><button type="button" class="btn ghost" id="vw">${th('move.view')}</button></div>`, { back: usersPage });
+    bindSeg('mv', (v) => { $('ms').hidden = v !== 's'; $('ml').hidden = v !== 'l'; });
     $('cp').addEventListener('click', () => copyText(code, $('cp'), $('cb')));
     bindBlock(msg);
     const read = () => { const m = $('tx').value.match(/T1-[0-9a-z]+-[0-9a-z]*/); if (!m) { $('err').textContent = t('code.errNone'); return null; } try { return { code: m[0], p: CT.decodeProgress(m[0]) }; } catch (e) { $('err').textContent = t('code.errBad'); return null; } };
@@ -731,14 +862,14 @@
   function viewProgress(p, offerLoad) {
     const stat = (k) => (p.sum[k] ? p.sum[k].s : ''), cnt = { g: 0, n: 0, h: 0, y: 0, r: 0 };
     Object.keys(p.sum).forEach((k) => { cnt[p.sum[k].s]++; });
-    show(`<h2>${th('move.viewTitle')}</h2><p class="muted">${th('move.viewDate', { d: dayTxt(p.day) })}</p><p>${th('move.counts', cnt)}</p>
-      <div class="card">${fullGrid(stat, false)}${legend('status')}<p class="note">${th('move.viewNote')}</p></div>${offerLoad ? `<button type="button" class="btn" id="ld">${th('move.load')}</button>` : ''}`);
+    doc(th('move.viewTitle'), `<p class="muted">${th('move.viewDate', { d: dayTxt(p.day) })}</p><p>${th('move.counts', cnt)}</p>
+      ${fullGrid(stat, false)}${legendRow('status')}<p class="note">${th('move.viewNote')}</p>${offerLoad ? `<button type="button" class="btn" id="ld">${th('move.load')}</button>` : ''}`);
     if ($('ld')) $('ld').addEventListener('click', () => confirmLoad(p));
   }
   function confirmLoad(p) {
-    show(`<h2>${th('move.loadTitle')}</h2>${ubar()}<p>${th('move.sure')}</p><button type="button" class="btn" id="yes">${th('move.yes')}</button><button type="button" class="btn ghost" id="no">${th('app.home')}</button>`);
+    doc(th('move.loadTitle'), `${ubar()}<p>${th('move.sure')}</p><button type="button" class="btn" id="yes">${th('move.yes')}</button><button type="button" class="btn ghost" id="no">${th('app.home')}</button>`);
     bindUbar(() => confirmLoad(p));
-    $('yes').addEventListener('click', () => { S.f = {}; Object.keys(p.sum).forEach((k) => { S.f[k] = histFrom(p.sum[k]); }); save(); show(`<h2>${th('move.loaded')}</h2><button type="button" class="btn" id="hm">${th('app.home')}</button>`); $('hm').addEventListener('click', home); });
+    $('yes').addEventListener('click', () => { S.f = {}; Object.keys(p.sum).forEach((k) => { S.f[k] = histFrom(p.sum[k]); }); save(); doc(th('move.loaded'), `<button type="button" class="btn pri" id="hm">${th('app.home')}</button>`); $('hm').addEventListener('click', home); });
     $('no').addEventListener('click', home);
   }
 
@@ -753,43 +884,43 @@
   const appLink = () => P.downloadUrl || P.pageUrl || '';
   function shareApp() {
     const msg = t('shareApp.msg', { app: P.fullName || P.brand, url: appLink() });
-    show(`<h2>${th('shareApp.btn')}</h2><p>${th('shareApp.text')}</p>${sendBlock(t('shareApp.btn'), t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote'), msg)}
-      <button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
-    bindBlock(msg); $('hm').addEventListener('click', home);
+    sendPage(th('shareApp.btn'), t('shareApp.btn'), sendNote(), msg, aboutPage);
   }
   function teacherHub() {
     const list = (S.tw || []).slice().reverse();
-    show(`<h2>${th('hw.hubTitle')}</h2><p>${th('hw.hubText')}</p>
-      <button type="button" class="btn" id="new">${th('hw.new')}</button><button type="button" class="btn ghost" id="res">${th('hw.results')}</button>
+    doc(th('hw.hubTitle'), `<p>${th('hw.hubText')}</p>
+      <button type="button" class="btn pri" id="new">${th('hw.new')}</button><button type="button" class="btn ghost" id="res">${th('hw.results')}</button>
       ${list.length ? `<h2>${th('hw.mine')}</h2>` + list.map((h) => `<div class="card hwi"><b>${esc(h.title)}</b><p class="muted" style="margin:2px 0 8px">${th('hw.itemLine', { n: h.n })}${h.due ? ' · ' + th('hw.msgDue', { d: dayTxt(h.due) }) : ''}</p>
-        <div class="row2"><button type="button" class="btn ghost" data-share="${esc(h.code)}">${th('hw.resend')}</button><button type="button" class="btn ghost" data-res="${esc(h.id)}">${th('hw.seeResults')}</button></div></div>`).join('') : ''}`);
-    $('new').addEventListener('click', hwCreate); $('res').addEventListener('click', () => hwResults());
+        <div class="row2"><button type="button" class="btn ghost" data-share="${esc(h.code)}">${th('hw.resend')}</button><button type="button" class="btn ghost" data-res="${esc(h.id)}">${th('hw.seeResults')}</button></div></div>`).join('') : ''}`, { back: prefsPage });
+    $('new').addEventListener('click', () => hwCreate()); $('res').addEventListener('click', () => hwResults());
     document.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => { try { hwShare(CT.decodeHW(b.dataset.share), b.dataset.share); } catch (e) { /* bozuk kayıt */ } }));
     document.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => hwResults(b.dataset.res)));
   }
-  function hwCreate() {
-    const st = lastSettings(); let n = 20, goal = 0.8;
-    show(`<h2>${th('hw.createTitle')}</h2>
-      <div class="card"><label class="l" for="tn" style="margin-top:0">${th('hw.teacherName')}</label><input type="text" id="tn" maxlength="30" autocomplete="off" value="${esc(S.tname || '')}" placeholder="${th('hw.teacherPh')}">
-      <label class="l" for="tt">${th('hw.title')}</label><input type="text" id="tt" maxlength="40" autocomplete="off" placeholder="${th('hw.titlePh')}">
-      ${selBlock(st, true)}
-      <span class="l">${th('hw.count')}</span>${chipsHTML('cn', CT.HW_N.map((x) => [String(x), String(x)]), [String(n)])}
+  // üç adım: adlar, tablolar, soru sayısı ile hedef ve teslim; geri dönünce yazılanlar kalır (v)
+  function hwCreate(v) {
+    v = v || { tn: S.tname || '', tt: '', n: 20, goal: 0.8, due: '', wa: S.twa || '', s: null };
+    doc(th('hw.step', { a: 1, title: t('hw.createTitle') }), `<label class="l" for="tn" style="margin-top:0">${th('hw.teacherName')}</label><input type="text" id="tn" maxlength="30" autocomplete="off" value="${esc(v.tn)}" placeholder="${th('hw.teacherPh')}">
+      <label class="l" for="tt">${th('hw.title')}</label><input type="text" id="tt" maxlength="40" autocomplete="off" value="${esc(v.tt)}" placeholder="${th('hw.titlePh')}"><div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('duel.pick')}</button>`, { back: teacherHub });
+    $('go').addEventListener('click', () => { v.tn = CT.cleanText($('tn').value, 30); v.tt = CT.cleanText($('tt').value, 40); if (!v.tn || !v.tt) return ($('err').textContent = t(v.tn ? 'hw.errTitle' : 'hw.errTeacher')); hwTables(v); });
+  }
+  const hwTables = (v) => pickTables({ title: th('hw.step', { a: 2, title: t('pick.titleHw') }), sel: v.s && v.s.tables, set: v.s, back: () => hwCreate(v), go: th('play.next'), onGo: (s) => { v.s = s; hwFinish(v); } });
+  function hwFinish(v) {
+    doc(th('hw.step', { a: 3, title: v.tt }), `<span class="l" style="margin-top:0">${th('hw.count')}</span>${chipsHTML('cn', CT.HW_N.map((x) => [String(x), String(x)]), [String(v.n)])}
       <span class="l">${th('hw.goal')}</span><div class="chips" id="gl"></div>
-      <label class="l" for="du">${th('hw.due')}</label><input type="date" id="du" min="${inputFromDay(today())}">
-      <label class="l" for="tw">${th('hw.wa')}</label><input type="tel" id="tw" inputmode="tel" maxlength="20" autocomplete="off" value="${esc(S.twa || '')}" placeholder="${th('hw.waPh')}"><p class="note">${th('hw.waNote')}</p>
-      <div class="err" id="err"></div><button type="button" class="btn" id="go">${th('hw.create')}</button></div>`);
-    bindSel();
-    const drawGoals = () => { $('gl').innerHTML = HW_GOALS.map((g) => `<button type="button" class="chip${g === goal ? ' on' : ''}" data-g="${g}" aria-pressed="${g === goal}">${g ? th('hw.goalN', { n: Math.round(g * n) }) : th('hw.goalNone')}</button>`).join(''); };
+      <details${v.due || v.wa ? ' open' : ''}><summary>${th('hw.optional')}</summary><label class="l" for="du" style="margin-top:4px">${th('hw.due')}</label><input type="date" id="du" min="${inputFromDay(today())}" value="${esc(v.due)}">
+      <label class="l" for="tw">${th('hw.wa')}</label><input type="tel" id="tw" inputmode="tel" maxlength="20" autocomplete="off" value="${esc(v.wa)}" placeholder="${th('hw.waPh')}"><p class="note">${th('hw.waNote')}</p></details>
+      <div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th('hw.create')}</button>`, { back: () => { v.due = $('du').value; v.wa = $('tw').value; hwTables(v); } });
+    const drawGoals = () => { $('gl').innerHTML = HW_GOALS.map((g) => `<button type="button" class="chip${g === v.goal ? ' on' : ''}" data-g="${g}" aria-pressed="${g === v.goal}">${g ? th('hw.goalN', { n: Math.round(g * v.n) }) : th('hw.goalNone')}</button>`).join(''); };
     drawGoals();
-    $('cn').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; n = +b.dataset.v; document.querySelectorAll('#cn .chip').forEach((c) => setOn(c, c === b)); drawGoals(); });
-    $('gl').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; goal = +b.dataset.g; drawGoals(); });
+    $('cn').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; v.n = +b.dataset.v; document.querySelectorAll('#cn .chip').forEach((c) => setOn(c, c === b)); drawGoals(); });
+    $('gl').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; v.goal = +b.dataset.g; drawGoals(); });
     $('go').addEventListener('click', () => {
-      const s = readSel(), bad = checkSel(s), tn = CT.cleanText($('tn').value, 30), tt = CT.cleanText($('tt').value, 40), waRaw = $('tw').value.trim(), wa = CT.cleanPhone(waRaw), due = dayFromInput($('du').value);
-      const err = bad || (!tn ? t('hw.errTeacher') : !tt ? t('hw.errTitle') : waRaw && !wa ? t('hw.errWa') : due && due < today() ? t('hw.errDue') : '');
+      const s = v.s, waRaw = $('tw').value.trim(), wa = CT.cleanPhone(waRaw), due = dayFromInput($('du').value);
+      const err = waRaw && !wa ? t('hw.errWa') : due && due < today() ? t('hw.errDue') : '';
       if (err) { $('err').textContent = err; return; }
-      const H = { id: newId(), upTo: s.upTo, tables: s.tables, ops: s.ops, n, goal: Math.round(goal * n), due, made: today(), title: tt, teacher: tn, wa };
+      const H = { id: newId(), upTo: s.upTo, tables: s.tables, ops: s.ops, n: v.n, goal: Math.round(v.goal * v.n), due, made: today(), title: v.tt, teacher: v.tn, wa };
       const code = CT.encodeHW(H);
-      S.tname = tn; S.twa = wa; keep(s); S.tw = (S.tw || []).concat([{ id: H.id, code, title: tt, n, due }]).slice(-30); save();
+      S.tname = v.tn; S.twa = wa; S.tw = (S.tw || []).concat([{ id: H.id, code, title: v.tt, n: v.n, due }]).slice(-30); save();
       hwShare(H, code);
     });
   }
@@ -798,22 +929,22 @@
     if (H.due) lines.push(t('hw.msgDue', { d: dayTxt(H.due) }));
     if (H.goal) lines.push(t('hw.goalLine', { n: H.goal }));
     const msg = lines.join('\n') + codeTail('o', code, 'hw.msgOpen');
-    show(`<h2>${th('hw.readyTitle')}</h2><p>${th('hw.readyText')}</p>${sendBlock(t('hw.sendClass'), t(P.share === 'whatsapp' ? 'hw.sendClassNote' : 'exam.shareNote'), msg)}
-      <button type="button" class="btn ghost" id="hub">${th('hw.hubTitle')}</button>`);
-    bindBlock(msg); $('hub').addEventListener('click', teacherHub);
+    doc(th('hw.readyTitle'), `<p>${th('hw.readyText')}</p>${sendBlock(t('hw.sendClass'), t(P.share === 'whatsapp' ? 'hw.sendClassNote' : 'exam.shareNote'), msg)}
+`, { back: teacherHub });
+    bindBlock(msg);
   }
   // öğrenci tarafı
   function hwOpen(code) { let H; try { H = CT.decodeHW(code); } catch (e) { return codeScreen(t('code.errBad')); } hwHome(H, code); }
   function hwHome(H, code) {
     const rec = (S.hw && S.hw[H.id]) || { tries: 0, best: null, name: '' }, b = rec.best, late = H.due && today() > H.due;
-    show(`<p class="muted" style="margin-bottom:0">${th('hw.studentTitle', { teacher: H.teacher })}</p><h1>${esc(H.title)}</h1>${ubar()}
-      <div class="card"><p style="margin-top:0">${esc(setTxt(H))} · ${th('hw.itemLine', { n: H.n })}</p>
+    doc(esc(H.title), `<p class="muted">${th('hw.studentTitle', { teacher: H.teacher })}</p>${ubar()}
+      <p>${esc(setTxt(H))} · ${th('hw.itemLine', { n: H.n })}</p>
       ${H.due ? `<p class="${late ? 'late' : 'muted'}">${late ? th('hw.lateLine', { d: dayTxt(H.due) }) : th('hw.msgDue', { d: dayTxt(H.due) })}</p>` : ''}
       ${H.goal ? `<p>${th('hw.goalLine', { n: H.goal })}</p>` : ''}
       ${b ? `<p class="ok-line">${th('hw.best', { ok: b.ok, n: H.n, p: b.pts, k: rec.tries })}</p>` : ''}
       <label class="l" for="nm">${th('hw.nameLabel')}</label><input type="text" id="nm" maxlength="18" autocomplete="off" value="${esc(rec.name || S.name || '')}" placeholder="${th('set.namePh')}"><p class="note">${th('hw.nameNote')}</p>
-      <div class="err" id="err"></div><button type="button" class="btn" id="go">${th(b ? 'hw.retry' : 'hw.start')}</button>
-      ${b ? `<button type="button" class="btn wa" id="snd">${th('hw.sendBest')}</button>` : ''}</div>`);
+      <div class="err" id="err"></div><button type="button" class="btn pri" id="go">${th(b ? 'hw.retry' : 'hw.start')}</button>
+      ${b ? `<button type="button" class="btn wa" id="snd">${th('hw.sendBest')}</button>` : ''}`);
     bindUbar(() => hwHome(H, code));
     $('go').addEventListener('click', () => { const nm = CT.cleanName($('nm').value); if (!nm) { $('err').textContent = t('hw.errName'); return; } const r = hwRec(H); r.name = nm; S.name = nm; save(); hwPlay(H, code); });
     if ($('snd')) $('snd').addEventListener('click', () => hwSend(H, code));
@@ -841,26 +972,19 @@
     lines.push(t('report.date', { d: dateTxt(new Date()) }));
     const msg = lines.join('\n') + codeTail('r', code, 'hw.rLink', 'hw.rCode');
     const note = H.wa ? t('hw.sendDirect', { teacher: H.teacher }) : t(P.share === 'whatsapp' ? 'exam.sendNote' : 'exam.shareNote');
-    return { html: `<h2>${th('hw.sendTitle')}</h2><p class="muted">${th('hw.sendBestNote')}</p>` + sendBlock(t('hw.sendBest'), note, msg, H.wa), msg };
+    return { html: `<p>${th('hw.sendBestNote')}</p>` + sendBlock(t('hw.sendBest'), note, msg, H.wa), msg };
   }
-  function hwAfter(H, code, qs, ans, al, isBest) {
-    const R = resultCard(qs, ans, H, al), r = hwRec(H), met = !H.goal || R.ok >= H.goal, hs = hwSendParts(H);
-    beep('end');
-    show(`<p class="muted" style="margin-bottom:0">${esc(H.title)} · ${th('hw.tryN', { k: r.tries })}</p>${R.html}
-      <div class="card">${H.goal ? `<p style="margin-top:0"><b>${met ? th('hw.goalMet') : th('hw.goalNot', { g: H.goal, ok: R.ok })}</b></p>` : ''}
-      ${r.tries > 1 ? `<p class="muted">${th(isBest ? 'hw.newBest' : 'hw.keptBest', { ok: r.best.ok, n: H.n })}</p>` : ''}
-      ${R.weak.length ? `<button type="button" class="btn ${met ? 'ghost' : 'gold'}" id="prac">${th('hw.practiceFirst')} <small>${th('exam.practiceSub', { n: R.weak.length, b: Math.min(BATCH, R.weak.length) })}</small></button>` : ''}
-      <button type="button" class="btn ghost" id="again">${th('hw.retry')}</button></div>
-      ${hs.html}<button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
-    bindBlock(hs.msg, H.wa);
+  function hwAfter(H, code, qs, ans, al, isBest, again) {
+    const R = resultCard(qs, ans, H, al), r = hwRec(H), met = !H.goal || R.ok >= H.goal, back = () => hwAfter(H, code, qs, ans, al, isBest, true);
+    if (!again) beep('end');
+    show(`<section class="sky"><p class="mood">${esc(H.title)} · ${th('hw.tryN', { k: r.tries })}</p>${H.goal ? `<p style="margin:2px 0 4px" id="goal">${met ? `<b>${th('hw.goalMet')}</b>` : th('hw.goalNot', { g: H.goal, ok: R.ok })}</p>` : ''}${R.html}</section>
+      <div class="lawn">${HILL}${r.tries > 1 ? `<p class="tip" id="bestl">${th(isBest ? 'hw.newBest' : 'hw.keptBest', { ok: r.best.ok, n: H.n })}</p>` : ''}<button type="button" class="btn pri" id="snd">${th('hw.sendBest')}</button>
+      <div class="row2">${R.weak.length ? `<button type="button" class="btn ghost" id="prac">${th('hw.practiceFirst')}</button>` : ''}<button type="button" class="btn ghost${R.weak.length ? '' : ' one'}" id="again">${th('hw.retry')}</button></div></div>`, { pg: 'tab', tab: 'play' });
+    bindResult(); $('snd').addEventListener('click', () => hwSend(H, code, back));
     if ($('prac')) $('prac').addEventListener('click', () => practice(R.weak, H.ops, 'practice', { label: t('hw.backToHw'), go: () => hwHome(H, code) }));
-    $('again').addEventListener('click', () => hwPlay(H, code)); $('hm').addEventListener('click', home);
+    $('again').addEventListener('click', () => hwPlay(H, code));
   }
-  function hwSend(H, code) {
-    const hs = hwSendParts(H);
-    show(`<p class="muted" style="margin-bottom:0">${esc(H.title)}</p>${hs.html}<button type="button" class="btn ghost" id="bk">${th('hw.backToHw')}</button>`);
-    bindBlock(hs.msg, H.wa); $('bk').addEventListener('click', () => hwHome(H, code));
-  }
+  function hwSend(H, code, back) { const hs = hwSendParts(H); doc(th('hw.sendTitle'), hs.html, { back: back || (() => hwHome(H, code)) }); bindBlock(hs.msg, H.wa); }
   // öğretmen tarafı: gelen mesajlar (bir ya da birkaç tane) yapıştırılır
   const fillT = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
   // mesajdaki sonuç satırı koddan çıkan sonuçla aynı mı? (her dilin satır biçimiyle bakılır)
@@ -912,23 +1036,20 @@
     const ids = Object.keys(S.tr || {}).filter((x) => Object.keys(S.tr[x].items).length), id = selId && ids.includes(selId) ? selId : ids[ids.length - 1];
     const rows = id ? classRows(S.tr[id]) : [];
     const msg = info ? t('hw.resAdded', { n: info.added }) + (info.bad ? ' ' + t('hw.resBad', { n: info.bad }) : '') : '';
-    show(`<h2>${th('hw.resTitle')}</h2>
-      <div class="card"><p style="margin-top:0">${th('hw.resPaste')}</p><textarea id="tx" rows="4" placeholder="${th('hw.resPh')}"></textarea><div class="err" id="err"></div>${msg ? `<p class="ok-line">${esc(msg)}</p>` : ''}<button type="button" class="btn" id="add">${th('hw.resAdd')}</button></div>
+    doc(th('hw.resTitle'), `<p>${th('hw.resPaste')}</p><textarea id="tx" rows="4" placeholder="${th('hw.resPh')}"></textarea><div class="err" id="err"></div>${msg ? `<p class="ok-line">${esc(msg)}</p>` : ''}<button type="button" class="btn pri" id="add">${th('hw.resAdd')}</button>
       ${ids.length > 1 ? `<div class="chips" id="hs">${ids.map((x) => `<button type="button" class="chip sm${x === id ? ' on' : ''}" data-id="${esc(x)}">${esc(S.tr[x].title)}</button>`).join('')}</div>` : ''}
-      ${rows.length ? classView(S.tr[id], rows) + `<button type="button" class="lnk" id="clr">${th('hw.clear')}</button>` : `<p class="muted">${th('hw.resEmpty')}</p>`}
-      <button type="button" class="btn ghost" id="hub">${th('hw.hubTitle')}</button>`);
+      ${rows.length ? classView(S.tr[id], rows) + `<button type="button" class="lnk" id="clr">${th('hw.clear')}</button>` : `<p class="muted">${th('hw.resEmpty')}</p>`}`, { back: teacherHub });
     $('add').addEventListener('click', () => { const x = hwImport($('tx').value); if (!x.added) { $('err').textContent = t(x.bad ? 'code.errBad' : 'hw.resNone'); return; } hwResults(x.lastId, x); });
     if ($('hs')) $('hs').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) hwResults(b.dataset.id); });
     document.querySelectorAll('.rowk').forEach((b) => b.addEventListener('click', () => { const x = rows.find((y) => y.k === b.dataset.k); if (x) hwStudent(x, () => hwResults(id)); }));
     if ($('clr')) $('clr').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure) { delete S.tr[id]; save(); hwResults(); } else { b.dataset.sure = '1'; b.textContent = t('hw.clearSure'); } });
-    $('hub').addEventListener('click', teacherHub);
   }
   function hwStudent(x, back) {
     const rc = resultCard(x.sc.qs, x.sc.ans, x.R.hw, x.R.al);
-    show(`<p class="muted" style="margin-bottom:0">${esc(x.R.hw.title)}</p><h2>${esc(x.R.name)}</h2>
+    doc(esc(x.R.name), `<p class="muted">${esc(x.R.hw.title)}</p>
       ${x.edited ? `<p class="late">${th('hw.editedOne')}</p>` : ''}${x.late ? `<p class="late">${th('hw.rLate', { d: dayTxt(x.R.hw.due) })}</p>` : ''}
-      <p>${th('hw.rTries', { k: x.R.tries })} · ${th('hw.sentOn', { d: dayTxt(x.R.day) })}</p>${rc.html}<button type="button" class="btn ghost" id="bk">${th('hw.backList')}</button>`);
-    $('bk').addEventListener('click', back);
+      <p>${th('hw.rTries', { k: x.R.tries })} · ${th('hw.sentOn', { d: dayTxt(x.R.day) })}</p>${rc.html}<button type="button" class="btn ghost" id="bk">${th('hw.backList')}</button>`, { back });
+    bindResult(); $('bk').addEventListener('click', back);
   }
   // sonuç bağlantısı doğrudan açılınca (öğretmen WhatsApp’taki bağlantıya dokundu)
   function hwResultOpen(code) {
@@ -939,18 +1060,18 @@
   }
 
   // ---------- yönlendirme ----------
-  homeBtn.addEventListener('click', () => leave(home));
+  homeBtn.addEventListener('click', goBack);
   const route = () => { const h = location.hash || '', m = h.match(/^#d-([0-9A-Za-z]+)$/), o = h.match(/^#o-([0-9A-Za-z]+)$/), r = h.match(/^#r-([0-9A-Za-z]+)$/); if (m) openCode(m[1]); else if (o) hwOpen(o[1]); else if (r) hwResultOpen(r[1]); else home(); };
   window.addEventListener('hashchange', route);
-  // mağaza uygulaması (Android): geri tuşu açık kutuyu kapatır; tur sürüyorsa önce sorar; başka ekrandan ana sayfaya döner; ana sayfada uygulamadan çıkar
+  // mağaza uygulaması (Android): geri tuşu açık kutuyu kapatır; tur sürüyorsa önce sorar; başka ekrandan bir öncekine ya da Oyna’ya döner; Oyna’da uygulamadan çıkar
   try {
     const capApp = plug('App');
     if (capApp && capApp.addListener) capApp.addListener('backButton', () => {
       const cancel = document.querySelector('.ovl [data-cancel]'); if (cancel) { cancel.click(); return; }
-      if (!atHome) leave(home); else if (capApp.exitApp) capApp.exitApp();
+      if (!atHome) goBack(); else if (capApp.exitApp) capApp.exitApp();
     });
   } catch (e) { /* tarayıcıda App eklentisi yoktur */ }
-  LANG = pickLang(); applyLang(); route();
+  $('deco').innerHTML = DECO; LANG = pickLang(); applyLook(); applyLang(); route();
   remSchedule(); // hatırlatma açıksa önümüzdeki günler yeniden kurulur (dil ve o günün tekrarı hesaba katılır)
   // testler için
   window.CT_APP = { statusOf, histFrom, summary, dailyKeys, t, get S() { return S; } };

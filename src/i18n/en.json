@@ -10,11 +10,12 @@
   },
   "app": {
     "title": "Times Tables",
-    "intro": "Solve your tables, colour in the squares and challenge a friend.",
     "home": "Home",
     "lang": "Language",
     "getApp": "Get the app",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "back": "Back",
+    "ok": "OK"
   },
   "region": {
     "name": "Region {g}",
@@ -23,12 +24,6 @@
     "list": "Region {list}"
   },
   "map": {
-    "empty": "Facts you answer in tests, rematches or the daily review are coloured here.",
-    "practice": "Practise my tricky facts",
-    "practiceCount": {
-      "one": "{n} fact",
-      "other": "{n} facts"
-    },
     "move": "Move my table or show it to my teacher",
     "reset": "Reset my table",
     "resetSure": "Are you sure? Yes, reset my table"
@@ -79,21 +74,29 @@
     "mine": "My tables",
     "small": "2s – 10s",
     "big": "11s – 20s",
-    "tap": "Tap a table to see its facts, practise or take a test.",
     "onTarget": "On target {n} / {m}",
     "practice": "Practise",
-    "practiceSub": {
-      "one": "{n} fact not on target yet",
-      "other": "{n} facts not on target yet"
-    },
-    "practiceAll": "all on target · review",
+    "practiceAll": "all on target, review",
     "exam": "Test",
     "examSub": "{n} questions",
-    "full": "The whole 20 × 20 table",
-    "fullTitle": "The 20 × 20 table",
+    "fullTitle": "20 × 20 table",
     "fullNote": "Tap the number at the start of a row to open that table.",
-    "colors": "What do the colours mean?",
-    "back": "My tables"
+    "back": "My tables",
+    "tapF": "Tap a flower to practise it.",
+    "tapC": "Tap a table to practise it.",
+    "meanF": "What do the petals mean?",
+    "meanC": "What do the colours mean?",
+    "meanText": "Each petal is one fact. When every petal is open, the flower is complete.",
+    "st0": "Not asked yet",
+    "stYR": "Took a while or to practise",
+    "leftF": {
+      "one": "{n} petal left",
+      "other": "{n} petals left"
+    },
+    "leftC": {
+      "one": "{n} fact left",
+      "other": "{n} facts left"
+    }
   },
   "status": {
     "g": "Memorised for good",
@@ -118,28 +121,19 @@
   },
   "daily": {
     "title": "Daily review",
-    "desc": {
-      "one": "{n} fact · due ones and new ones",
-      "other": "{n} facts · due ones and new ones"
-    },
-    "start": "Start",
     "done": "You have done today’s review.",
-    "again": "Do it again",
     "label": "Daily review",
     "endTitle": "Daily review done!",
     "endText": "New facts will come tomorrow. Facts you answer at memory speed are asked once more on another day; answer them quickly then too and they are memorised for good."
   },
   "mode": {
     "exam": "Test",
-    "examSub": "{n} questions · your table at the end",
     "duel": "Rematch",
-    "duelSub": "{n} questions · race a friend",
     "code": "I have a code"
   },
   "usr": {
     "who": "Who’s playing?",
     "add": "Add a player",
-    "edit": "Edit",
     "addText": "If your brother or sister plays too, add a player for them. Each player’s table, daily review, homework and typing speed are kept separately.",
     "first": "Nickname of the player so far",
     "firstNew": "Nickname of the first player",
@@ -152,24 +146,22 @@
     "del": "Delete",
     "delSure": "Are you sure? Yes, delete",
     "errEmpty": "The nickname can’t be empty.",
-    "errSame": "Two players can’t have the same nickname."
+    "errSame": "Two players can’t have the same nickname.",
+    "me": "You",
+    "editNames": "Edit nicknames",
+    "editName": "Edit my nickname",
+    "setName": "Write my nickname",
+    "resetOf": "Reset the table of the current player ({name})"
   },
   "set": {
     "tables": "Tables",
-    "all": "All",
     "ops": "Questions",
-    "op": {
-      "x": "× Multiplication",
-      "e": "? Missing factor",
-      "d": "÷ Division"
-    },
     "opName": {
       "x": "multiplication",
       "e": "missing factor",
       "d": "division"
     },
     "tablesLabel": "Tables",
-    "errTable": "Choose at least one table and one question type.",
     "name": "Your nickname",
     "name2": "Your friend’s nickname",
     "namePh": "Nickname",
@@ -179,7 +171,6 @@
     "upTo10": "up to 10",
     "upTo20": "up to 20",
     "upToLabel": "Up to which number?",
-    "sel": "Your choice",
     "change": "Change"
   },
   "warm": {
@@ -205,12 +196,14 @@
     "fbG": "As fast as memory!",
     "fbH": "Correct!",
     "fbY": "Correct, it took a while.",
-    "fbSkip": "It is {a}. Next time!",
-    "fbWrong": "You wrote {v} · it is {a}",
+    "fbSkip": "No problem, let’s look at it together.",
+    "fbWrong": "Let’s look at it together.",
     "fbWarmOk": "OK!",
     "next": "Next",
     "hintTitle": "One way:",
-    "sec": "s"
+    "sec": "s",
+    "you": "You wrote",
+    "right": "Correct answer"
   },
   "leave": {
     "title": "Leave this round?",
@@ -236,14 +229,11 @@
     "hd": "{p} ÷ {t} = ? means {t} × ? = {p}."
   },
   "exam": {
-    "title": "Test",
-    "desc": "{n} questions. There is no time limit; how fast you answer shows whether you knew it from memory or worked it out.",
     "msgHigh": "Excellent!",
     "msgMid": "You’re doing well!",
     "msgLow": "A good start!",
     "correct": "/ {n} correct",
     "points": "{p} points (out of {max})",
-    "thisExam": "In this test",
     "redo": "Let’s practise:",
     "faster": "Let’s speed up:",
     "memo": "Let’s memorise",
@@ -251,12 +241,15 @@
     "times": "{n} times",
     "allGood": "You reached the goal in every fact.",
     "practice": "Practise these facts",
-    "practiceSub": "{n} facts · in rounds of {b}",
     "sendNote": "You can send it to your teacher, a friend or someone in your family. When WhatsApp opens, you choose who gets it.",
     "shareNote": "You can send it to your teacher, a friend or someone in your family. On the share screen, you choose where it goes.",
     "share": "Send my result",
     "again": "New test",
-    "warmNote": "Your typing allowance: {s} s"
+    "warmNote": "Your typing allowance: {s} s",
+    "sum": "Summary",
+    "table": "Table",
+    "askName": "Write your nickname so the person who gets the result knows it is you.",
+    "noName": "Send without a nickname"
   },
   "report": {
     "head": "Times tables test",
@@ -329,7 +322,8 @@
     "handoff": "Pass the phone to your friend. {name} has finished; you will both see the scores at the end of the round.",
     "ready": "I’m ready, start",
     "rematchNear": "Rematch ({name} starts this time)",
-    "allow": "Typing allowance: {a} {s0} s · {b} {s1} s"
+    "allow": "Typing allowance: {a} {s0} s · {b} {s1} s",
+    "pick": "Choose tables"
   },
   "code": {
     "title": "I have a code",
@@ -355,7 +349,9 @@
     "viewDate": "Code date: {d}",
     "viewNote": "Viewing does not change the table on this device.",
     "counts": "Memorised for good {g} · memorised {n} · worked out {h} · took a while {y} · to practise {r}",
-    "send": "Send my table"
+    "send": "Send my table",
+    "tabSend": "Send",
+    "tabLoad": "Load a code"
   },
   "share": {
     "app": "Another app",
@@ -373,19 +369,14 @@
     "snd": "Sound",
     "vib": "Vibration",
     "rem": "Daily reminder",
-    "on": "on",
-    "off": "off",
     "time": "Reminder time",
-    "remNote": "A notification comes at this time every day. If you have already done that day’s review, it doesn’t come.",
     "denied": "Notifications are not allowed. You can allow them for Tabloom in your phone’s settings.",
-    "warmNow": "Based on your typing speed, {s} s is added to the time limits.",
     "rewarm": "Measure my typing speed again"
   },
   "rem": {
     "body": "Today’s times tables round is waiting for you."
   },
   "hw": {
-    "teacherLink": "I’m a teacher: set homework",
     "hubTitle": "Teacher",
     "hubText": "Send times tables homework to your students; their results come back to you as messages. Your homework and the results are kept only on this device.",
     "new": "Set new homework",
@@ -406,8 +397,8 @@
     "goal": "Goal",
     "goalNone": "No goal",
     "goalN": "At least {n} correct",
-    "due": "Due date (optional)",
-    "wa": "Your WhatsApp number (optional)",
+    "due": "Due date",
+    "wa": "Your WhatsApp number",
     "waPh": "With country code, e.g. 447xxxxxxxxx",
     "waNote": "If you add it, your students send their results straight to you. The number is inside the homework link, so anyone who gets the link can see it.",
     "create": "Create homework",
@@ -491,6 +482,57 @@
     "clearSure": "Are you sure? Yes, delete the results",
     "backList": "Back to the list",
     "sentOn": "sent on: {d}",
-    "addToList": "Add to my results"
+    "addToList": "Add to my results",
+    "step": "{a}/3 · {title}",
+    "optional": "Due date and WhatsApp (optional)"
+  },
+  "tab": {
+    "label": "Main menu",
+    "play": "Play",
+    "tables": "Tables",
+    "user": "Players",
+    "prefs": "Settings"
+  },
+  "home": {
+    "garden": "Your garden: each flower is a table",
+    "who": "Playing: {name}. Open the players page",
+    "firstF": "Your flowers open as you solve.",
+    "firstC": "Your squares fill with colour as you solve.",
+    "waiting": {
+      "one": "{n} fact is waiting for you",
+      "other": "{n} facts are waiting for you"
+    },
+    "duelSub": "Race a friend",
+    "hard": "My tricky facts"
+  },
+  "pick": {
+    "title": "Which tables shall we practise?",
+    "titleHw": "Tables",
+    "all": "Select all",
+    "none": "Clear all",
+    "last": "Last time: {list}",
+    "sel": "Your tables: {list}",
+    "first": "Choose a table first",
+    "firstSub": "Tap one of the tables above.",
+    "mixed": "mixed questions",
+    "ops": "Which questions?",
+    "op": {
+      "x": "Multiplication",
+      "e": "Missing factor",
+      "d": "Division"
+    }
+  },
+  "look": {
+    "title": "Look",
+    "f": "Garden",
+    "c": "Classic",
+    "tone": "Light or dark",
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "Same as phone"
+  },
+  "about": {
+    "btn": "Share and contact",
+    "contact": "Write to us:"
   }
 }

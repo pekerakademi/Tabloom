@@ -12,7 +12,8 @@ def check(name, ok, info=''):
 KEY = 'pk-carpim-v1'
 store = f"JSON.parse(localStorage.getItem('{KEY}'))"
 T = "Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5)"
-bar = "[...document.querySelectorAll('#ubar [data-u]')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' ')"
+TU, TP = '#tabs [data-tab="user"]', '#tabs [data-tab="play"]'
+bar = "[...document.querySelectorAll('#ubar [data-u]')].map((b) => (b.querySelector('span:last-child') || b).textContent + (b.classList.contains('on') ? '*' : '')).join(' ')"
 fit = "document.documentElement.scrollWidth <= innerWidth"
 
 async def ans(pg):  # ekrandaki soruyu ya da ısınma sayısını doğru cevapla
@@ -41,7 +42,7 @@ async def main():
         await pg.goto(STORE)
         await pg.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{ f: {{ '7x8': [['g', 20, {T} - 3], ['g', 18, {T} - 1]], '6x7': [['r', 0, {T} - 1]] }}, name: 'Ela', warm: {{ day: {T}, a: 4, k: 1 }}, daily: {{ day: {T} }}, snd: false, rem: true, remT: '23:59', upTo: 10, tables: [6, 7], ops: ['x'], tname: 'Peker Hoca' }}))")
         await pg.goto(STORE); await pg.wait_for_selector('#exam'); await pg.wait_for_timeout(150)
-        check('tek kullanıcıda seçim satırı yok, ekle düğmesi var', await pg.locator('#ubar').count() == 0 and await pg.inner_text('#uadd') == '+ Kullanıcı ekle')
+        check('oynayanın adı Oyna ekranında', 'Ela' in await pg.inner_text('#who')); await pg.click(TU); check('tek kullanıcı ve ekle düğmesi', await pg.evaluate(bar) == 'Ela*' and await pg.inner_text('#uadd') == 'Kullanıcı ekle')
         check('tekrar yapıldı: bugünkü bildirim yok', len((await pg.evaluate('window.__sched'))[-1]) == 13)
         await pg.screenshot(path=f'{OUT}/kul_1_ana.png')
         await pg.click('#uadd'); check('ilk kullanıcının rumuzu hazır geliyor', await pg.input_value('#u0') == 'Ela', await pg.inner_text('label[for=u0]'))
@@ -54,18 +55,20 @@ async def main():
         check('kardeşin tekrarı duruyor: bugünkü bildirim geliyor', len((await pg.evaluate('window.__sched'))[-1]) == 14)
         await pg.screenshot(path=f'{OUT}/kul_3_iki.png'); check('taşma yok', await pg.evaluate(fit))
         # Kerem sınava girer: kendi ısınması, kendi tablosu
-        await pg.click('#exam'); check('sınavda ad yazılmıyor, kullanıcı seçiliyor', await pg.locator('#nm[type=hidden]').count() == 1 and await pg.evaluate(bar) == 'Ela Kerem*'); await pg.screenshot(path=f'{OUT}/kul_4_sinav.png')
+        await pg.click(TP); check('Oyna ekranında Kerem', 'Kerem' in await pg.inner_text('#who')); await pg.click('#exam'); check('sınavda ad sorulmuyor, seçim boş', await pg.locator('#nm').count() == 0 and await pg.locator('.pk.on').count() == 0); await pg.click('.pk[data-v="4"]'); await pg.screenshot(path=f'{OUT}/kul_4_sinav.png')
         await pg.click('#go'); check('Kerem için ısınma', await pg.locator('.task').count() == 1 and 'Kerem' in await pg.inner_text('.qtop')); await finish(pg); await pg.click('#go'); n, top = await finish(pg); check('sınav 20 soru', n == 20, top)
         S = await pg.evaluate(store); check('cevaplar yalnız Kerem’e yazıldı', len(S['f']) > 5 and sorted(next(u for u in S['us'] if u['nm'] == 'Ela')['d']['f']) == ['6x7', '7x8'], len(S['f']))
         # Ela’ya geç: tablo ve ölçüm geri gelir; ısınma sorulmaz
-        await pg.click('#hm'); await pg.click('#ubar [data-u]:not(.on)'); S = await pg.evaluate(store); check('Ela’ya geçince kendi tablosu', sorted(S['f']) == ['6x7', '7x8'] and S['warm']['a'] == 4 and S['tables'] == [6, 7], await pg.evaluate(bar))
-        await pg.goto(STORE); check('yeniden açılınca son kullanıcı', await pg.evaluate(bar) == 'Ela* Kerem')
+        await pg.click(TU); await pg.click('#ubar [data-u]:not(.on)'); S = await pg.evaluate(store); check('Ela’ya geçince kendi tablosu', sorted(S['f']) == ['6x7', '7x8'] and S['warm']['a'] == 4 and S['tables'] == [6, 7], await pg.evaluate(bar))
+        await pg.goto(STORE); check('yeniden açılınca son kullanıcı', 'Ela' in await pg.inner_text('#who'))
         await pg.click('#prac'); check('Ela’da ısınma yok, çalışmada adı görünüyor', await pg.locator('.task').count() == 0 and 'Ela' in await pg.inner_text('.qtop')); await finish(pg)
-        # kurulum ekranında geçiş
-        await pg.goto(STORE); await pg.click('#exam'); await pg.click('#ubar [data-u]:not(.on)'); check('sınav ekranında geçiş', await pg.evaluate(bar) == 'Ela Kerem*' and await pg.input_value('#nm') == 'Kerem'); await pg.click('#ubar [data-u]:not(.on)')
+        # görünüm her kullanıcının kendisinindir
+        look = '[document.documentElement.dataset.look, document.documentElement.dataset.tone].join(" ")'
+        await pg.goto(STORE); await pg.click('#tabs [data-tab="prefs"]'); await pg.click('#lk [data-v="c"]'); await pg.click('#tone [data-v="d"]'); l1 = await pg.evaluate(look); await pg.click(TU); await pg.click('#ubar [data-u]:not(.on)'); l2 = await pg.evaluate(look); await pg.screenshot(path=f'{OUT}/kul_10_gorunum.png'); await pg.click('#ubar [data-u]:not(.on)'); l3 = await pg.evaluate(look)
+        check('görünüm kullanıcıya ait', [l1, l2, l3] == ['c dark', 'f light', 'c dark'], (l1, l2, l3))
         # aynı telefonda rövanş: ikinci oyuncu hazır gelir, ölçümü kayıtlı olduğu için ısınma istenmez
         await pg.goto(STORE); await pg.click('#duel'); await pg.click('#wh [data-v="yakin"]'); check('rövanşta ikinci rumuz hazır', await pg.input_value('#n1') == 'Kerem'); await pg.screenshot(path=f'{OUT}/kul_5_rovans.png')
-        await pg.click('#go'); await finish(pg); await pg.click('#go'); check('Kerem ısınmadan başlıyor', await pg.locator('.task').count() == 0 and 'Kerem' in await pg.inner_text('.qtop')); await finish(pg); check('rövanş sonucu', await pg.locator('.vs').count() == 1)
+        await pg.click('#go'); await pg.click('#prev'); await pg.click('#go'); await finish(pg); await pg.click('#go'); check('Kerem ısınmadan başlıyor', await pg.locator('.task').count() == 0 and 'Kerem' in await pg.inner_text('.qtop')); await finish(pg); check('rövanş sonucu', await pg.locator('.vs').count() == 1)
         # ödev bağlantısı: seçim satırı ve kullanıcı başına ayrı deneme
         code = await pg.evaluate(f"CT.encodeHW({{ id: 'abc123', upTo: 10, tables: [2, 3], ops: ['x'], n: 10, goal: 8, due: 0, made: {T}, title: 'Deneme', teacher: 'Peker Hoca', wa: '' }})")
         await pg.goto(STORE + '#o-' + code); await pg.reload(); check('ödevde kim oynuyor', await pg.evaluate(bar) == 'Ela* Kerem'); await pg.screenshot(path=f'{OUT}/kul_6_odev.png')
@@ -74,15 +77,15 @@ async def main():
         d = await pg.evaluate("(() => { const D = { upTo: 10, tables: [2, 3], ops: ['x'], n: 15, names: ['Defne', 'Ela'], wins: [0, 0], al: [0, 0], last: null, cur: { seed: 5, by: 0, ans: '10a'.repeat(15) } }; return CT.encode(D); })()")
         await pg.goto(STORE); await pg.goto(STORE + '#d-' + d); await pg.reload(); check('davette adı geçen kullanıcıya geçildi', (await pg.evaluate('CT_APP.S.name')) == 'Ela' and await pg.locator('#ubar').count() == 0)
         # üçüncü kullanıcı, ad değiştirme, silme
-        await pg.goto(STORE); await pg.click('#uadd'); check('üçüncüde yalnız yeni rumuz', await pg.locator('#u0').count() == 0); await pg.fill('#u1', 'kerem'); await pg.click('#go'); check('kayıtlı rumuz uyarısı', bool(await pg.inner_text('#err'))); await pg.fill('#u1', '<b>Çok Uzun Rumuz</b>'); await pg.click('#go'); await pg.wait_for_selector('#ubar'); check('üç kullanıcı, taşma yok', await pg.evaluate(fit), await pg.evaluate(bar))
+        await pg.goto(STORE); await pg.click(TU); await pg.click('#uadd'); check('üçüncüde yalnız yeni rumuz', await pg.locator('#u0').count() == 0); await pg.fill('#u1', 'kerem'); await pg.click('#go'); check('kayıtlı rumuz uyarısı', bool(await pg.inner_text('#err'))); await pg.fill('#u1', '<b>Çok Uzun Rumuz</b>'); await pg.click('#go'); await pg.wait_for_selector('#ubar'); check('üç kullanıcı, taşma yok', await pg.evaluate(fit), await pg.evaluate(bar))
         await pg.screenshot(path=f'{OUT}/kul_7_uc.png'); await pg.click('#uedit'); await pg.screenshot(path=f'{OUT}/kul_8_duzenle.png')
-        f = pg.locator('[data-n]'); await f.nth(0).fill('Kerem'); await pg.click('#go'); check('aynı ada izin yok', bool(await pg.inner_text('#err'))); await f.nth(0).fill('Elif'); await f.nth(2).fill('Can'); await pg.click('#go'); await pg.wait_for_selector('#exam'); check('adlar değişti', await pg.evaluate(bar) == 'Elif Kerem Can*', await pg.evaluate(bar))
+        f = pg.locator('[data-n]'); await f.nth(0).fill('Kerem'); await pg.click('#go'); check('aynı ada izin yok', bool(await pg.inner_text('#err'))); await f.nth(0).fill('Elif'); await f.nth(2).fill('Can'); await pg.click('#go'); await pg.wait_for_selector('#uadd'); check('adlar değişti', await pg.evaluate(bar) == 'Elif Kerem Can*', await pg.evaluate(bar))
         await pg.click('#uedit'); d3 = pg.locator('[data-del]').nth(2); await d3.click(); check('silmeden önce soruyor', (await d3.inner_text()).startswith('Emin') and await pg.evaluate("CT_APP.S.us.length") == 3, await d3.inner_text()); await d3.click(); check('oynayan silinince başkasına geçilir', await pg.evaluate("CT_APP.S.us.length") == 2 and await pg.evaluate('CT_APP.S.name') == 'Elif')
-        d2 = pg.locator('[data-del]').nth(1); await d2.click(); await d2.click(); await pg.wait_for_selector('#exam'); S = await pg.evaluate(store); check('tek kullanıcı kalınca eski düzen', 'us' not in S and S['name'] == 'Elif' and '7x8' in S['f'] and await pg.locator('#ubar').count() == 0)
+        d2 = pg.locator('[data-del]').nth(1); await d2.click(); await d2.click(); await pg.wait_for_selector('#uadd'); S = await pg.evaluate(store); check('tek kullanıcı kalınca eski düzen', 'us' not in S and S['name'] == 'Elif' and '7x8' in S['f'] and await pg.evaluate(bar) == 'Elif*')
         await ctx.close()
         # İngilizce, 6 kullanıcı sınırı
         ctx = await b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='en-US'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e)))
-        await pg.goto(STORE); await pg.click('#uadd'); await pg.fill('#u0', 'Mia'); await pg.fill('#u1', 'Leo'); await pg.click('#go')
+        await pg.goto(STORE); await pg.click(TU); await pg.click('#uadd'); await pg.fill('#u0', 'Mia'); await pg.fill('#u1', 'Leo'); await pg.click('#go')
         for nm in ('Ava', 'Noah', 'Emma', 'Liam'): await pg.click('#uadd'); await pg.fill('#u1', nm); await pg.click('#go')
         check('en: altı kullanıcı, ekle düğmesi kalkar', await pg.locator('#uadd').count() == 0 and await pg.evaluate(fit), await pg.evaluate(bar)); await pg.screenshot(path=f'{OUT}/kul_9_en.png')
         await b.close()

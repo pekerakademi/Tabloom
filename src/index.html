@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-look="f" data-tone="light">
 <head>
 <meta charset="utf-8">
 <!--@@VIEWPORT@@-->
@@ -10,12 +10,13 @@
 /*@@CSS@@*/
 </style>
 </head>
-<body>
+<body data-pg="tab">
+<div id="deco" aria-hidden="true"></div>
 <div class="wrap">
-  <header><span class="logo" id="logo"></span><span class="hright"><select class="langsel" id="langSel" hidden></select><button class="hbtn" id="homeBtn" type="button" hidden></button></span></header>
+  <header><button class="bk" id="homeBtn" type="button"></button><h2 id="ttl"></h2></header>
   <main id="app"></main>
-  <footer id="foot"></footer>
 </div>
+<nav id="tabs" hidden></nav>
 <script>
 /*@@CONFIG@@*/
 </script>

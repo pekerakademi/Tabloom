@@ -21,7 +21,7 @@ function page(profile) {
   // store/fonts/lora.css varsa yerel dosyayı kullanır, yoksa Georgia/Times yedeğiyle açılır.
   const fonts = profile === 'store'
     ? (fs.existsSync(R('store/fonts/lora.css')) ? '<link rel="stylesheet" href="fonts/lora.css">' : '')
-    : '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,700&display=swap" rel="stylesheet">';
+    : '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@800&family=Lora:wght@400;600;700&display=swap" rel="stylesheet">';
   const viewport = profile === 'store'
     ? '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
     : '<meta name="viewport" content="width=device-width, initial-scale=1">';

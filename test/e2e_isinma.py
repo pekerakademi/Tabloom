@@ -24,6 +24,8 @@ async def run(pg, waits=(0, 0, 0, 0), wrong=()):
             hots.append(await typ(pg, v if i not in wrong else str(int(v) + 1 if int(v) % 10 < 9 else int(v) - 1)))
             await pg.wait_for_timeout(1350 if i in wrong else 600)
     return tops, hots
+async def start(pg): await pg.click('#exam'); await pg.click('.pk[data-v="4"]'); await pg.click('#go')
+async def prefs(pg): await pg.click('#tabs [data-tab="prefs"]')
 warmS = 'JSON.stringify(CT_APP.S.warm || null)'
 
 async def main():
@@ -33,8 +35,8 @@ async def main():
         for lang, loc in (('tr', 'tr-TR'), ('en', 'en-US')):
             ctx = await b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2, is_mobile=True, has_touch=True, locale=loc)
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e)))
-            await pg.goto(STORE); check(lang + ' ölçüm yokken ayarlarda düğme yok', await pg.locator('#rewarm').count() == 0)
-            await pg.click('#exam'); await pg.click('#go'); await pg.wait_for_selector('.task')
+            await pg.goto(STORE); await prefs(pg); check(lang + ' ölçüm yokken ayarlarda düğme yok', await pg.locator('#rewarm').count() == 0); await pg.goto(STORE)
+            await start(pg); await pg.wait_for_selector('.task')
             fit = await pg.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"); bot = await pg.evaluate("Math.round(document.querySelector('.why').getBoundingClientRect().bottom)")
             check(lang + ' yönerge ve tuşlar 360×640 ekrana sığıyor', bot <= 640, f'{bot} {fit}')
             await pg.screenshot(path=f'{OUT}/isinma_{lang}_deneme.png')
@@ -49,22 +51,22 @@ async def main():
             # sıklık: (kaçıncı ölçüm, kaç gün önce) → bugün ısınma var mı; k yoksa eski kayıt (sıradaki ölçüm bir hafta sonra)
             for k, ago, want in ((1, 0, 0), (1, 1, 1), (2, 6, 0), (2, 7, 1), (3, 29, 0), (3, 30, 1), (9, 29, 0), (9, 31, 1), (None, 1, 0), (None, 7, 1)):
                 await pg.evaluate("([k, ago]) => { const T = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); const w = { day: T - ago, a: 7 }; if (k) w.k = k; CT_APP.S.warm = w; localStorage.setItem('pk-carpim-v1', JSON.stringify(CT_APP.S)); }", [k, ago])
-                await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await pg.wait_for_selector('#keys')
+                await pg.goto(STORE); await start(pg); await pg.wait_for_selector('#keys')
                 check(f'sıklık: ölçüm {k}, {ago} gün önce → {"ısınma" if want else "doğrudan sınav"}', await pg.locator('.task').count() == want)
             # zamanı gelen ölçüm yetersiz kalırsa önceki değer geçerli, sayaç ilerlemez
             await run(pg, (0, 0, 0, 0), wrong=(1, 2)); await pg.wait_for_selector('#go'); w = await pg.evaluate('CT_APP.S.warm'); check('zamanı gelen ama yetersiz ölçüm: önceki değer kalır', w['a'] == 7 and 'k' not in w, w)
-            await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await run(pg); await pg.wait_for_selector('#go'); w = await pg.evaluate('CT_APP.S.warm'); check('yenilenen ölçüm sayılıyor', w['k'] == 3 and w['a'] <= 3, w)
+            await pg.goto(STORE); await start(pg); await run(pg); await pg.wait_for_selector('#go'); w = await pg.evaluate('CT_APP.S.warm'); check('yenilenen ölçüm sayılıyor', w['k'] == 3 and w['a'] <= 3, w)
             # ayarlardan yeniden ölçme: yavaş yazınca pay artar, ana sayfaya dönülür
-            await pg.goto(STORE); print('   ayarlar:', (await pg.inner_text('#prefs')).replace('\n', ' / '))
+            await pg.goto(STORE); await prefs(pg); print('   ayarlar:', (await pg.inner_text('#prefs')).replace('\n', ' / '))
             await pg.locator('#prefs').screenshot(path=f'{OUT}/isinma_ayarlar.png')
             await pg.click('#rewarm'); await run(pg, (0, 2300, 2300, 2300)); await pg.wait_for_selector('#go')
             print('   sonuç:', (await pg.inner_text('main')).replace('\n', ' / ')); w = await pg.evaluate('CT_APP.S.warm'); check('yeniden ölçme kaydedildi', 8 <= w['a'] <= 20 and w['k'] == 4, w)
-            await pg.click('#go'); check('ana sayfaya dönüldü', await pg.locator('#exam').count() == 1)
+            await pg.click('#go'); check('Ayarlar’a dönüldü', await pg.locator('#prefs').count() == 1)
             # yetersiz ölçüm: üç ölçümün ikisi iki kez yanlış → eski değer kalır
             before = await pg.evaluate(warmS); await pg.click('#rewarm'); await run(pg, (0, 0, 0, 0), wrong=(1, 2)); await pg.wait_for_selector('#go')
             print('   sonuç:', (await pg.inner_text('main')).replace('\n', ' / ')); check('yetersiz ölçüm eskiyi bozmuyor', await pg.evaluate(warmS) == before)
             # ilk kullanımda yetersiz ölçüm: kaydedilmez, sınav yine başlar
-            await pg.evaluate("localStorage.clear()"); await pg.goto(STORE); await pg.click('#exam'); await pg.click('#go'); await run(pg, (0, 0, 0, 0), wrong=(2, 3)); await pg.wait_for_selector('#go')
+            await pg.evaluate("localStorage.clear()"); await pg.goto(STORE); await start(pg); await run(pg, (0, 0, 0, 0), wrong=(2, 3)); await pg.wait_for_selector('#go')
             check('ilk ölçüm yetersizse kaydedilmiyor', await pg.evaluate(warmS) == 'null'); await pg.click('#go'); check('sınav yine başlıyor', await pg.locator('#skip').count() == 1)
             await ctx.close()
         await b.close()

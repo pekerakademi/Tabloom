@@ -62,10 +62,14 @@ Isınma daha anlaşılır oldu: ne yapılacağı artık sayının hemen üstünd
 
 ```
 <en-US>
-Brothers and sisters can now have their own player on the same device: separate table, daily review and typing speed. The warm-up is clearer and comes much less often.
+A new look: your tables are now a garden, and each petal opens as you learn a fact. Prefer the old look or dark mode? Choose it in Settings.
+Pages open from the buttons at the bottom, and choosing tables is easier. When an answer is wrong, you see what you wrote next to the correct answer.
+Brothers and sisters can each have their own player.
 </en-US>
 <tr-TR>
-Kardeşler için kullanıcı ekleme geldi: aynı cihazda herkesin tablosu, günün tekrarı ve yazma hızı ayrı tutulur. Isınma daha anlaşılır oldu ve artık çok daha seyrek geliyor.
+Yeni görünüm: tabloların artık bir bahçe, ezberlediğin her işlem bir yaprak açıyor. Eski görünümü ya da koyu renkleri Ayarlar’dan seçebilirsin.
+Sayfalar alttaki düğmelerle açılıyor, tablo seçmek kolaylaştı. Yanlış cevapta yazdığın sayı ile doğrusu yan yana duruyor.
+Kardeşler için kullanıcı ekleme geldi.
 </tr-TR>
 ```
 

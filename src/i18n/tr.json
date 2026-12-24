@@ -10,11 +10,12 @@
   },
   "app": {
     "title": "Çarpım Tablosu",
-    "intro": "Tablolarını çöz, karelerini boya, arkadaşınla rövanş yap.",
     "home": "Ana sayfa",
     "lang": "Dil",
     "getApp": "Uygulamayı indir",
-    "privacy": "Gizlilik"
+    "privacy": "Gizlilik",
+    "back": "Geri",
+    "ok": "Tamam"
   },
   "region": {
     "name": "Bölge {g}",
@@ -23,12 +24,6 @@
     "list": "Bölge {list}"
   },
   "map": {
-    "empty": "Sınav, rövanş ya da günün tekrarında çözdüğün işlemler burada renklenir.",
-    "practice": "Zorlandıklarımı çalış",
-    "practiceCount": {
-      "one": "{n} işlem",
-      "other": "{n} işlem"
-    },
     "move": "Tablomu taşı ya da öğretmene göster",
     "reset": "Tablomu sıfırla",
     "resetSure": "Emin misin? Evet, tablomu sıfırla"
@@ -79,21 +74,29 @@
     "mine": "Tablolarım",
     "small": "2’ler – 10’lar",
     "big": "11’ler – 20’ler",
-    "tap": "Bir tabloya dokun: işlemlerini gör, çalış ya da sınav ol.",
     "onTarget": "Hedefte {n} / {m}",
     "practice": "Çalış",
-    "practiceSub": {
-      "one": "hedefte olmayan {n} işlem",
-      "other": "hedefte olmayan {n} işlem"
-    },
-    "practiceAll": "hepsi hedefte · tekrar et",
+    "practiceAll": "hepsi hedefte, tekrar et",
     "exam": "Sınav",
     "examSub": "{n} soru",
-    "full": "20 × 20 tablonun tamamı",
     "fullTitle": "20 × 20 tablo",
     "fullNote": "Satır başındaki sayıya dokunarak o tablonun sayfasını aç.",
-    "colors": "Renkler ne anlatıyor?",
-    "back": "Tablolarım"
+    "back": "Tablolarım",
+    "tapF": "Çalışmak için bir çiçeğe dokun.",
+    "tapC": "Çalışmak için bir tabloya dokun.",
+    "meanF": "Yapraklar ne demek?",
+    "meanC": "Renkler ne demek?",
+    "meanText": "Her yaprak bir işlem. Yaprakların hepsi açılınca çiçek tamamlanır.",
+    "st0": "Henüz sorulmadı",
+    "stYR": "Uzun sürdü ya da tekrar edilecek",
+    "leftF": {
+      "one": "{n} yaprak kaldı",
+      "other": "{n} yaprak kaldı"
+    },
+    "leftC": {
+      "one": "{n} işlem kaldı",
+      "other": "{n} işlem kaldı"
+    }
   },
   "status": {
     "g": "Kalıcı ezber",
@@ -118,28 +121,19 @@
   },
   "daily": {
     "title": "Günün tekrarı",
-    "desc": {
-      "one": "{n} işlem · zamanı gelenler ve yeniler",
-      "other": "{n} işlem · zamanı gelenler ve yeniler"
-    },
-    "start": "Başla",
     "done": "Bugünkü tekrarı yaptın.",
-    "again": "Yeniden yap",
     "label": "Günün tekrarı",
     "endTitle": "Günün tekrarı bitti!",
     "endText": "Yarın yeni işlemler gelecek. Ezber hızında yaptığın işlemler başka bir gün bir kez daha sorulur; o gün de hızlı yaparsan kalıcı olur."
   },
   "mode": {
     "exam": "Sınav",
-    "examSub": "{n} soru · sonunda tablon çıkar",
     "duel": "Rövanş",
-    "duelSub": "{n} soru · arkadaşınla yarış",
     "code": "Kodum var"
   },
   "usr": {
     "who": "Kim oynuyor?",
     "add": "Kullanıcı ekle",
-    "edit": "Düzenle",
     "addText": "Kardeşin de oynuyorsa ona ayrı bir kullanıcı aç. Her kullanıcının tablosu, günün tekrarı, ödevleri ve yazma hızı ayrı tutulur.",
     "first": "Şimdiye kadar oynayanın rumuzu",
     "firstNew": "Birinci kullanıcının rumuzu",
@@ -152,24 +146,22 @@
     "del": "Sil",
     "delSure": "Emin misin? Evet, sil",
     "errEmpty": "Rumuz boş olmasın.",
-    "errSame": "İki kullanıcının rumuzu aynı olmasın."
+    "errSame": "İki kullanıcının rumuzu aynı olmasın.",
+    "me": "Sen",
+    "editNames": "Rumuzları düzenle",
+    "editName": "Rumuzumu düzenle",
+    "setName": "Rumuzumu yaz",
+    "resetOf": "Oynayanın ({name}) tablosunu sıfırla"
   },
   "set": {
     "tables": "Tablolar",
-    "all": "Hepsi",
     "ops": "Sorular",
-    "op": {
-      "x": "× Çarpma",
-      "e": "? Eksik çarpan",
-      "d": "÷ Bölme"
-    },
     "opName": {
       "x": "çarpma",
       "e": "eksik çarpan",
       "d": "bölme"
     },
     "tablesLabel": "Tablolar",
-    "errTable": "En az bir tablo ve bir soru türü seç.",
     "name": "Rumuzun",
     "name2": "Arkadaşının rumuzu",
     "namePh": "Takma ad",
@@ -179,7 +171,6 @@
     "upTo10": "10’a kadar",
     "upTo20": "20’ye kadar",
     "upToLabel": "Kaça kadar sorulsun?",
-    "sel": "Seçimin",
     "change": "Değiştir"
   },
   "warm": {
@@ -205,12 +196,14 @@
     "fbG": "Ezber gibi hızlı!",
     "fbH": "Doğru!",
     "fbY": "Doğru, biraz uzun sürdü.",
-    "fbSkip": "Doğrusu {a}. Bir dahakine!",
-    "fbWrong": "Senin cevabın {v} · doğrusu {a}",
+    "fbSkip": "Sorun değil, birlikte bakalım.",
+    "fbWrong": "Birlikte bakalım.",
     "fbWarmOk": "Tamam!",
     "next": "Devam",
     "hintTitle": "Bir yol:",
-    "sec": "sn"
+    "sec": "sn",
+    "you": "Sen yazdın",
+    "right": "Doğrusu"
   },
   "leave": {
     "title": "Turdan çıkılsın mı?",
@@ -236,14 +229,11 @@
     "hd": "{p} ÷ {t} = ? demek {t} × ? = {p} demektir."
   },
   "exam": {
-    "title": "Sınav",
-    "desc": "{n} soru. Süre sınırı yok; ne kadar hızlı cevapladığına göre ezberden mi hesaplayarak mı bulduğun ayrılır.",
     "msgHigh": "Çok iyi!",
     "msgMid": "İyi gidiyorsun!",
     "msgLow": "Güzel bir başlangıç!",
     "correct": "/ {n} doğru",
     "points": "{p} puan (en çok {max})",
-    "thisExam": "Bu sınavda",
     "redo": "Tekrar edelim:",
     "faster": "Biraz hızlanalım:",
     "memo": "Ezberleyelim",
@@ -251,12 +241,15 @@
     "times": "{n} kez",
     "allGood": "Bütün işlemlerde hedefe ulaştın.",
     "practice": "Bu işlemleri çalış",
-    "practiceSub": "{n} işlem · {b}’er işlemlik turlarla",
     "sendNote": "Öğretmenine, arkadaşına ya da ailenden birine gönderebilirsin. WhatsApp açılınca kişiyi sen seçersin.",
     "shareNote": "Öğretmenine, arkadaşına ya da ailenden birine gönderebilirsin. Paylaşma ekranında nereye göndereceğini sen seçersin.",
     "share": "Sonucumu gönder",
     "again": "Yeni sınav",
-    "warmNote": "Yazma payın: {s} sn"
+    "warmNote": "Yazma payın: {s} sn",
+    "sum": "Özet",
+    "table": "Tablo",
+    "askName": "Sonucu alan kişi seni tanısın diye rumuzunu yaz.",
+    "noName": "Rumuzsuz gönder"
   },
   "report": {
     "head": "Çarpım tablosu sınavı",
@@ -329,7 +322,8 @@
     "handoff": "Telefonu arkadaşına ver. {name} turunu bitirdi; puanları tur bitince göreceksiniz.",
     "ready": "Hazırım, başla",
     "rematchNear": "Rövanş (bu kez {name} başlar)",
-    "allow": "Yazma payı: {a} {s0} sn · {b} {s1} sn"
+    "allow": "Yazma payı: {a} {s0} sn · {b} {s1} sn",
+    "pick": "Tabloları seç"
   },
   "code": {
     "title": "Kodum var",
@@ -355,7 +349,9 @@
     "viewDate": "Kodun tarihi: {d}",
     "viewNote": "Bu görüntü bu cihazdaki tabloyu değiştirmez.",
     "counts": "Kalıcı ezber {g} · ezber {n} · hesaplayarak {h} · uzun sürdü {y} · tekrar {r}",
-    "send": "Tablomu gönder"
+    "send": "Tablomu gönder",
+    "tabSend": "Gönder",
+    "tabLoad": "Kod yükle"
   },
   "share": {
     "app": "Başka uygulamayla",
@@ -373,19 +369,14 @@
     "snd": "Ses",
     "vib": "Titreşim",
     "rem": "Günlük hatırlatma",
-    "on": "açık",
-    "off": "kapalı",
     "time": "Hatırlatma saati",
-    "remNote": "Her gün bu saatte bir bildirim gelir. O günün tekrarını yaptıysan bildirim gelmez.",
     "denied": "Bildirim izni verilmedi. İstersen telefonun ayarlarından Tabloom için bildirimlere izin verebilirsin.",
-    "warmNow": "Yazma hızına göre süre sınırlarına {s} sn ekleniyor.",
     "rewarm": "Yazma hızımı yeniden ölç"
   },
   "rem": {
     "body": "Bugünkü çarpım tablosu turu seni bekliyor."
   },
   "hw": {
-    "teacherLink": "Öğretmenim: ödev hazırla",
     "hubTitle": "Öğretmen",
     "hubText": "Öğrencilerine çarpım tablosu ödevi gönder; sonuçlar sana mesajla döner. Ödevlerin ve gelen sonuçlar yalnız bu cihazda tutulur.",
     "new": "Yeni ödev hazırla",
@@ -406,8 +397,8 @@
     "goal": "Hedef",
     "goalNone": "Hedef yok",
     "goalN": "En az {n} doğru",
-    "due": "Son teslim günü (isteğe bağlı)",
-    "wa": "WhatsApp numaran (isteğe bağlı)",
+    "due": "Son teslim günü",
+    "wa": "WhatsApp numaran",
     "waPh": "Ülke koduyla, örn. 905xxxxxxxxx",
     "waNote": "Yazarsan öğrencilerin sonucu doğrudan sana gönderir. Numara ödev bağlantısının içinde olur; bağlantıyı alan herkes görebilir.",
     "create": "Ödevi oluştur",
@@ -491,6 +482,57 @@
     "clearSure": "Emin misin? Evet, sonuçları sil",
     "backList": "Listeye dön",
     "sentOn": "gönderildiği gün: {d}",
-    "addToList": "Sonuçlarıma ekle"
+    "addToList": "Sonuçlarıma ekle",
+    "step": "{a}/3 · {title}",
+    "optional": "Son gün ve WhatsApp (isteğe bağlı)"
+  },
+  "tab": {
+    "label": "Ana menü",
+    "play": "Oyna",
+    "tables": "Tablolar",
+    "user": "Kullanıcı",
+    "prefs": "Ayarlar"
+  },
+  "home": {
+    "garden": "Bahçen: her çiçek bir tablo",
+    "who": "Oynayan: {name}. Kullanıcı sayfasını aç",
+    "firstF": "Çözdükçe çiçeklerin açılacak.",
+    "firstC": "Çözdükçe karelerin renklenecek.",
+    "waiting": {
+      "one": "{n} işlem seni bekliyor",
+      "other": "{n} işlem seni bekliyor"
+    },
+    "duelSub": "Arkadaşınla yarış",
+    "hard": "Zorlandıklarım"
+  },
+  "pick": {
+    "title": "Hangi tabloları çalışalım?",
+    "titleHw": "Tablolar",
+    "all": "Hepsini seç",
+    "none": "Hepsini bırak",
+    "last": "Geçen seferki: {list}",
+    "sel": "Seçtiklerin: {list}",
+    "first": "Önce bir tablo seç",
+    "firstSub": "Yukarıdaki tablolardan birine dokun.",
+    "mixed": "karışık sorular",
+    "ops": "Hangi sorular?",
+    "op": {
+      "x": "Çarpma",
+      "e": "Eksik çarpan",
+      "d": "Bölme"
+    }
+  },
+  "look": {
+    "title": "Görünüm",
+    "f": "Çiçekli",
+    "c": "Klasik",
+    "tone": "Açık ya da koyu",
+    "light": "Açık",
+    "dark": "Koyu",
+    "auto": "Telefona göre"
+  },
+  "about": {
+    "btn": "Paylaş ve iletişim",
+    "contact": "Bize yaz:"
   }
 }
