@@ -165,15 +165,19 @@
     "change": "Değiştir"
   },
   "warm": {
-    "title": "Isınma",
-    "text": "Önce parmaklarını ısıtalım: okun solundaki sayıyı yaz. Yazma hızına göre süre sınırları sana göre ayarlanır.",
     "label": "Isınma",
-    "who": "Isınma · {name}",
+    "task": "Gördüğün sayıyı yaz, sonra Tamam’a bas.",
+    "why": "Bu bir soru değil, ısınma. Yazma hızın bir kez ölçülür; süre sınırları sana göre ayarlanır.",
     "retry": "Bir daha dene: {v}",
     "readyTitle": "Hazırsın!",
-    "added": "Süre sınırlarına {s} sn eklendi.",
+    "next": "Isınma bitti, şimdi asıl sorular başlıyor.",
+    "added": "Yazma hızına göre her soruya {s} sn eklendi.",
     "none": "Hızlı yazıyorsun; süre sınırları aynı kaldı.",
-    "go": "Başla"
+    "go": "Başla",
+    "trial": "Isınma · deneme",
+    "whyTrial": "Bu yalnız bir deneme, süre tutulmuyor.",
+    "doneTitle": "Ölçüm bitti",
+    "notDone": "Yazma hızın bu kez ölçülemedi; süre sınırları aynı kaldı."
   },
   "play": {
     "q": "Soru",
@@ -355,7 +359,9 @@
     "off": "kapalı",
     "time": "Hatırlatma saati",
     "remNote": "Her gün bu saatte bir bildirim gelir. O günün tekrarını yaptıysan bildirim gelmez.",
-    "denied": "Bildirim izni verilmedi. İstersen telefonun ayarlarından Tabloom için bildirimlere izin verebilirsin."
+    "denied": "Bildirim izni verilmedi. İstersen telefonun ayarlarından Tabloom için bildirimlere izin verebilirsin.",
+    "warmNow": "Yazma hızına göre süre sınırlarına {s} sn ekleniyor.",
+    "rewarm": "Yazma hızımı yeniden ölç"
   },
   "rem": {
     "body": "Bugünkü çarpım tablosu turu seni bekliyor."

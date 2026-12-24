@@ -165,15 +165,19 @@
     "change": "Change"
   },
   "warm": {
-    "title": "Warm-up",
-    "text": "Let’s warm up your fingers first: type the number on the left of the arrow. The time limits are adjusted to your typing speed.",
     "label": "Warm-up",
-    "who": "Warm-up · {name}",
+    "task": "Type the number you see, then press OK.",
+    "why": "This is a warm-up, not a question. Your typing speed is measured once, so the time limits fit you.",
     "retry": "Try again: {v}",
     "readyTitle": "You’re ready!",
-    "added": "{s} s was added to the time limits.",
+    "next": "The warm-up is over; now the real questions start.",
+    "added": "Based on your typing speed, {s} s was added to every question.",
     "none": "You type quickly; the time limits stay the same.",
-    "go": "Start"
+    "go": "Start",
+    "trial": "Warm-up · practice",
+    "whyTrial": "This one is just for practice; it isn’t timed.",
+    "doneTitle": "Measurement done",
+    "notDone": "Your typing speed could not be measured this time; the time limits stay the same."
   },
   "play": {
     "q": "Question",
@@ -355,7 +359,9 @@
     "off": "off",
     "time": "Reminder time",
     "remNote": "A notification comes at this time every day. If you have already done that day’s review, it doesn’t come.",
-    "denied": "Notifications are not allowed. You can allow them for Tabloom in your phone’s settings."
+    "denied": "Notifications are not allowed. You can allow them for Tabloom in your phone’s settings.",
+    "warmNow": "Based on your typing speed, {s} s is added to the time limits.",
+    "rewarm": "Measure my typing speed again"
   },
   "rem": {
     "body": "Today’s times tables round is waiting for you."

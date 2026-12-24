@@ -46,6 +46,17 @@ First test version. Please use it for a few days and email pekeracademy@gmail.co
 </en-US>
 ```
 
+**Google Play sürüm notu** (1.0.1, sürüm kodu 3):
+
+```
+<en-US>
+The warm-up is clearer: the instruction now sits right above the number. It is done only once; you can measure your typing speed again in Settings.
+</en-US>
+<tr-TR>
+Isınma daha anlaşılır oldu: ne yapılacağı artık sayının hemen üstünde yazıyor. Isınma yalnız bir kez yapılır; yazma hızını Ayarlar’dan yeniden ölçebilirsin.
+</tr-TR>
+```
+
 **YouTube tanıtım videosu (Türkçe, `tabloom-tanitim-tr.mp4`)**
 
 - Başlık: Times Tabloom: Çarpım Tablosunu Oyunla Öğren

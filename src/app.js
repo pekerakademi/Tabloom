@@ -258,19 +258,19 @@
   const nameField = (id, val, label) => `<label class="l" for="${id}">${th(label)}</label><input type="text" id="${id}" maxlength="18" autocomplete="off" value="${esc(val || '')}" placeholder="${th('set.namePh')}">`;
 
   // ---------- oynatıcı ----------
-  // qs: sorular; o: { top, who, al (yazma payı), warm, guard (çıkmadan önce sor), onAnswer(q, a), onDone(ans) }
+  // qs: sorular; o: { top, who, al (yazma payı), warm (ısınma: yönerge sayının üstünde durur), why (ısınmada tuşların altındaki not), prog (ilerleme çubuğu), guard (çıkmadan önce sor), onAnswer(q, a), onDone(ans) }
   function play(qs, o) {
     let i = 0, typed = '', t0 = 0, lock = false; const ans = [];
     const draw = () => {
       const q = qs[i];
-      show(`<div class="qtop"><span>${esc(o.top ? o.top(i) : t('play.q') + ' ' + (i + 1) + ' / ' + qs.length)}</span>${o.who ? `<b>${esc(o.who)}</b>` : ''}</div><div class="bar"><i style="width:${(i / qs.length) * 100}%"></i></div>
+      show(`<div class="qtop"><span>${esc(o.top ? o.top(i) : t('play.q') + ' ' + (i + 1) + ' / ' + qs.length)}</span>${o.who ? `<b>${esc(o.who)}</b>` : ''}</div><div class="bar"><i style="width:${(o.prog === undefined ? i / qs.length : o.prog) * 100}%"></i></div>${o.warm ? `<p class="task">${th('warm.task')}</p>` : ''}
         <div class="q" id="q" aria-live="polite">${q.parts.map((p) => (p === null ? '<span class="slot" id="slot">&nbsp;</span>' : esc(partTxt(p)))).join(' ')}</div>
         <div class="fb" id="fb"></div><div class="hint" id="hint" hidden></div><button type="button" class="btn" id="nextBtn" hidden>${th('play.next')}</button>
         <div class="keys" id="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" class="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="key del" data-k="del" aria-label="${th('play.del')}">${th('play.del')}</button><button type="button" class="key" data-k="0">0</button><button type="button" class="key ok" data-k="ok">${th('play.ok')}</button></div>
-        ${o.warm ? '' : `<button type="button" class="lnk skip" id="skip">${th('play.skip')}</button>`}`);
+        ${o.warm ? `<p class="note why">${esc(o.why)}</p>` : `<button type="button" class="lnk skip" id="skip">${th('play.skip')}</button>`}`);
       $('keys').addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b && keyH) keyH(b.dataset.k); });
       if ($('skip')) $('skip').addEventListener('click', () => submit(true));
-      keyH = (k) => { if (lock) return; if (k === 'ok') return submit(false); if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < 3) typed = (typed === '0' ? '' : typed) + k; $('slot').innerHTML = typed || '&nbsp;'; };
+      keyH = (k) => { if (lock) return; if (k === 'ok') return submit(false); if (k === 'del') typed = typed.slice(0, -1); else if (typed.length < 3) typed = (typed === '0' ? '' : typed) + k; $('slot').innerHTML = typed || '&nbsp;'; if (o.warm) $('keys').querySelector('.ok').classList.toggle('hot', typed.length >= String(q.ans).length); };
       typed = ''; lock = false; t0 = performance.now(); pausedMs = 0; guard = !!o.guard;
     };
     const submit = (skip) => {
@@ -302,23 +302,33 @@
   }
 
   // ---------- ısınma: yazma payı ----------
+  // Ayrı bir açıklama ekranı yok: yönerge yazma ekranında, sayının hemen üstünde durur (açıklama ekranı okunmadan geçiliyordu).
+  // Önce ölçüye girmeyen bir deneme sayısı, sonra üç ölçüm. done(a): a = yazma payı; ölçüm yetersizse (ikiden az doğru) null.
   function warm(name, done) {
-    const tasks = CT.warmTasks(newSeed()), items = []; let i = 0, tries = 0;
+    const tasks = [CT.warmTasks(newSeed())[0]].concat(CT.warmTasks(newSeed())), items = []; let i = 0, tries = 0;
+    if (tasks[1] === tasks[0]) tasks[1] = tasks[0] === 9 ? 2 : tasks[0] + 1;
     const step = () => {
-      if (i >= tasks.length) return done(CT.warmAllow(items));
-      const v = tasks[i], q = { parts: [v, '→', null], ans: v };
-      play([q], { warm: true, who: name, top: () => t('warm.label') + ' ' + (i + 1) + ' / ' + tasks.length,
-        onAnswer: (q2, a) => { if (a.res === 1) { items.push({ v, ds: a.ds }); i++; tries = 0; } else if (++tries >= 2) { i++; tries = 0; } }, onDone: step });
+      if (i >= tasks.length) return done(items.length > 1 ? CT.warmAllow(items) : null);
+      const v = tasks[i], q = { parts: [v, '→', null], ans: v }, trial = i === 0;
+      play([q], { warm: true, who: name, prog: i / tasks.length, why: t(trial ? 'warm.whyTrial' : 'warm.why'), top: () => (trial ? t('warm.trial') : t('warm.label') + ' ' + i + ' / ' + (tasks.length - 1)),
+        onAnswer: (q2, a) => { if (a.res === 1) { if (!trial) items.push({ v, ds: a.ds }); i++; tries = 0; } else if (++tries >= 2) { i++; tries = 0; } }, onDone: step });
     };
-    show(`<h2>${name ? th('warm.who', { name }) : th('warm.title')}</h2><p>${th('warm.text')}</p><button type="button" class="btn" id="go">${th('warm.go')}</button>`, !name);
-    $('go').addEventListener('click', step);
+    step();
   }
-  function warmReady(a, go) { show(`<h2>${th('warm.readyTitle')}</h2><p>${a ? th('warm.added', { s: sec(a) }) : th('warm.none')}</p><button type="button" class="btn" id="go">${th('warm.go')}</button>`); $('go').addEventListener('click', go); }
-  // bu cihazın sahibi için ısınma günde bir kez yapılır
+  // alone: Ayarlar'dan yapılan ölçüm; ardından soru gelmez, ana sayfaya dönülür
+  function warmReady(a, go, alone) {
+    show(`<h2>${th(alone ? 'warm.doneTitle' : 'warm.readyTitle')}</h2>${alone ? '' : `<p>${th('warm.next')}</p>`}<p class="muted">${a === null ? th('warm.notDone') : a ? th('warm.added', { s: sec(a) }) : th('warm.none')}</p><button type="button" class="btn" id="go">${th(alone ? 'app.home' : 'warm.go')}</button>`);
+    $('go').addEventListener('click', go);
+  }
+  // Bu cihazın sahibi için ısınma bir kez yapılır (24.12.2026'ya kadar günde birdi); sonra yalnız Ayarlar'dan yenilenir.
+  // Eski kayıttaki son ölçüm geçerli kalır. Yetersiz ölçüm kaydedilmez, bir dahaki sefere yeniden yapılır.
+  const warmSaved = () => !!S.warm && typeof S.warm.a === 'number';
+  const keepWarm = (a) => { if (a !== null) { S.warm = { day: today(), a }; save(); } };
   function ensureWarm(next) {
-    if (S.warm && S.warm.day === today()) return next(S.warm.a || 0);
-    warm('', (a) => { S.warm = { day: today(), a }; save(); warmReady(a, () => next(a)); });
+    if (warmSaved()) return next(S.warm.a);
+    warm('', (a) => { keepWarm(a); warmReady(a, () => next(a || 0)); });
   }
+  const rewarm = () => warm('', (a) => { keepWarm(a); warmReady(a, home, true); });
 
   // ---------- günün tekrarı ----------
   function dailyKeys() {
@@ -368,7 +378,8 @@
   // ayarlar: ses, titreşim (cihaz destekliyorsa), günlük hatırlatma (yalnız mağaza uygulamasında)
   const prefChip = (k, label, on) => `<button type="button" class="chip pref${on ? ' on' : ''}" data-k="${k}" aria-pressed="${on}">${esc(label)} · ${th(on ? 'pref.on' : 'pref.off')}</button>`;
   const prefsCard = () => `<div class="card" id="prefs"><h2 style="margin-top:2px">${th('pref.title')}</h2><div class="chips">${prefChip('snd', t('pref.snd'), sndOn())}${canVib() ? prefChip('vib', t('pref.vib'), vibOn()) : ''}${LN() ? prefChip('rem', t('pref.rem'), !!S.rem) : ''}</div>
-    ${LN() ? `<div id="remRow"${S.rem ? '' : ' hidden'}><label class="l" for="remT">${th('pref.time')}</label><input type="time" id="remT" value="${esc(remTime())}"><p class="note">${th('pref.remNote')}</p></div><p class="err" id="remErr"></p>` : ''}</div>`;
+    ${LN() ? `<div id="remRow"${S.rem ? '' : ' hidden'}><label class="l" for="remT">${th('pref.time')}</label><input type="time" id="remT" value="${esc(remTime())}"><p class="note">${th('pref.remNote')}</p></div><p class="err" id="remErr"></p>` : ''}
+    ${warmSaved() ? `<p class="note" style="margin:10px 0 0">${th('pref.warmNow', { s: sec(S.warm.a) })}</p><button type="button" class="lnk" id="rewarm">${th('pref.rewarm')}</button>` : ''}</div>`;
   function bindPrefs() {
     const redraw = () => { $('prefs').outerHTML = prefsCard(); bindPrefs(); };
     $('prefs').querySelectorAll('.pref').forEach((b) => b.addEventListener('click', async () => {
@@ -380,6 +391,7 @@
         const ok = await remEnable(); redraw(); if (!ok && $('remErr')) $('remErr').textContent = t('pref.denied');
       }
     }));
+    if ($('rewarm')) $('rewarm').addEventListener('click', rewarm);
     if ($('remT')) $('remT').addEventListener('change', (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) { S.remT = e.target.value; save(); remSchedule(); } });
   }
 
@@ -616,7 +628,7 @@
   // aynı telefonda: first önce oynar, telefon diğerine geçer; ikinci oyuncu ilk turunda kendi ısınmasını yapar
   function nearRound(D, first) {
     const second = 1 - first, ans = [];
-    const needWarm = (idx, cb) => { if (D.al[idx] !== null && D.al[idx] !== undefined) return cb(); if (idx === 0) ensureWarm((a) => { D.al[0] = a; cb(); }); else warm(D.names[1], (a) => { D.al[1] = a; warmReady(a, cb); }); };
+    const needWarm = (idx, cb) => { if (D.al[idx] !== null && D.al[idx] !== undefined) return cb(); if (idx === 0) ensureWarm((a) => { D.al[0] = a; cb(); }); else warm(D.names[1], (a) => { D.al[1] = a || 0; warmReady(a, cb); }); };
     const seed = newSeed(), qs = qsOf(D, seed);
     const turn = (idx, then) => needWarm(idx, () => play(qs, { who: D.names[idx], al: D.al[idx], guard: true, top: (i) => t('duel.label') + ' · ' + (i + 1) + ' / ' + qs.length, onDone: (a) => { ans[idx] = a; then(); } }));
     turn(first, () => {

@@ -59,9 +59,8 @@ async def main():
         if await pg.evaluate('window.__exited') != 1: errs.append('ekrandan geri dönerken çıkış çağrıldı')
         # sınav sürerken geri → onay kutusu; geri bir daha → kutu kapanır, sınav sürer; Çık → ana sayfa
         await pg.click('#exam'); await pg.click('#go')
-        if await pg.locator('#keys').count() == 0:
-            await pg.click('#go')
-            for _ in range(3): await answer_one(pg)
+        if await pg.locator('.task').count():
+            for _ in range(4): await answer_one(pg)
             await pg.click('#go')
         await pg.wait_for_selector('#keys')
         await pg.evaluate('window.__back()'); await pg.wait_for_selector('.ovl')

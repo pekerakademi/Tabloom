@@ -56,11 +56,10 @@ async def answer_all(pg, tag, wrong=0.0, skip=0.0, slow=(), shots=(), keyboard=F
     return n, res, hints
 
 async def warm_if(pg, tag):
-    # ısınma girişi → üç sayı → hazırsın
-    h = await pg.inner_text('h2') if await pg.locator('h2').count() else ''
-    if await pg.locator('#keys').count() == 0 and await pg.locator('#go').count() and ('Isınma' in h or 'Warm-up' in h):
-        await pg.screenshot(path=f'{OUT}/{tag}_isinma.png'); await pg.click('#go')
-        await answer_all(pg, tag + '_isinma', shots=(0,))
+    # ısınma doğrudan yazma ekranıyla başlar (yönerge sayının üstünde): deneme + üç sayı → hazırsın
+    if await pg.locator('.task').count():
+        n, _, _ = await answer_all(pg, tag + '_isinma', shots=(0, 1))
+        if n != 4: errs.append(f'ısınma sayısı {tag} {n}')
         msg = await pg.inner_text('main'); await pg.click('#go'); return msg.replace('\n', ' ')
     return None
 

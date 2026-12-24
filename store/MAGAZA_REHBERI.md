@@ -201,3 +201,10 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 
 **Tanıtım videosu.** 1920×1080, 30 fps, 30 sn, sessiz; Türkçe ve İngilizce iki dosya (`tabloom-tanitim-tr.mp4`, `tabloom-tanitim-en.mp4`, depoya konmaz). Yeniden üretmek için: `python3 store/play/make_shots.py video <klasör>` (soru ekranı kare dizisi) ve `python3 store/play/make_video.py <klasör> <çıktı>`. Sahneler: logo açılışı · soru ve cevap (dokunma izleriyle) · sınav sonucu · Tablolarım ve 7’ler · 20 × 20 tablo · öğretmen sonuçları · kapanış (Ücretsiz · Reklamsız · Kişisel veri toplamaz · Peker Academy). Play Console videoyu dosya olarak değil YouTube bağlantısıyla alır: video herkese açık ya da liste dışı (unlisted), gömülebilir, yaş kısıtlamasız ve reklamsız olmalı; bağlantı `https://www.youtube.com/watch?v=…` biçiminde, oynatma listesi ya da zaman parametresi olmadan girilir. Videonun mağazada görünmesi için öne çıkan görsel de yüklü olmalı.
 
+## 13. 24 Aralık 2026 değişiklikleri (sürüm 1.0.1, kod 3)
+
+- **Isınma ekranı.** Ayrı açıklama ekranı kaldırıldı; kullanıcılar okumadan “Başla”ya basıyor, sonra ne yapacağını anlamıyordu. Yönerge artık yazma ekranında, sayının hemen üstünde durur: “Gördüğün sayıyı yaz, sonra Tamam’a bas.” Sayı tamamlanınca Tamam düğmesi altın çerçeveyle vurgulanır. Bitiş ekranı “Isınma bitti, şimdi asıl sorular başlıyor.” der.
+- **Isınma bir kez yapılır** (önce günde birdi; Peker Hoca’nın kararı). Ölçüm cihazda kalır (`S.warm.a`), eski kayıttaki son ölçüm geçerlidir. Yeni cihazda ilk kullanımda yeniden yapılır. Aynı telefonda rövanşta ikinci oyuncu her rövanşta kendi ölçümünü yapar.
+- **Tek ölçüm güvenilir olsun diye** ısınma bir deneme sayısıyla başlar (süresi ölçüye girmez), ardından 1, 2 ve 3 basamaklı üç sayı ölçülür; pay, farkların ortancasıdır (0–2 sn). Üç ölçümden en az ikisi doğru yazılmadıysa sonuç kaydedilmez, bir dahaki sefere yeniden yapılır.
+- **Ayarlar → “Yazma hızımı yeniden ölç”.** İlk ölçümden sonra görünür; geçerli pay da burada yazar. Çocuk hızlandığında ya da telefonu başka bir çocuk kullanacaksa buradan yenilenir.
+- **Sınama:** `python3 test/e2e_isinma.py`.
