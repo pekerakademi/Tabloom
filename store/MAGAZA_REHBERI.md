@@ -28,7 +28,7 @@ carpim/
     gizlilik-politikasi.tr.md, privacy-policy.en.md   gizlilik metni (site/gizlilik.html bunlardan üretilir)
     privacy_page.py   python3 store/privacy_page.py → site/gizlilik.html
     magaza-metni.tr.md, store-listing.en.md           mağaza sayfası taslakları
-  test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py
+  test/               logic.js, i18n.js, e2e.py, e2e_odev.py, e2e_geri.py, e2e_isinma.py
   site/               GitHub Pages'e giden ek sayfalar: indir.html, gizlilik.html
   ci/debug.keystore   test sürümlerinin sabit imzası (Play Store sürümü için kullanılmaz)
   ci/res/drawable/ic_stat_tabloom.xml   bildirim simgesi (CI, Android projesine kopyalar)
