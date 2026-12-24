@@ -172,7 +172,7 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 - [ ] Telefonda test sürümü denendi (geri tuşu ve çıkış onayı, paylaşma, ödev, yazı tipi, ses, titreşim, hatırlatma bildirimi ve simgesi)
 - [x] Play Store sürümü için yükleme anahtarı oluşturuldu (parola GitHub Secrets’ta, şifreli anahtar depoda)
 - [x] Ekran görüntüleri (Türkçe ve İngilizce), öne çıkan görsel (iki dil), tanıtım videosu (iki dil)
-- [x] Android: imzalı `.aab` (play-1, sürüm 1.0.0, kod 1)
+- [x] Android: imzalı `.aab` (en yeni: play-4, sürüm 1.1.0, kod 4)
 - [ ] Tanıtım videosu YouTube’a yüklendi (herkese açık ya da liste dışı, reklamsız, gömülebilir)
 - [ ] Android: kapalı test (kişisel hesap: 12 kişi × 14 gün), sonra üretime başvuru
 - [ ] iOS: arşiv yüklendi, gizlilik etiketi ve yaş derecelendirmesi dolduruldu
@@ -225,6 +225,7 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Sınama:** `npm test` ve `test/` içindeki beş `e2e*.py`.
 - **Yeni tanıtım videosu (25.12.2026, müzikli).** 1920×1080, 30 fps, 40 sn; Türkçe ve İngilizce. Müzik ve sesler `store/play/video/ses.py` içinde hesaplanır; hazır kayıt ya da ses kitaplığı yoktur, bu yüzden telif sorunu olmaz. Doğru ve yanlış sesleri uygulamadakilerle aynıdır. Zamanlar `zaman.json` içinde ses ile görüntü için ortaktır (120 vuruş/dk; her nota bir yaprak açar). Üretmek için: `node build.js`, sonra `cek.py <klasör>`, `ses.py <klasör>/ses.wav`, `film.py <klasör> tr` ve `film.py <klasör> en`. Tek sahne değişirse numarası verilir: `film.py <klasör> tr 5`. Video yeni arayüzü gösterir; 1.1.0 yayımlanmadan YouTube’a konmaz. Eski sessiz videonun üreticisi (`make_video.py`) duruyor.
 - **Mağaza görselleri (25.12.2026).** `node build.js`, sonra `python3 store/play/video/cek.py <klasör>` ve `python3 store/play/gorsel.py <klasör>`. Çıktı: her dilde 8 telefon ve 4 tablet görseli (`store/play/<dil>/`), iki dilde öne çıkan görsel (`store/logo/feature-graphic*.png`). Başlıklar `gorsel.py` içindeki `TEL` listesindedir. `make_shots.py` eski arayüze göredir, kullanılmaz. Uygulama simgesi değişmedi.
+- **Yapay zekâ beyanı.** Play Console, mağaza sayfasına eklenen her görsel ve video için ayrı bir kutu gösterir (support.google.com/googleplay/android-developer/answer/17262077). Bizim görsellerin çizimi, çerçeve ve başlıkları ile video yapay zekâ yardımıyla hazırlandı; bu yüzden kutu işaretlenir, Play’de etiket görünür.
 - **Yayımlarken yapılanlar:** `ci/play.json` → 1.1.0 / 4, gizlilik metni 25 Aralık 2026, mağaza metinleri ve görselleri, sürüm notu (`store/magaza-metni.tr.md`), claude.ai sayfası ve projedeki tek dosya.
 - **Sonraki sürümlerde:** Peker Hoca “yeni sürümü oluştur” demeden `ci/play.json` artırılmaz ve `main`’e gönderilmez.
 
