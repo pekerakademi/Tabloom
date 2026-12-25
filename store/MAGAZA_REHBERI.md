@@ -229,3 +229,11 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Yayımlarken yapılanlar:** `ci/play.json` → 1.1.0 / 4, gizlilik metni 25 Aralık 2026, mağaza metinleri ve görselleri, sürüm notu (`store/magaza-metni.tr.md`), claude.ai sayfası ve projedeki tek dosya.
 - **Sonraki sürümlerde:** Peker Hoca “yeni sürümü oluştur” demeden `ci/play.json` artırılmaz ve `main`’e gönderilmez.
 
+
+## 15. Sıradaki sürüm (taslak, 26.12.2026)
+
+- **Değerlendir ve Güncelle.** Ayarlar → “Paylaş ve değerlendir” sayfasında iki düğme; ikisi de `src/config.js` → `playUrl` adresini (Play Store sayfası) açar. Bağlantı sıradan bir `target="_blank"` bağlantısıdır; Capacitor uygulama dışı adresleri Android’e devreder, Play Store uygulaması açılır. Uygulama kendisi ağ isteği yapmaz, gizlilik metni değişmez. Güncelleme kendiliğinden denetlenmez.
+- Web sürümünde bu düğmeler yoktur. iPhone’da `iosUrl` doldurulana kadar görünmez.
+- Sürüm numarası (`ci/play.json` → `versionName`) sayfanın altında yazar.
+- Kendiliğinden açılan “bizi değerlendirin” penceresi yoktur (çocuklar için uygulama; Google değerlendirme öncesi soru sorulmasını istemez).
+- **Yayımlamak için:** Peker Hoca “yeni sürümü oluştur” deyince `ci/play.json` → 1.1.1 / 5 ve `main`’e gönderim.

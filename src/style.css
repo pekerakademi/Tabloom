@@ -79,6 +79,7 @@ body[data-sun] .sky{z-index:2}
 .btn{display:block;width:100%;font-weight:700;min-height:54px;padding:10px 14px;border-radius:var(--rb);border:0;background:var(--btn);color:var(--btnInk);text-align:center;text-decoration:none;line-height:1.25;margin-top:12px}
 .lawn .btn,.row2 .btn{margin-top:0}
 a.btn{display:flex;align-items:center;justify-content:center}
+#store{margin-top:14px}#store+.muted{margin-top:8px}
 .btn small{display:block;font-weight:400;font-size:16px;line-height:1.3}
 .btn.gold,.btn.pri{background:var(--pri);color:var(--priInk);box-shadow:0 6px 0 var(--priSh);font-family:var(--fh);font-weight:var(--fhw);font-size:22px;padding-top:calc(10px + var(--drop));border-radius:var(--r);margin-bottom:6px}
 .btn.gold small,.btn.pri small{font-family:var(--ft)}

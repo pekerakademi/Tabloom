@@ -31,7 +31,7 @@ function page(profile) {
     .replace('<!--@@HEAD@@-->', head)
     .replace('<!--@@FONTS@@-->', fonts)
     .replace('/*@@CSS@@*/', () => mark('style', read('src/style.css')))
-    .replace('/*@@CONFIG@@*/', () => mark('config', read('src/config.js')) + '\nvar CT_PROFILE = ' + JSON.stringify(profile) + ';')
+    .replace('/*@@CONFIG@@*/', () => mark('config', read('src/config.js')) + '\nvar CT_PROFILE = ' + JSON.stringify(profile) + ', CT_VERSION = ' + JSON.stringify(JSON.parse(read('ci/play.json')).versionName) + ';')
     .replace('/*@@I18N@@*/', () => i18n)
     .replace('/*@@LOGIC@@*/', () => mark('logic', read('src/logic.js')))
     .replace('/*@@APP@@*/', () => mark('app', read('src/app.js')));

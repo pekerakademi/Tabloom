@@ -539,7 +539,7 @@
       ${LN() ? `<div class="srow2">${swRow('rem', t('pref.rem'), !!S.rem)}${S.rem ? `<input type="time" id="remT" value="${esc(remTime())}" aria-label="${th('pref.time')}">` : ''}</div><p class="err" id="remErr">${err ? esc(err) : ''}</p>` : ''}
       ${langs.length > 1 ? `<div class="srow"><label for="langSel">${th('app.lang')}</label><select class="langsel" id="langSel">${langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('')}</select></div>` : ''}
       ${warmSaved() ? `<button type="button" class="srow" id="rewarm"><span>${th('pref.rewarm')}</span>${S.warm.a ? `<span class="muted">+${esc(sec(S.warm.a))} ${th('play.sec')}</span>` : ''}</button>` : ''}</div></section>
-      <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button><button type="button" class="btn ghost" id="abt">${th('about.btn')}</button></div></div>`, { pg: 'tab', tab: 'prefs' });
+      <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button><button type="button" class="btn ghost" id="abt">${th(storeUrl() ? 'about.btnStore' : 'about.btn')}</button></div></div>`, { pg: 'tab', tab: 'prefs' });
     $('lk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.look = b.dataset.v; save(); applyLook(); prefsPage(); });
     bindSeg('tone', (v) => { S.tone = v; save(); applyLook(); prefsPage(); });
     $('prefs').querySelectorAll('.pref').forEach((b) => b.addEventListener('click', async () => {
@@ -554,10 +554,14 @@
     if ($('remT')) $('remT').addEventListener('change', (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) { S.remT = e.target.value; save(); remSchedule(); } });
     $('tch').addEventListener('click', teacherHub); $('abt').addEventListener('click', aboutPage);
   }
-  // paylaşma, iletişim, gizlilik; web sürümünde indirme bağlantısı
+  // mağaza sayfası: yalnız uygulamada. Bağlantı WebView’den çıkar, Android onu Play Store uygulamasında açar; uygulama kendisi ağ isteği yapmaz.
+  const storeUrl = () => { let os = 'android'; try { os = Capacitor.getPlatform(); } catch (e) { /* tarayıcı ya da sınama */ } return (os === 'ios' ? P.iosUrl : P.playUrl) || ''; };
+  // paylaşma, değerlendirme, güncelleme, iletişim, gizlilik; web sürümünde indirme bağlantısı
   function aboutPage() {
-    doc(th('about.btn'), `<p>${logoHTML()}</p>${appLink() ? `<p>${th('shareApp.text')}</p><button type="button" class="btn pri" id="shr">${th('shareApp.btn')}</button>` : ''}
-      <div class="card" id="foot"><p>${th('about.contact')} <a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a></p><p><a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>${P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : ''}</p><p class="muted">${esc(P.fullName)}, ${esc(P.publisher)}</p></div>`, { back: prefsPage, tab: 'prefs' });
+    const st = storeUrl(), stA = (id, k) => `<a class="btn ghost" id="${id}" href="${esc(st)}" target="_blank" rel="noopener">${th(k)}</a>`;
+    doc(th(st ? 'about.btnStore' : 'about.btn'), `<p>${logoHTML()}</p>${appLink() ? `<p>${th('shareApp.text')}</p><button type="button" class="btn pri" id="shr">${th('shareApp.btn')}</button>` : ''}
+      ${st ? `<div class="row2" id="store">${stA('rate', 'about.rate')}${stA('upd', 'about.update')}</div><p class="muted">${th('about.storeText')}</p>` : ''}
+      <div class="card" id="foot"><p>${th('about.contact')} <a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a></p><p><a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>${P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : ''}</p><p class="muted">${esc(P.fullName)}${st ? ' ' + esc(CT_VERSION) : ''}, ${esc(P.publisher)}</p></div>`, { back: prefsPage, tab: 'prefs' });
     if ($('shr')) $('shr').addEventListener('click', shareApp);
   }
 

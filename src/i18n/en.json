@@ -533,6 +533,10 @@
   },
   "about": {
     "btn": "Share and contact",
-    "contact": "Write to us:"
+    "contact": "Write to us:",
+    "btnStore": "Share and rate",
+    "rate": "Rate",
+    "update": "Update",
+    "storeText": "Opens the Play Store. If there is a new version, it says “Update” there."
   }
 }

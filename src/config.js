@@ -26,6 +26,8 @@ var CT_PROFILES = {
     pageUrl: 'https://pekerakademi.github.io/Tabloom/',
     downloadUrl: 'https://pekerakademi.github.io/Tabloom/indir.html',
     showGet: false,
+    // değerlendirme ve güncelleme bağlantısı (26.12.2026): Android’de Play Store sayfası açılır; App Store’a çıkınca iosUrl doldurulur
+    playUrl: 'https://play.google.com/store/apps/details?id=com.pekerakademi.tabloom', iosUrl: '',
     langs: ['tr', 'en'], defaultLang: 'en', autoLang: true,
     share: 'native',
     storageKey: 'pk-carpim-v1'

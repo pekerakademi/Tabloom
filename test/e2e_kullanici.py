@@ -1,6 +1,6 @@
 # Kullanıcılar (kardeşler) — tarayıcı sınaması (mağaza biçimi)
 # ekleme, geçiş, ayrı tablo / günün tekrarı / yazma hızı / ödev, ad değiştirme, silme, hatırlatma, davet ve ödev bağlantısında seçim
-import asyncio, os
+import asyncio, os, re
 from playwright.async_api import async_playwright
 STORE = 'file:///home/claude/harita/carpim/dist/www/index.html'
 OUT = '/home/claude/harita/carpim/test/shots'
@@ -88,6 +88,14 @@ async def main():
         await pg.goto(STORE); await pg.click(TU); await pg.click('#uadd'); await pg.fill('#u0', 'Mia'); await pg.fill('#u1', 'Leo'); await pg.click('#go')
         for nm in ('Ava', 'Noah', 'Emma', 'Liam'): await pg.click('#uadd'); await pg.fill('#u1', nm); await pg.click('#go')
         check('en: altı kullanıcı, ekle düğmesi kalkar', await pg.locator('#uadd').count() == 0 and await pg.evaluate(fit), await pg.evaluate(bar)); await pg.screenshot(path=f'{OUT}/kul_9_en.png')
+        # değerlendirme ve güncelleme bağlantıları: uygulamada Play Store sayfası, iPhone’da adres boşken ve web sürümünde yok
+        PLAY = 'https://play.google.com/store/apps/details?id=com.pekerakademi.tabloom'
+        await pg.click('#tabs [data-tab="prefs"]'); await pg.click('#abt'); hr = await pg.eval_on_selector_all('#store a', '(l) => l.map((a) => a.href + "|" + a.target + "|" + a.hasAttribute("data-ext"))')
+        check('değerlendir ve güncelle Play Store’a gider', hr == [PLAY + '|_blank|false'] * 2, await pg.inner_text('#store')); check('sürüm numarası görünür', re.search(r'Times Tabloom \d+\.\d+\.\d+', await pg.inner_text('#foot')) is not None); await ctx.close()
+        for nm, url, mock in (('iPhone', STORE, "window.Capacitor = { getPlatform: () => 'ios', Plugins: {} };"), ('web', STORE.replace('dist/www', 'dist/web'), '')):
+            ctx = await b.new_context(viewport={'width': 360, 'height': 640}, locale='tr-TR'); pg = await ctx.new_page()
+            if mock: await pg.add_init_script(mock)
+            await pg.goto(url); await pg.click('#tabs [data-tab="prefs"]'); await pg.click('#abt'); check(nm + ': mağaza düğmesi yok', await pg.locator('#store').count() == 0 and await pg.locator('#shr').count() == 1); await ctx.close()
         await b.close()
     print('hatalar:', errs or 'yok'); raise SystemExit(1 if errs else 0)
 asyncio.run(main())

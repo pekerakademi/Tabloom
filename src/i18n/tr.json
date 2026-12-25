@@ -533,6 +533,10 @@
   },
   "about": {
     "btn": "Paylaş ve iletişim",
-    "contact": "Bize yaz:"
+    "contact": "Bize yaz:",
+    "btnStore": "Paylaş ve değerlendir",
+    "rate": "Değerlendir",
+    "update": "Güncelle",
+    "storeText": "Play Store açılır. Yeni sürüm varsa orada “Güncelle” yazar."
   }
 }
