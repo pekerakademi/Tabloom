@@ -74,6 +74,17 @@ Kardeşler için kullanıcı ekleme geldi.
 </tr-TR>
 ```
 
+**Google Play sürüm notu** (1.1.1, sürüm kodu 5; üretimdeki ilk sürüm):
+
+```
+<en-US>
+First release on Google Play. Practise the 2 to 20 times tables in a garden where a petal opens for every fact you learn.
+</en-US>
+<tr-TR>
+Google Play’deki ilk sürüm. 2’lerden 20’lere çarpım tablosunu, öğrendiğin her işlemde bir yaprağın açıldığı bahçede çalış.
+</tr-TR>
+```
+
 **YouTube tanıtım videosu (Türkçe, `tabloom-tanitim-tr.mp4`)**
 
 - Başlık: Times Tabloom: Çarpım Tablosunu Oyunla Öğren
