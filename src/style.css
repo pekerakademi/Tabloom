@@ -345,24 +345,23 @@ details summary{cursor:pointer;font-weight:700;color:var(--brand);padding:10px 0
 .legend .t-r{background:var(--bad)}.legend .t-y{background:var(--slow)}.legend .t-g{background:var(--ok)}
 .hwi{margin-top:12px}.hwi b{color:var(--brand)}
 @media (max-height:700px){.doc{line-height:1.38}.doc>p{margin:5px 0}.fg{max-width:min(100%,calc(100dvh - 300px));margin:0 auto}.doc .legend{gap:2px 12px;margin-top:6px}.codebox{max-height:5em;margin:8px 0}body[data-pg=doc] #app{padding-top:12px;padding-bottom:14px}}
-/* önce öğren, Arı oyunu, misafirler, haftalık özet (1.2.0) */
+/* Öğren, Arı oyunu, misafirler, haftalık özet (1.2.0) */
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.row3 .btn{margin-top:0}
 .row3 .tile{padding:10px 10px;text-align:center;align-items:center}.row3 .tile b{font-size:clamp(17px,5vw,22px);white-space:nowrap}.row3 .tile svg{align-self:center}.row3 .tile small{font-size:15px}
-.pic{flex:0 1 auto;min-height:0;width:100%;max-height:250px;display:block;margin:12px auto 0}.pic .da{fill:#1E7BE0}.pic .db{fill:#FF8A1F}
-.pic text{fill:var(--ink);font-family:var(--fh);font-weight:var(--fhw);font-size:19px;text-anchor:middle}.pic .v{font-size:25px;fill:#143B2A}.pic.box .da{fill:#8CC4FF}.pic.box .db{fill:#FFC27F}
-[data-look=c] .pic:not(.box) .da{fill:var(--ok)}[data-look=c] .pic:not(.box) .db{fill:var(--gold)}
-.lcap{font-weight:700;margin:10px 0 0;font-size:17px;line-height:1.35}
-.way{margin:0;padding:10px 16px;border-radius:18px;background:var(--card);color:var(--ink);font-size:17px;line-height:1.4}[data-look=c] .way{border:1.5px solid var(--line)}
-#lpic{flex:0 1 auto;min-height:0;width:100%;display:flex;flex-direction:column}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding-bottom:8px}.opts .key{height:clamp(58px,11dvh,88px)}
-.key:disabled{opacity:.45;text-decoration:line-through}.key.hit{background:var(--ok);color:var(--okInk)}
+.gw{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.grow{cursor:pointer}.grow g.new{animation:pop .25s ease-out}.grow .on circle{stroke:none}
+@keyframes pop{from{opacity:.2}to{opacity:1}}
+.gd{flex:0 0 auto;height:clamp(76px,16dvh,130px)}.dots{display:block;width:100%;height:100%}.dots .da{fill:#1E7BE0}.dots .db{fill:#FF8A1F}.dots .dim{opacity:.25}
+[data-look=c] .dots .da{fill:var(--ok)}[data-look=c] .dots .db{fill:var(--gold)}
+#ge{margin:8px 0 6px;font-size:21px}button.tf{border:0;text-align:left;width:100%}.tf.cur{outline:3px solid var(--brand)}
+.pnav .btn{min-width:84px}.lawn .lrnb{background:var(--card);color:var(--brand);flex:0 1 150px}[data-look=c] .lawn .lrnb{border:2px solid var(--gold)}
 .bees{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:4px}
 .bo{border:0;background:transparent;padding:0;height:clamp(110px,22dvh,190px);border-radius:28px}.bo svg{width:100%;height:100%;display:block}.bo:disabled{opacity:.3}.bo.hit{background:rgba(255,255,255,.6)}
 [data-look=c] .bo{height:clamp(70px,14dvh,110px);background:var(--card);border:1.5px solid var(--line);font-family:var(--fh);font-weight:700;font-size:34px;color:var(--brand)}[data-look=c] .bo.hit{background:var(--ok);color:var(--okInk)}
 .qtop b.drops{color:var(--ink);font-weight:700;font-size:20px}
 .guest .gs{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}.guest .gs svg{width:84px;height:84px}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:14px 0;text-align:center;font-size:14px;color:var(--muted)}.wk span{display:block}.wk i{display:flex;align-items:flex-end;height:84px;border-radius:10px;background:var(--none);overflow:hidden}.wk u{display:block;width:100%;background:var(--ok)}.wk b{display:block;color:var(--ink);font-size:16px;margin-top:4px}
-@media (max-height:700px){.row3 .tile{padding:7px 8px}.pic{margin-top:8px}.way{padding:7px 13px;font-size:16px}.lcap{margin-top:6px;font-size:16px}}
+@media (max-height:700px){.row3 .tile{padding:7px 8px}}
+@media (prefers-reduced-motion:reduce){.grow g.new{animation:none}}
 /* yatay telefon: solda içerik, sağda düğmeler; sekmeler sağ kenarda. (Android telefonda ekran dikey kilitlidir; bu düzen web, tablet ve bölünmüş ekran içindir.) */
 @media (orientation:landscape) and (max-height:560px){
  :root{--px:18px}
@@ -381,6 +380,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--brand);padding:10px 0
  #tone button{font-size:clamp(12px,2vw,16px);padding:2px}
  .srow2{flex-wrap:wrap;gap:0 10px}.srow2 .srow{flex:1 1 150px}
  .q{font-size:46px}.q.long{font-size:38px}.key{height:clamp(44px,16dvh,64px)}.keys{gap:8px}
- .tgrid,.pgrid,.tfacts,.bloom,.ugrid{min-height:230px}.bo{height:36dvh}.opts .key{height:26dvh}
+ .tgrid,.pgrid,.tfacts,.bloom,.ugrid{min-height:230px}.bo{height:36dvh}.gw .bloom,.gw .tfacts{min-height:0}.gd{height:20dvh}
+ .pnav{gap:6px}.pnav .btn,.lawn .lrnb{min-width:0;flex:1 1 0;padding-left:4px;padding-right:4px;font-size:clamp(13px,2.1vw,17px)}
+ .gw .tfacts{gap:2px;margin:2px 0 4px}.gw .tf{min-height:0;font-size:14px;padding:0 9px}.gw .tf b{font-size:15px}.gw+.gd{height:17dvh}#ge{font-size:17px;margin:2px 0 0}#app>.sky>.tfacts{min-height:200px;margin:6px 0 0}.sky>.gw>.tfacts{min-height:0}
  body[data-pg=doc] #app{max-height:100%;margin-top:10px}
 }

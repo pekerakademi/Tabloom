@@ -228,7 +228,7 @@ console.log('davet kodu', codes, '· en uzun', maxLen, 'karakter');
   if (CT.cleanPhone('+90 532 111 22 33') !== '905321112233' || CT.cleanPhone('12345') !== '') fail('telefon temizleme');
   console.log('ödev kodu', hw, '· en uzun', maxH, '· sonuç kodu', hr, '· en uzun', maxR, '· değiştirme yakalandı', tamperCaught, '/', tamperTried);
 }
-// seçenekler (“Önce öğren”, Arı oyunu): dört farklı pozitif sayı, doğru cevap içinde, yeri değişiyor
+// seçenekler (Arı oyunu): dört farklı pozitif sayı, doğru cevap içinde, yeri değişiyor
 {
   const pos = [0, 0, 0, 0];
   CT.KEYS.forEach((k, n) => { const [a, b] = CT.pair(k); for (let s = 1; s <= 40; s++) { const c = CT.choices((n * 40 + s) * 7919, k), i = c.indexOf(a * b); if (c.length !== 4 || new Set(c).size !== 4 || i < 0 || c.some((v) => !(v > 0) || v !== Math.floor(v))) fail('seçenek', k, c); else pos[i]++; } });

@@ -540,13 +540,10 @@
     "storeText": "Play Store açılır. Yeni sürüm varsa orada “Güncelle” yazar."
   },
   "learn": {
-    "top": "Önce öğren · {i} / {n}",
-    "rows": "{a} sıra, her sırada {b} nokta.",
-    "swap": "{b} × {a} için de sonuç aynıdır.",
-    "split": "{s} sayısını 10 ve {o} diye ayır.",
-    "pick": "Doğru cevaba dokun. Süre tutulmuyor.",
-    "again": "Resme bak, bir daha dene.",
-    "skip": "Bunları biliyorum, sorulara geç"
+    "btn": "Öğren",
+    "start": "Dokun, her seferinde {n} eklensin.",
+    "add": "{n} ekle",
+    "again": "Baştan"
   },
   "bee": {
     "title": "Arı oyunu",

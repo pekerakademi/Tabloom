@@ -540,13 +540,10 @@
     "storeText": "Opens the Play Store. If there is a new version, it says “Update” there."
   },
   "learn": {
-    "top": "Learn first · {i} / {n}",
-    "rows": "Rows: {a}. Dots in each row: {b}.",
-    "swap": "{b} × {a} gives the same answer.",
-    "split": "Split {s} into 10 and {o}.",
-    "pick": "Tap the right answer. No timer here.",
-    "again": "Look at the picture and try again.",
-    "skip": "I know these, go to questions"
+    "btn": "Learn",
+    "start": "Tap to add {n} each time.",
+    "add": "Add {n}",
+    "again": "Start again"
   },
   "bee": {
     "title": "Bee game",

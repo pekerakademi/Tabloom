@@ -147,7 +147,7 @@ var CT = (function () {
     return Math.max(0, Math.min(20, Math.round(d[Math.floor(d.length / 2)])));
   }
 
-  // ---------- seçenekler (“Önce öğren” ve Arı oyunu) ----------
+  // ---------- seçenekler (Arı oyunu) ----------
   // doğru cevap ve üç yakın yanlış: bir sıra eksik ya da fazla, on farkı, sonra yakın sayılar. Hepsi farklı ve pozitiftir.
   function choices(seed, k) {
     var r = rng(seed), p = pair(k), a = p[0], b = p[1], ans = a * b, out = [ans];

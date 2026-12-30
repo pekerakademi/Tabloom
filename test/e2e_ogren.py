@@ -1,4 +1,4 @@
-# Önce öğren, misafirler, Arı oyunu, haftalık özet ve yatay ekran — tarayıcı sınaması (mağaza biçimi, 1.2.0)
+# Öğren (çiçeği büyüt), misafirler, Arı oyunu, haftalık özet ve yatay ekran — tarayıcı sınaması (mağaza biçimi, 1.2.0)
 #   node build.js && python3 test/e2e_ogren.py
 import asyncio, os, pathlib, re
 from playwright.async_api import async_playwright
@@ -38,28 +38,25 @@ async def main():
             c = await b.new_context(viewport={'width': w, 'height': h}, locale=loc, has_touch=True); g = await c.new_page(); g.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e))); await g.goto(STORE)
             if seed: await g.evaluate(f"(() => {{ const T = {DAY}; localStorage.setItem('pk-carpim-v1', JSON.stringify({seed})); }})()"); await g.goto(STORE)
             await g.wait_for_timeout(150); return g
-        # 1) önce öğren: resim → seçenek → ısınma → yazma
-        for w, h, loc in ((360, 616, 'tr-TR'), (360, 616, 'en-US'), (390, 800, 'tr-TR')):
-            g = await page(w, h, loc); tag = f'{loc[:2]} {w}×{h}'; check(tag + ' Oyna sığıyor', await g.evaluate(FIT), await g.evaluate(OVER)); await g.screenshot(path=OUT / f'og_oyna_{loc[:2]}_{h}.png')
-            await g.click('.garden g[data-t="7"]'); await g.click('#tpr'); check(tag + ' yeni işlem önce gösterilir, ısınma gelmez', await g.locator('.pic').count() == 1 and await g.locator('.task').count() == 0, (await g.inner_text('#app')).replace('\n', ' | '))
-            for i in range(5):
-                a = await product(g); check(tag + f' kart {i + 1} sığıyor', await g.evaluate(FIT) and not await g.evaluate(OVER)); await g.screenshot(path=OUT / f'og_kart{i}_{loc[:2]}_{h}.png')
-                await g.click('#lgo'); vs = [int(x) for x in await g.eval_on_selector_all('#opts .key', 'l => l.map(x => x.dataset.v)')]; check(tag + ' dört seçenek, doğru içinde', len(set(vs)) == 4 and a in vs, vs)
-                if i == 0:
-                    await g.click(f'#opts .key[data-v="{[v for v in vs if v != a][0]}"]'); check(tag + ' yanlışta resim gelir, seçenek kapanır', await g.locator('#lpic .pic:visible').count() == 1 and await g.locator('#opts .key:disabled').count() == 1 and await g.evaluate(FIT)); await g.screenshot(path=OUT / f'og_yanlis_{loc[:2]}_{h}.png')
-                await g.click(f'#opts .key[data-v="{a}"]'); await g.wait_for_timeout(760)
-            check(tag + ' seçenekli cevap kayda girmez', await g.evaluate('Object.keys(CT_APP.S.f).length') == 0); check(tag + ' sonra ısınma', await g.locator('.task').count() == 1)
-            await warmup(g); n = await answer(g); check(tag + ' sonra yazarak sorular', n >= 5 and await g.evaluate('Object.keys(CT_APP.S.f).length') == 5, n)
-            await g.click('#bk'); await g.click('#tpr'); await g.click('#lskip'); check(tag + ' “biliyorum” doğrudan soruya geçer', await g.locator('#skip').count() == 1); await g.context.close()
+        # 1) Öğren (çiçeği büyüt): isteğe bağlı, on dokunuş, kayda girmez; Çalış doğrudan ısınma ve sorulara gider
+        for w, h, loc, look, n in ((360, 616, 'tr-TR', 'f', 7), (360, 616, 'en-US', 'f', 10), (390, 800, 'tr-TR', 'f', 4), (360, 616, 'tr-TR', 'c', 7), (360, 616, 'tr-TR', 'f', 17), (360, 616, 'tr-TR', 'f', 20)):
+            g = await page(w, h, loc, "{ look: '%s', f: {} }" % look); tag = f'{loc[:2]} {w}×{h} {look} {n}'; await g.click('#tabs [data-tab=tables]')
+            if n > 10: await g.click('#sz [data-v="11"]')
+            await g.click(f'.tt[data-t="{n}"]'); check(tag + ' tablo sayfası sığıyor', await g.evaluate(FIT) and not await g.evaluate(OVER), await g.evaluate(OVER)); await g.screenshot(path=OUT / f'og_tablo_{look}_{n}.png')
+            await g.click('#tlrn'); await g.screenshot(path=OUT / f'og_buyut0_{look}_{n}.png'); check(tag + ' başta nokta yok', await g.locator('.dots circle').count() == 0, await g.inner_text('#ge'))
+            for i in range(1, 11):
+                if i % 2 or look == 'c': await g.click('#add')
+                else: await g.locator('.grow').click(position={'x': 5, 'y': 5})
+                if not (await g.locator('.dots circle').count() == n * i and str(n * i) in re.findall(r'\d+', await g.inner_text('#ge')) and await g.evaluate(FIT)): check(tag + f' {i}. dokunuş', False, await g.inner_text('#ge'))
+                if i in (4, 10): await g.screenshot(path=OUT / f'og_buyut{i}_{look}_{n}.png')
+            check(tag + ' on dokunuşta tablo tamam', not await g.evaluate(OVER), (await g.inner_text('#ge')) + ' | ' + await g.inner_text('#add'))
+            await g.locator('#gp [data-i="3"]').click(); check(tag + ' açık yaprağa dokununca o işlem', str(n * 3) in await g.inner_text('#ge') and await g.locator('.dots .dim').count() == n * 7, await g.inner_text('#ge'))
+            check(tag + ' kayda girmez', await g.evaluate('Object.keys(CT_APP.S.f).length') == 0); await g.click('#add'); check(tag + ' Çalış: ısınma, sonra sorular', await g.locator('.task').count() == 1)
+            if n == 7 and look == 'f': await warmup(g); check('sorular geliyor', await answer(g) >= 5 and await g.evaluate('Object.keys(CT_APP.S.f).length') == 5); await g.click('#bk'); await g.click('#tlrn'); await g.click('#homeBtn'); check('geri: tablo sayfası', await g.locator('#tpr').count() == 1); await g.click('#tpr'); check('Çalış doğrudan soruya', await g.locator('#skip').count() == 1)
+            await g.context.close()
         for look in ('f', 'c'):
             for loc in ('tr-TR', 'en-US'):
                 g = await page(360, 616, loc, "{ look: '%s', f: { '7x8': [['r', 0, T - 1]] } }" % look); check(f'Oyna {look} {loc}', await g.evaluate(FIT) and not await g.evaluate(OVER), await g.evaluate(OVER)); await g.screenshot(path=OUT / f'og_ev_{look}_{loc[:2]}.png'); await g.click('#tabs [data-tab=user]'); check(f'Kullanıcı {look} {loc}', not await g.evaluate(OVER), await g.evaluate(OVER)); await g.context.close()
-        # 20’ye kadar: ayrılmış dikdörtgen, ipucuyla aynı ayırma
-        g = await page(360, 616); await g.evaluate("CT_APP.S.view = 20; CT_APP.S.vis = { 14: 1 }; localStorage.setItem('pk-carpim-v1', JSON.stringify(Object.assign(CT_APP.S, { f: Object.fromEntries([1,2,3,4,5,6,7,8,9,10].map((i) => [i < 14 ? i + 'x14' : '14x' + i, [['h', 50, 1]]])) })))"); await g.goto(STORE)
-        await g.click('#tabs [data-tab=tables]'); await g.click('#sz [data-v="11"]'); await g.click('.tt[data-t="14"]'); await g.click('#tpr')
-        for i in range(5):
-            check('büyük çarpan kartı sığıyor', await g.locator('.pic.box').count() == 1 and await g.evaluate(FIT), (await g.inner_text('.lcap')) + ' | ' + await g.inner_text('.way')); await g.screenshot(path=OUT / f'og_buyuk{i}.png'); await g.click('#lgo'); await g.click(f'#opts .key[data-v="{await product(g)}"]'); await g.wait_for_timeout(760)
-        await g.context.close()
         # 2) misafir: 7’ler tamamlanınca gelir, bir kez duyurulur, işlem gerilese de kalır
         FULL = "{ f: Object.fromEntries([1,2,3,4,5,6,7,8,9,10].map((i) => [Math.min(i,7) + 'x' + Math.max(i,7), [['g', 20, T - 4], ['g', 20, T - 1]]])), name: 'Ela', warm: { day: T, a: 0, k: 3 } }"
         g = await page(360, 616, seed=FULL); check('misafir duyurulur', await g.locator('.ovl .guest').count() == 1, (await g.inner_text('.ovl')).replace('\n', ' | ')); await g.screenshot(path=OUT / 'og_misafir.png')
@@ -86,7 +83,7 @@ async def main():
                 async def shot(n): bad = await g.evaluate(OVER); check(tag + n, not bad and await g.evaluate('document.documentElement.scrollWidth <= innerWidth'), bad); await g.screenshot(path=OUT / f'og_yatay_{w}_{look}_{n}.png')
                 await shot('oyna'); await g.click('#tabs [data-tab=tables]'); await shot('tablolar'); await g.click('#tabs [data-tab=user]'); await shot('kullanici'); await g.click('#tabs [data-tab=prefs]'); await shot('ayarlar')
                 await g.click('#tabs [data-tab=play]'); await g.click('#prac'); await shot('soru'); vis = await g.eval_on_selector('.key.ok', 'e => e.getBoundingClientRect().bottom <= innerHeight'); check(tag + 'Tamam görünüyor', vis); await g.click('#skip'); await shot('aciklama'); check(tag + 'Devam görünüyor', await g.eval_on_selector('#nextBtn', 'e => e.getBoundingClientRect().bottom <= innerHeight + 1'))
-                await g.goto(STORE); await g.click('#tabs [data-tab=tables]'); await g.click('.tt[data-t="6"]'); await shot('altilar'); await g.click('#tpr'); await shot('kart'); await g.click('#lgo'); await shot('secenek'); await g.goto(STORE); await g.click('#bee'); await g.click('#go'); await shot('ari'); await g.goto(STORE); await g.click('#exam'); await shot('secim'); await g.context.close()
+                await g.goto(STORE); await g.click('#tabs [data-tab=tables]'); await g.click('.tt[data-t="6"]'); await shot('altilar'); await g.click('#tlrn'); await shot('buyut0'); [await g.click('#add') for _ in range(10)]; await shot('buyut');  await g.goto(STORE); await g.click('#bee'); await g.click('#go'); await shot('ari'); await g.goto(STORE); await g.click('#exam'); await shot('secim'); await g.context.close()
         await b.close()
     print('hatalar:', errs or 'yok'); raise SystemExit(1 if errs else 0)
 asyncio.run(main())

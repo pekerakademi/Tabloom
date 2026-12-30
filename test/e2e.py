@@ -25,7 +25,6 @@ def solve(p):
 
 async def answer_all(pg, tag, wrong=0.0, skip=0.0, slow=(), shots=(), keyboard=False, limit=80):
     n = 0; res = []; hints = 0
-    if await pg.locator('#lskip').count(): await pg.click('#lskip'); await warm_if(pg, tag)  # yeni işlemler önce gösterilir (1.2.0; ayrıntısı e2e_ogren.py)
     while await pg.locator('#keys').count():
         top = await pg.inner_text('.qtop span')
         p = await qparts(pg); ans = solve(p)

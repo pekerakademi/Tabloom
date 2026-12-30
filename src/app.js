@@ -265,6 +265,7 @@
   const canVib = () => !!plug('Haptics') || typeof navigator.vibrate === 'function';
   // kısık, kısa sesler; dosya yok, tarayıcı üretir: doğru (iki nota yukarı), yanlış (yumuşak iki nota aşağı), tur sonu
   const TONES = { ok: [[660, 0, 0.09], [880, 0.08, 0.14]], no: [[392, 0, 0.14], [330, 0.12, 0.2]], end: [[523, 0, 0.12], [659, 0.11, 0.12], [784, 0.22, 0.26]] };
+  [262, 294, 330, 349, 392, 440, 494, 523, 587, 659].forEach((f, i) => { TONES['n' + (i + 1)] = [[f, 0, 0.16]]; }); // Öğren: her yaprakta bir üst nota
   let actx = null;
   function beep(kind) {
     if (!sndOn() || !TONES[kind]) return;
@@ -480,45 +481,38 @@
     draw();
   }
 
-  // ---------- önce öğren ----------
-  // Hiç sorulmamış işlemler sorulmadan önce gösterilir: nokta dizisi (10’a kadar) ya da ikiye ayrılmış dikdörtgen, kısa bir yol, ardından dört seçenekli süresiz soru.
-  // Seçenekli cevap kayda girmez; ezber yalnız yazılan cevapla ölçülür. “Bunları biliyorum” hepsini geçer.
-  function picture(k) {
-    const [a, b] = CT.pair(k);
-    if (b <= 10) {
-      const at = (i) => i * 30 + (i >= 5 ? 10 : 0) + 15, W = at(b - 1) + 15, H = at(a - 1) + 15; let d = '';
-      for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) d += `<circle class="${j < 5 ? 'da' : 'db'}" cx="${at(j)}" cy="${at(i)}" r="11"/>`;
-      return `<svg class="pic" viewBox="0 0 ${W} ${H}" style="max-width:${W * 1.1}px" aria-hidden="true">${d}</svg>`;
-    }
-    const [s, m] = splitOf(k), o = s - 10, H = 40 + m * 5, w = 170, w2 = Math.max(70, o * 17), box = (c, x, wd, l, v) => `<rect class="${c}" x="${x}" y="26" width="${wd}" height="${H}" rx="8"/><text x="${x + wd / 2}" y="18">${l}</text><text class="v" x="${x + wd / 2}" y="${26 + H / 2 + 8}">${v}</text>`;
-    return `<svg class="pic box" viewBox="0 0 ${w + w2 + 34} ${H + 30}" style="max-width:380px" aria-hidden="true"><text x="12" y="${26 + H / 2 + 6}">${m}</text>${box('da', 28, w, 10, 10 * m)}${box('db', 32 + w, w2, o, o * m)}</svg>`;
-  }
-  // 10’dan büyük çarpanı 10 ve kalanı diye ayırır; ipucundaki yolla aynı: [ayrılan, öbür çarpan]
-  const splitOf = (k) => { const [a, b] = CT.pair(k); return a > 10 && a % 10 <= b % 10 && a !== 20 ? [a, b] : [b, a]; };
-  const nb = (s) => esc(s).replace(/ ([×÷:+−–]) (?=\d)/g, '\u00a0$1\u00a0').replace(/= (?=\d)/g, '=\u00a0');
-  function learn(keys, next) {
-    let i = 0; if (!keys.length) return next();
-    const frame = (k, slot, mid, low) => { const [a, b] = CT.pair(k);
-      show(`<div class="qtop"><span>${th('learn.top', { i: i + 1, n: keys.length })}</span>${uName() ? `<b>${esc(uName())}</b>` : ''}</div><div class="bar"><i style="width:${i / keys.length * 100}%"></i></div>
-        <section class="sky lrn"><div class="q" id="q">${`<span>${a}</span> <span>${esc(opSym('x'))}</span> <span>${b}</span> <span>=</span>`} ${slot}</div>${mid}</section><div class="lawn">${HILL}${low}</div>`, { pg: 'play' }); };
-    const cap = (k) => { const [a, b] = CT.pair(k), [s] = splitOf(k); return b <= 10 ? t('learn.rows', { a, b }) + (a === b ? '' : ' ' + t('learn.swap', { a, b })) : t('learn.split', { s, o: s - 10 }); };
-    const step = () => { if (i < keys.length) card(); else next(); };
-    const card = () => {
-      const k = keys[i], [a, b] = CT.pair(k);
-      frame(k, `<span class="slot ok">${a * b}</span>`, `${picture(k)}<p class="lcap">${nb(cap(k))}</p>`, `<p class="way"><b>${th('play.hintTitle')}</b> ${nb(hintTxt(CT.hintOf({ op: 'x', parts: [a, 'x', b, '=', null] })))}</p><button type="button" class="btn pri" id="lgo">${th('play.next')}</button><button type="button" class="btn ghost" id="lskip">${th('learn.skip')}</button>`);
-      $('lgo').addEventListener('click', ask); $('lskip').addEventListener('click', next); keyH = (x) => { if (x === 'ok') ask(); };
+  // işlemler satır sonunda bölünmesin
+  const nb = (x) => esc(x).replace(/ ([×÷:+−–]) (?=\d)/g, '\u00a0$1\u00a0').replace(/= (?=\d)/g, '=\u00a0');
+
+  // ---------- Öğren: “Çiçeği büyüt” ----------
+  // Tablo sayfasından açılır, isteğe bağlıdır; soru sormaz, süre tutmaz, kayda girmez. Her dokunuşta bir yaprak açılır, n noktalık bir sütun ve n eklenir.
+  // Açılmış yaprağa dokununca o işleme bakılır. Klasik görünümde çiçek yerine işlem listesi dolar. go: Çalış düğmesi
+  function growPage(n, back, go) {
+    let open = 0, sel = 0, fresh = false; // fresh: yaprak şimdi açıldı (yalnız o canlandırılır)
+    const x = esc(opSym('x')), N = 10;
+    const pic = () => {
+      if (!lookF()) return `<div class="tfacts" style="grid-template-rows:repeat(5,minmax(0,1fr))">${Array.from({ length: N }, (z, i) => `<button type="button" class="tf${i < open ? ' t-h' : ''}${i + 1 === sel ? ' cur' : ''}" data-i="${i + 1}"><span>${n} ${x} ${i + 1}</span><b>${i < open ? n * (i + 1) : ''}</b></button>`).join('')}</div>`;
+      let g = '';
+      for (let i = 1; i <= open; i++) { const a = ((i - 1) * 36 - 90) * Math.PI / 180, cx = r1(180 + Math.cos(a) * 126), cy = r1(180 + Math.sin(a) * 126);
+        g += `<g data-i="${i}" class="${i === sel ? 'on' : ''}${fresh && i === open ? ' new' : ''}" role="button" tabindex="0" aria-label="${n} ${x} ${i} = ${n * i}"><circle cx="${cx}" cy="${cy}" r="29" fill="transparent"/><text class="pn1" x="${cx}" y="${r1(cy + 10)}" font-size="29" style="fill:var(--ci)">${n * i}</text></g>`; }
+      return `<svg class="bloom grow ${kCls(n)}" viewBox="0 0 360 360" role="group" aria-label="${esc(tLong(n))}">${flower(180, 180, 172, Array.from({ length: N }, (z, i) => (i < open ? 'g' : '')), '', 0, 38)}${g}${sel ? `<text class="pt" x="180" y="170" font-size="24">${n} ${x} ${sel}</text><text class="pt" x="180" y="212" font-size="44">${n * sel}</text>` : `<text class="pt" x="180" y="198" font-size="52">${n}</text>`}</svg>`;
     };
-    const ask = () => {
-      const k = keys[i], [a, b] = CT.pair(k), ans = a * b; let lock = false;
-      frame(k, '<span class="slot" id="slot">?</span>', `<div id="lpic" hidden>${picture(k)}</div><div class="fb" id="fb" role="status">${th('learn.pick')}</div>`, `<div class="opts" id="opts">${CT.choices(newSeed(), k).map((v) => `<button type="button" class="key" data-v="${v}">${v}</button>`).join('')}</div>`);
-      $('opts').addEventListener('click', (e) => {
-        const o = e.target.closest('.key'); if (!o || lock || o.disabled) return;
-        if (+o.dataset.v !== ans) { o.disabled = true; beep('no'); buzz(); $('lpic').hidden = false; $('fb').textContent = t('learn.again'); return; }
-        lock = true; const at = nav; o.classList.add('hit'); $('slot').textContent = ans; $('slot').classList.add('ok'); $('fb').className = 'fb ok'; $('fb').textContent = t('play.fbH'); beep('ok');
-        setTimeout(() => { if (nav !== at) return; i++; step(); }, 700);
-      });
+    // nokta dizisi: her sütunda n nokta; 5’ten (10’dan büyük tablolarda 10’dan) sonrakiler ikinci renkte
+    const dots = () => { const k = n > 10 ? 10 : 5, gap = 1.6, H = n * 4 + (n > k ? gap : 0), W = N * 12; let d = '';
+      for (let c = 0; c < open; c++) for (let i = 0; i < n; i++) d += `<circle class="${i < k ? 'da' : 'db'}${c >= sel ? ' dim' : ''}" cx="${c * 12 + 6}" cy="${r1(i * 4 + 2 + (i >= k ? gap : 0))}" r="1.7"/>`;
+      return `<svg class="dots" viewBox="0 0 ${W} ${r1(H)}" aria-hidden="true">${d}</svg>`; };
+    show(`<section class="sky"><div class="gw" id="gp"></div><div class="gd" id="gd"></div><p class="bstat" id="ge" role="status"></p></section><div class="lawn">${HILL}<button type="button" class="btn pri" id="add"></button><button type="button" class="btn ghost" id="gre">${th('learn.again')}</button></div>`, { pg: 'page', title: esc(tLong(n)), back });
+    const draw = () => {
+      $('gp').innerHTML = pic(); $('gd').innerHTML = dots();
+      $('ge').innerHTML = !open ? th('learn.start', { n }) : sel > 1 ? nb(`${n * (sel - 1)} + ${n} = ${n * sel}`) : nb(`${n} ${opSym('x')} 1 = ${n}`);
+      $('add').innerHTML = open < N ? th('learn.add', { n }) : th('tbl.practice'); $('gre').style.visibility = open ? '' : 'hidden';
     };
-    step();
+    const add = () => { if (open >= N) return; open++; sel = open; beep('n' + open); fresh = true; draw(); fresh = false; };
+    $('add').addEventListener('click', () => (open < N ? add() : go()));
+    $('gre').addEventListener('click', () => { open = 0; sel = 0; draw(); });
+    const at = (e) => { const g = e.target.closest('[data-i]'), i = g ? +g.dataset.i : 0; if (i && i <= open) { sel = i; draw(); } else add(); };
+    $('gp').addEventListener('click', at); $('gp').addEventListener('keydown', (e) => { if (e.target.closest('g[data-i]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); at(e); } });
+    draw();
   }
 
   // ---------- Arı oyunu: 60 saniye, isteğe bağlı ----------
@@ -708,12 +702,13 @@
     show(`<section class="sky" style="padding-top:0">${seg('tp10', CT.UPTO.map((m) => [m, esc(upToTxt(m))]), M, th('set.upToLabel'))}
       ${lookF() ? `${bloom(n, M, sel)}<p class="bstat" id="bst" role="status">${stTxt(sel)}</p>` : `<div class="tfacts" style="grid-template-rows:repeat(${M / 2},minmax(0,1fr))">${facts()}</div>`}</section>
       <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn pri" id="tpr">${th('tbl.practice')}<small>${todo.length ? th(lookF() ? 'tbl.leftF' : 'tbl.leftC', { n: todo.length }) : th('tbl.practiceAll')}</small></button><button type="button" class="btn tile" id="tex" style="text-align:center;align-items:center"><b>${th('tbl.exam')}</b><small>${th('tbl.examSub', { n: N_EXAM })}</small></button></div>
-      <div class="pnav">${prev ? `<button type="button" class="btn ghost" id="tprev">‹ ${esc(tName(prev))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn ghost" id="tnext">${esc(tName(next))} ›</button>` : '<span></span>'}</div></div>`, { pg: 'page', title: esc(tLong(n)), tab: 'tables', back });
+      <div class="pnav">${prev ? `<button type="button" class="btn ghost" id="tprev">‹ ${esc(tName(prev))}</button>` : '<span></span>'}<button type="button" class="btn lrnb" id="tlrn">${th('learn.btn')}</button>${next ? `<button type="button" class="btn ghost" id="tnext">${esc(tName(next))} ›</button>` : '<span></span>'}</div></div>`, { pg: 'page', title: esc(tLong(n)), tab: 'tables', back });
     bindSeg('tp10', (m) => { S.view = +m; save(); tablePage(n, +m, back); });
     const bindBloom = () => { if ($('bloom')) $('bloom').querySelectorAll('g[data-i]').forEach((g) => { const go = () => { sel = +g.dataset.i; $('bloom').outerHTML = bloom(n, M, sel); $('bst').innerHTML = stTxt(sel); bindBloom(); }; g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); $('bloom').querySelector('g.on').focus(); } }); }); };
     bindBloom();
     const again = { label: t('tbl.back') + ' · ' + tName(n), go: () => tablePage(n, M, back) };
-    $('tpr').addEventListener('click', () => practice(todo.length ? todo : ks.slice().sort((a, b) => CT.easeOf(a) - CT.easeOf(b)), lastSettings().ops, 'practice', again));
+    const work = () => practice(todo.length ? todo : ks.slice().sort((a, b) => CT.easeOf(a) - CT.easeOf(b)), lastSettings().ops, 'practice', again);
+    $('tpr').addEventListener('click', work); $('tlrn').addEventListener('click', () => growPage(n, () => tablePage(n, M, back), work));
     $('tex').addEventListener('click', () => examSetup({ upTo: M, tables: [n], ops: lastSettings().ops }, () => tablePage(n, M, back)));
     if ($('tprev')) $('tprev').addEventListener('click', () => tablePage(prev, M, back));
     if ($('tnext')) $('tnext').addEventListener('click', () => tablePage(next, M, back));
@@ -788,26 +783,27 @@
   // doğru ama hedefin altında kalan işlem en çok üç kez sorulur
   const cele = (n) => (lookF() ? prgFlower(n, n, 'cele') : '');
   function practice(keys, ops, kind, back) {
-    // yeni işlemler önce gösterilir; ısınma ilk süreli sorudan hemen önce yapılır
-    const rest = keys.slice(); let al = null;
-    const round = () => {
-      const batch = rest.splice(0, BATCH), total = batch.length, queue = batch.map((k) => ({ k, n: 0 })).sort(() => Math.random() - 0.5); let done = 0;
-      const label = t(kind === 'daily' ? 'daily.label' : 'practice.label');
-      const step = () => {
-        if (!queue.length) {
-          save(); beep('end'); const nw = welcome(), gst = nw.length ? welcomeHTML(nw) : '';
-          if (kind === 'daily') { S.daily = { day: today() }; save(); remSchedule(); doc(th('daily.endTitle'), `${gst || cele(total)}<p>${th('daily.endText')}</p><button type="button" class="btn pri" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
-          else doc(th('practice.endTitle', { n: total }), `${gst || cele(total)}<p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
-            ${back ? `<button type="button" class="btn pri" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'pri'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn ${back || rest.length ? 'ghost' : 'pri'}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
-          if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', () => examSetup()); return;
-        }
-        const it = queue.shift(), q = CT.makeOne(newSeed(), it.k, ops);
-        play([q], { al, who: uName(), petals: [done, total], top: () => t('practice.progress', { label, d: done, n: total }),
-          onAnswer: (q2, a) => { const x = CT.tierOf(a.res, a.ds, q2, al); record(it.k, x, a.ds); it.n++; const st = statusOf(it.k); if (CT.meets(st, it.k) || st === 'n' || (a.res === 1 && it.n >= 3)) done++; else queue.splice(Math.min(2, queue.length), 0, it); }, onDone: step });
+    const rest = keys.slice();
+    ensureWarm((al) => {
+      const round = () => {
+        const batch = rest.splice(0, BATCH), total = batch.length, queue = batch.map((k) => ({ k, n: 0 })).sort(() => Math.random() - 0.5); let done = 0;
+        const label = t(kind === 'daily' ? 'daily.label' : 'practice.label');
+        const step = () => {
+          if (!queue.length) {
+            save(); beep('end'); const nw = welcome(), gst = nw.length ? welcomeHTML(nw) : '';
+            if (kind === 'daily') { S.daily = { day: today() }; save(); remSchedule(); doc(th('daily.endTitle'), `${gst || cele(total)}<p>${th('daily.endText')}</p><button type="button" class="btn pri" id="hm">${th('app.home')}</button><button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`); }
+            else doc(th('practice.endTitle', { n: total }), `${gst || cele(total)}<p>${th('practice.updated')} ${rest.length ? th('practice.more', { n: rest.length }) : th('practice.noMore')}</p>
+              ${back ? `<button type="button" class="btn pri" id="bk">${esc(back.label)}</button>` : ''}${rest.length ? `<button type="button" class="btn ${back ? 'ghost' : 'pri'}" id="nx">${th('practice.next', { n: Math.min(BATCH, rest.length) })}</button>` : ''}<button type="button" class="btn ${back || rest.length ? 'ghost' : 'pri'}" id="hm">${th('app.home')}</button>${back ? '' : `<button type="button" class="btn ghost" id="ex">${th('practice.toExam')}</button>`}`);
+            if ($('bk')) $('bk').addEventListener('click', back.go); if ($('nx')) $('nx').addEventListener('click', round); $('hm').addEventListener('click', home); if ($('ex')) $('ex').addEventListener('click', () => examSetup()); return;
+          }
+          const it = queue.shift(), q = CT.makeOne(newSeed(), it.k, ops);
+          play([q], { al, who: uName(), petals: [done, total], top: () => t('practice.progress', { label, d: done, n: total }),
+            onAnswer: (q2, a) => { const x = CT.tierOf(a.res, a.ds, q2, al); record(it.k, x, a.ds); it.n++; const st = statusOf(it.k); if (CT.meets(st, it.k) || st === 'n' || (a.res === 1 && it.n >= 3)) done++; else queue.splice(Math.min(2, queue.length), 0, it); }, onDone: step });
+        };
+        step();
       };
-      learn(batch.filter((k) => !S.f[k]), () => { if (al !== null) return step(); ensureWarm((a) => { al = a; step(); }); });
-    };
-    round();
+      round();
+    });
   }
 
   // ---------- rövanş ----------
