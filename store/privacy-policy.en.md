@@ -15,7 +15,7 @@ Times Tabloom does not collect, store or share any personal data. There are no a
 To work, the app keeps the following only on the user's own device, in the app's local storage:
 
 - The name or nickname the player types (optional), and the nicknames of other players added on the same device,
-- Each player's answered facts, their times, typing speed and table progress,
+- Each player's answered facts, their times, typing speed and table progress; the number of questions and correct answers for each of the last 28 days (for the weekly summary) and the best game score,
 - The chosen tables, language, daily review status, and sound, vibration, reminder and appearance preferences,
 - Homework a teacher has set and the results the teacher has received (only on the teacher's device).
 

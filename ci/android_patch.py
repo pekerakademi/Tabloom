@@ -3,6 +3,7 @@
 # 1) Bildirim simgesi: ci/res/drawable/ic_stat_tabloom.xml → android/app/src/main/res/drawable/
 # 2) Tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM) kaldırılır: günlük hatırlatmanın dakikası dakikasına gelmesi gerekmez;
 #    izin olmadan eklenti hatırlatmayı yaklaşık zamanlı kurar. Mağaza incelemesinde gereksiz izin kalmasın.
+# 3) Telefonda ekran dikey kilitlenir (1.2.0). Android 16’da geniş ekranlı cihazlar (tablet, katlanır) bu kilidi yok sayabilir; onlar için style.css’te yatay düzen var.
 import pathlib, re, shutil
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 res = ROOT / 'android/app/src/main/res/drawable'
@@ -15,5 +16,8 @@ if 'xmlns:tools=' not in s:
 rm = '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />'
 if rm not in s:
     s = s.replace('</manifest>', '    ' + rm + '\n</manifest>')
+if 'android:screenOrientation' not in s:
+    s, n = re.subn(r'(<activity\b)', r'\1 android:screenOrientation="portrait"', s, count=1)
+    if n != 1: raise SystemExit('ana etkinlik bulunamadı, ekran yönü yazılamadı')
 man.write_text(s, encoding='utf-8')
 print('bildirim simgesi ve izin düzeltmesi tamam')

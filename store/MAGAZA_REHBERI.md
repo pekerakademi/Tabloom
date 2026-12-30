@@ -238,3 +238,15 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - Kendiliğinden açılan “bizi değerlendirin” penceresi yoktur (çocuklar için uygulama; Google değerlendirme öncesi soru sorulmasını istemez).
 - **Üretimdeki ilk sürüm budur.** Play Console üretim erişimini 25.12.2026’da verdi; 1.1.0 (kod 4) incelemeye gönderilmeden 1.1.1 ile değiştirildi. Kapalı test 5.12.2026’dan beri 1.0.0 (kod 2) ile açık. Üretimde ülke seçimi tamamlandı (sayısı Play Console’dan teyit edilmeli).
 - **Yayına girince:** `site/indir.html` ve mesajlardaki indirme bağlantısı Play Store sayfasına çevrilir.
+
+## 16. Sıradaki sürüm 1.2.0 (taslak, 30.12.2026)
+
+Rakip uygulamalar incelendikten sonra Peker Hoca'nın onayladığı beş iş. Yayımlanmadı: `ci/play.json` 1.1.1 / 5'te duruyor.
+
+- **Ekran yönü.** `ci/android_patch.py` ana etkinliği dikeye kilitler. Android 16'da tablet ve katlanır cihazlar kilidi yok sayabilir; web, tablet ve bölünmüş ekran için `style.css` sonunda yatay düzen var (solda içerik, sağda düğmeler, sekmeler sağ kenarda).
+- **Önce öğren** (`learn`). Çalış ve Günün tekrarı'nda hiç sorulmamış işlem önce gösterilir: nokta dizisi (10'dan büyük çarpanda 10 ve kalan diye bölünmüş dikdörtgen), kısa yol, dört seçenekli süresiz soru. Yanlışta resim yeniden gelir. Seçenekli cevap kayda girmez. “Bunları biliyorum” hepsini geçer. Isınma, ilk süreli sorudan hemen önceye alındı. Sınav, rövanş ve ödev değişmedi.
+- **Misafirler** (`welcome`, `S.vis`). Bir tablonun 10'a kadar bütün işlemleri hedefe ulaşınca çiçeğine bir hayvan gelir; işlem gerilese de gitmez. Klasik görünümde yalnız “tamamlandı” yazısı çıkar.
+- **Arı oyunu** (`beeGame`, `S.bee`). 60 saniye, dört çiçekten doğrusuna dokunma; ilk denemede bulunan sayılır, yanlışta puan düşmez, tablo kayıtları değişmez.
+- **Haftalık özet** (`weekPage`, `S.log`). Kullanıcı sekmesinde; son 7 gün, soru ve doğru sayısı, kalıcı ezbere geçenler, birlikte bakılacak işlemler; istenirse mesajla gönderilir. Sayım bu sürümle başlar.
+- **Sınama:** `python3 test/e2e_ogren.py`; ayrıca `npm test` ve öteki `e2e*.py`.
+- **Yayımlarken:** `ci/play.json` → 1.2.0 / 6; gizlilik metninin yürürlük tarihi; `site/indir.html` ve `downloadUrl` Play Store'a; mağaza açıklaması ve görselleri; sürüm notu.

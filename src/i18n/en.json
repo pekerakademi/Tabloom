@@ -502,7 +502,7 @@
       "one": "{n} fact is waiting for you",
       "other": "{n} facts are waiting for you"
     },
-    "duelSub": "Race a friend",
+    "duelSub": "2 players",
     "hard": "My tricky facts"
   },
   "pick": {
@@ -538,5 +538,57 @@
     "rate": "Rate",
     "update": "Update",
     "storeText": "Opens the Play Store. If there is a new version, it says “Update” there."
+  },
+  "learn": {
+    "top": "Learn first · {i} / {n}",
+    "rows": "Rows: {a}. Dots in each row: {b}.",
+    "swap": "{b} × {a} gives the same answer.",
+    "split": "Split {s} into 10 and {o}.",
+    "pick": "Tap the right answer. No timer here.",
+    "again": "Look at the picture and try again.",
+    "skip": "I know these, go to questions"
+  },
+  "bee": {
+    "title": "Bee game",
+    "sub": "60 seconds",
+    "text": "The bee is collecting honey. Tap the flower with the right answer: every answer you find first time is a drop of honey. You have 60 seconds. Mistakes cost nothing, and this game does not change your table.",
+    "pts": "Honey: {n}",
+    "left": "{n} s",
+    "miss": "Try another flower.",
+    "endTitle": "Time’s up!",
+    "end": {
+      "one": "drop of honey collected.",
+      "other": "drops of honey collected."
+    },
+    "best": "Your best: {n}",
+    "rec": "That is your best so far!",
+    "again": "Play again"
+  },
+  "guest": {
+    "title": "A visitor in your garden!",
+    "done": "{t}: complete.",
+    "titleC": "Table complete!",
+    "pet": {
+      "0": "A ladybird landed on your flower.",
+      "1": "A bee landed on your flower.",
+      "2": "A snail came to your flower.",
+      "3": "A butterfly landed on your flower.",
+      "4": "A frog came to your flower.",
+      "5": "A caterpillar came to your flower."
+    }
+  },
+  "week": {
+    "btn": "Weekly summary",
+    "title": "Weekly summary",
+    "days": {
+      "one": "Practised on {n} of the last 7 days.",
+      "other": "Practised on {n} of the last 7 days."
+    },
+    "count": "Questions: {n}. Correct: {ok}.",
+    "empty": "No questions in the last 7 days. The daily review is only 5 facts and makes a good start.",
+    "fresh": "Now known by heart:",
+    "look": "Facts to look at together:",
+    "tip": "Try asking a few of these aloud on the way to school or at dinner.",
+    "send": "Send the summary"
   }
 }

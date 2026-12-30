@@ -7,7 +7,7 @@ W, H = 390, 800
 NAMES = {'tr': ('Yıldız', 'Roket', 'Minik'), 'en': ('Star', 'Rocket', 'Tiny')}
 SEED = """([lang, names, look, tone]) => { const T = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), f = {};
   'gggggggggg,gggggggngg,gggghggngg,gggggggggg,gggggnhggg,ggggnghrgg,ggggnghgng,gghgnrgn_g,gggggggggg'.split(',').forEach((r, i) => [...r].forEach((s, j) => { const a = Math.min(i + 2, j + 1), b = Math.max(i + 2, j + 1), k = a + 'x' + b; if (s === '_' || f[k]) return; f[k] = s === 'g' ? [['g', 20, T - 5], ['g', 20, T - 3]] : s === 'n' ? [['g', 20, T - 1]] : [[s, 60, T - 1]]; }));
-  localStorage.setItem('pk-carpim-v1', JSON.stringify({ lang, f, name: names[0], warm: { day: T, a: 0, k: 3 }, look, tone, tables: [6, 9], upTo: 10, ops: ['x', 'e', 'd'], us: [{ id: 'a', nm: names[0] }, { id: 'b', nm: names[1], d: { f: {}, name: names[1] } }, { id: 'c', nm: names[2], d: { f: {}, name: names[2] } }], uid: 'a' })); }"""
+  localStorage.setItem('pk-carpim-v1', JSON.stringify({ lang, f, name: names[0], warm: { day: T, a: 0, k: 3 }, vis: { 2: T - 1, 10: T - 1 }, look, tone, tables: [6, 9], upTo: 10, ops: ['x', 'e', 'd'], us: [{ id: 'a', nm: names[0] }, { id: 'b', nm: names[1], d: { f: {}, name: names[1] } }, { id: 'c', nm: names[2], d: { f: {}, name: names[2] } }], uid: 'a' })); }"""
 FIND = """([a1, b1, a2, b2]) => { for (let s = 1; s < 4e6; s++) { const q = CT.makeSet(s, { upTo: 10, tables: [7, 8], ops: ['x', 'e', 'd'] }, 20); const m = (p, a, b) => p[0] === a && p[1] === 'x' && p[2] === b && p[4] === null; if (m(q[0].parts, a1, b1) && m(q[1].parts, a2, b2)) return s; } return 0; }"""
 with sync_playwright() as p:
     b = p.chromium.launch()

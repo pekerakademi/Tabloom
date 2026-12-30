@@ -15,7 +15,7 @@ Times Tabloom kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap 
 Uygulamanın çalışması için şu bilgiler yalnız kullanıcının kendi cihazında, uygulamanın yerel deposunda tutulur:
 
 - Oyuncunun yazdığı ad ya da takma ad (isteğe bağlıdır); aynı cihaza eklenen diğer kullanıcıların takma adları,
-- Her kullanıcının çözdüğü işlemler, süreleri, yazma hızı ve tablo ilerlemesi,
+- Her kullanıcının çözdüğü işlemler, süreleri, yazma hızı ve tablo ilerlemesi; son 28 günün günlük soru ve doğru sayıları (haftalık özet için) ve en iyi oyun sonucu,
 - Seçilen tablolar, dil, günün tekrarı bilgisi; ses, titreşim, hatırlatma ve görünüm tercihleri,
 - Öğretmenin hazırladığı ödevler ve öğretmene gelen sonuçlar (yalnız öğretmenin cihazında).
 

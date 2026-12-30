@@ -147,6 +147,16 @@ var CT = (function () {
     return Math.max(0, Math.min(20, Math.round(d[Math.floor(d.length / 2)])));
   }
 
+  // ---------- seçenekler (“Önce öğren” ve Arı oyunu) ----------
+  // doğru cevap ve üç yakın yanlış: bir sıra eksik ya da fazla, on farkı, sonra yakın sayılar. Hepsi farklı ve pozitiftir.
+  function choices(seed, k) {
+    var r = rng(seed), p = pair(k), a = p[0], b = p[1], ans = a * b, out = [ans];
+    var add = function (list) { shuffle(r, list).forEach(function (v) { if (out.length < 4 && v > 0 && out.indexOf(v) < 0) out.push(v); }); };
+    add([(a - 1) * b, (a + 1) * b, a * (b - 1), a * (b + 1)].concat(ans > 20 ? [ans - 10, ans + 10] : []));
+    add([ans + 1, ans + 2, ans + 3, ans + 4]);
+    return shuffle(r, out);
+  }
+
   // ---------- strateji ipucu (dilden bağımsız; metni dil dosyası yazar) ----------
   // 10’a kadar tabloda kolay tablodan başlanır: 7 × 8 için 8, “dört katının iki katı” olarak.
   var HPRI = [1, 10, 2, 5, 9, 4, 3, 6, 8, 7];
@@ -294,7 +304,7 @@ var CT = (function () {
   var better = function (a, b) { return !b || a.ok > b.ok || (a.ok === b.ok && (a.pts > b.pts || (a.pts === b.pts && a.time < b.time))); };
   return { rng: rng, TABLES: TABLES, REGIONS: REGIONS, REG: REG, OPS: OPS, UPTO: UPTO, KEYS: KEYS, key: key, pair: pair, bigOf: bigOf, limits: limits, tierOf: tierOf, PTS: PTS, targetOf: targetOf, meets: meets,
     cellsOf: cellsOf, cellsTM: cellsTM, cellsFor: cellsFor, makeSet: makeSet, makeOne: makeOne, txt: txt, easeOf: easeOf, pts: pts, total: total, okTime: okTime, winner: winner,
-    warmRef: warmRef, warmTasks: warmTasks, warmAllow: warmAllow, hintMul: hintMul, hintOf: hintOf,
+    warmRef: warmRef, warmTasks: warmTasks, warmAllow: warmAllow, hintMul: hintMul, hintOf: hintOf, choices: choices,
     ansEnc: ansEnc, ansDec: ansDec, encode: encode, decode: decode, encodeProgress: encodeProgress, decodeProgress: decodeProgress, cleanName: cleanName,
     cleanText: cleanText, cleanPhone: cleanPhone, HW_N: HW_N, encodeHW: encodeHW, decodeHW: decodeHW, encodeHR: encodeHR, decodeHR: decodeHR, hwScore: hwScore, better: better };
 })();

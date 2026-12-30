@@ -502,7 +502,7 @@
       "one": "{n} işlem seni bekliyor",
       "other": "{n} işlem seni bekliyor"
     },
-    "duelSub": "Arkadaşınla yarış",
+    "duelSub": "İki kişi",
     "hard": "Zorlandıklarım"
   },
   "pick": {
@@ -538,5 +538,57 @@
     "rate": "Değerlendir",
     "update": "Güncelle",
     "storeText": "Play Store açılır. Yeni sürüm varsa orada “Güncelle” yazar."
+  },
+  "learn": {
+    "top": "Önce öğren · {i} / {n}",
+    "rows": "{a} sıra, her sırada {b} nokta.",
+    "swap": "{b} × {a} için de sonuç aynıdır.",
+    "split": "{s} sayısını 10 ve {o} diye ayır.",
+    "pick": "Doğru cevaba dokun. Süre tutulmuyor.",
+    "again": "Resme bak, bir daha dene.",
+    "skip": "Bunları biliyorum, sorulara geç"
+  },
+  "bee": {
+    "title": "Arı oyunu",
+    "sub": "60 saniye",
+    "text": "Arı bal topluyor. İşlemin sonucunu taşıyan çiçeğe dokun; ilk denemede bulduğun her sonuç bir damla bal. Süre 60 saniye. Yanlışta puan düşmez, bu oyun tablonu değiştirmez.",
+    "pts": "Bal: {n}",
+    "left": "{n} sn",
+    "miss": "Başka bir çiçeği dene.",
+    "endTitle": "Süre bitti!",
+    "end": {
+      "one": "damla bal topladın.",
+      "other": "damla bal topladın."
+    },
+    "best": "En iyi sonucun: {n}",
+    "rec": "Bu, şimdiye kadarki en iyi sonucun!",
+    "again": "Bir daha oyna"
+  },
+  "guest": {
+    "title": "Bahçene misafir geldi!",
+    "done": "{t} tamamlandı.",
+    "titleC": "Bir tablo tamamlandı!",
+    "pet": {
+      "0": "Çiçeğine uğur böceği kondu.",
+      "1": "Çiçeğine arı kondu.",
+      "2": "Çiçeğine salyangoz geldi.",
+      "3": "Çiçeğine kelebek kondu.",
+      "4": "Çiçeğine kurbağa geldi.",
+      "5": "Çiçeğine tırtıl geldi."
+    }
+  },
+  "week": {
+    "btn": "Haftalık özet",
+    "title": "Haftalık özet",
+    "days": {
+      "one": "Son 7 günün {n} gününde çalışıldı.",
+      "other": "Son 7 günün {n} gününde çalışıldı."
+    },
+    "count": "{n} soru çözüldü, {ok} tanesi doğru.",
+    "empty": "Son 7 günde çözülen soru yok. Günün tekrarı yalnız 5 işlemdir, iyi bir başlangıç olur.",
+    "fresh": "Kalıcı ezbere geçenler:",
+    "look": "Birlikte bakabileceğiniz işlemler:",
+    "tip": "Yolda ya da sofrada bunlardan birkaçını sesli sorabilirsiniz.",
+    "send": "Özeti gönder"
   }
 }

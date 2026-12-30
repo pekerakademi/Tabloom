@@ -345,3 +345,42 @@ details summary{cursor:pointer;font-weight:700;color:var(--brand);padding:10px 0
 .legend .t-r{background:var(--bad)}.legend .t-y{background:var(--slow)}.legend .t-g{background:var(--ok)}
 .hwi{margin-top:12px}.hwi b{color:var(--brand)}
 @media (max-height:700px){.doc{line-height:1.38}.doc>p{margin:5px 0}.fg{max-width:min(100%,calc(100dvh - 300px));margin:0 auto}.doc .legend{gap:2px 12px;margin-top:6px}.codebox{max-height:5em;margin:8px 0}body[data-pg=doc] #app{padding-top:12px;padding-bottom:14px}}
+/* önce öğren, Arı oyunu, misafirler, haftalık özet (1.2.0) */
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.row3 .btn{margin-top:0}
+.row3 .tile{padding:10px 10px;text-align:center;align-items:center}.row3 .tile b{font-size:clamp(17px,5vw,22px);white-space:nowrap}.row3 .tile svg{align-self:center}.row3 .tile small{font-size:15px}
+.pic{flex:0 1 auto;min-height:0;width:100%;max-height:250px;display:block;margin:12px auto 0}.pic .da{fill:#1E7BE0}.pic .db{fill:#FF8A1F}
+.pic text{fill:var(--ink);font-family:var(--fh);font-weight:var(--fhw);font-size:19px;text-anchor:middle}.pic .v{font-size:25px;fill:#143B2A}.pic.box .da{fill:#8CC4FF}.pic.box .db{fill:#FFC27F}
+[data-look=c] .pic:not(.box) .da{fill:var(--ok)}[data-look=c] .pic:not(.box) .db{fill:var(--gold)}
+.lcap{font-weight:700;margin:10px 0 0;font-size:17px;line-height:1.35}
+.way{margin:0;padding:10px 16px;border-radius:18px;background:var(--card);color:var(--ink);font-size:17px;line-height:1.4}[data-look=c] .way{border:1.5px solid var(--line)}
+#lpic{flex:0 1 auto;min-height:0;width:100%;display:flex;flex-direction:column}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding-bottom:8px}.opts .key{height:clamp(58px,11dvh,88px)}
+.key:disabled{opacity:.45;text-decoration:line-through}.key.hit{background:var(--ok);color:var(--okInk)}
+.bees{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:4px}
+.bo{border:0;background:transparent;padding:0;height:clamp(110px,22dvh,190px);border-radius:28px}.bo svg{width:100%;height:100%;display:block}.bo:disabled{opacity:.3}.bo.hit{background:rgba(255,255,255,.6)}
+[data-look=c] .bo{height:clamp(70px,14dvh,110px);background:var(--card);border:1.5px solid var(--line);font-family:var(--fh);font-weight:700;font-size:34px;color:var(--brand)}[data-look=c] .bo.hit{background:var(--ok);color:var(--okInk)}
+.qtop b.drops{color:var(--ink);font-weight:700;font-size:20px}
+.guest .gs{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}.guest .gs svg{width:84px;height:84px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:14px 0;text-align:center;font-size:14px;color:var(--muted)}.wk span{display:block}.wk i{display:flex;align-items:flex-end;height:84px;border-radius:10px;background:var(--none);overflow:hidden}.wk u{display:block;width:100%;background:var(--ok)}.wk b{display:block;color:var(--ink);font-size:16px;margin-top:4px}
+@media (max-height:700px){.row3 .tile{padding:7px 8px}.pic{margin-top:8px}.way{padding:7px 13px;font-size:16px}.lcap{margin-top:6px;font-size:16px}}
+/* yatay telefon: solda içerik, sağda düğmeler; sekmeler sağ kenarda. (Android telefonda ekran dikey kilitlidir; bu düzen web, tablet ve bölünmüş ekran içindir.) */
+@media (orientation:landscape) and (max-height:560px){
+ :root{--px:18px}
+ body{flex-direction:row}
+ body::after{content:none}
+ #tabs{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));width:88px;padding:6px max(6px,env(safe-area-inset-right,0px)) max(6px,var(--sab)) 6px}[data-look=c] #tabs{border-top:0;border-left:1.5px solid var(--line)}
+ #tabs button{min-height:0;font-size:12px}
+ body:not([data-pg=doc]) #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
+ #app>.qtop,#app>.bar{grid-column:1}#app>.qtop{grid-row:1}#app>.bar{grid-row:2}
+ #app>.sky{grid-column:1;grid-row:1/-1;overflow-y:auto;padding-bottom:12px;scrollbar-width:none}
+ #app:has(>.qtop)>.sky{grid-row:3}
+ #app>.lawn{grid-column:2;grid-row:1/-1;overflow-y:auto;justify-content:safe center;padding-top:10px;min-height:0!important}
+ .lawn>.hill,#deco{display:none}
+ body[data-sun] .garden{margin-bottom:0}
+ .row3 .tile svg{display:none}.row3 .tile{padding:7px 6px}.row3{gap:7px}.row3 .tile{padding:7px 3px}.row3 .tile b{font-size:clamp(13px,2.15vw,17px)}.row3 .tile small{font-size:13px}.lawn .row2 .btn.ghost{font-size:clamp(13px,2.1vw,17px);padding-left:6px;padding-right:6px}
+ #tone button{font-size:clamp(12px,2vw,16px);padding:2px}
+ .srow2{flex-wrap:wrap;gap:0 10px}.srow2 .srow{flex:1 1 150px}
+ .q{font-size:46px}.q.long{font-size:38px}.key{height:clamp(44px,16dvh,64px)}.keys{gap:8px}
+ .tgrid,.pgrid,.tfacts,.bloom,.ugrid{min-height:230px}.bo{height:36dvh}.opts .key{height:26dvh}
+ body[data-pg=doc] #app{max-height:100%;margin-top:10px}
+}
