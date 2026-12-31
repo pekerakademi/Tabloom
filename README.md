@@ -6,6 +6,8 @@ Uygulama kendiliğinden internete bağlanmaz; ilerleme yalnız cihazda kalır.
 Yayıncı: Peker Academy · pekeracademy@gmail.com · Gizlilik: https://pekerakademi.github.io/Tabloom/gizlilik.html
 Uygulama kimliği: `com.pekerakademi.tabloom`
 
+**Google Play:** https://play.google.com/store/apps/details?id=com.pekerakademi.tabloom
+
 ## Android test sürümü
 
 Her gönderimde GitHub Actions uygulamayı derler ve APK dosyasını bu deponun **Releases** bölümüne `test-N` adıyla ekler.
