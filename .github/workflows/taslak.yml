@@ -1,0 +1,52 @@
+# Times Tabloom · taslak dalı derlemesi: Android uygulaması derleniyor mu diye bakar, APK’yi yalnız iş çıktısı olarak saklar.
+# Release oluşturmaz; siteyi, test sürümünü ve Play’i değiştirmez. Taslak ana dala alınınca silinebilir.
+name: Taslak derlemesi
+
+on:
+  push:
+    branches: [taslak-1.2.0]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+      - name: Testler
+        run: node test/logic.js && node test/i18n.js
+      - name: Sayfayı derle
+        run: node build.js
+      - name: Android projesini oluştur
+        run: npx cap add android
+      - name: Simgeler ve açılış ekranları
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#1A2331' --iconBackgroundColorDark '#1A2331' --splashBackgroundColor '#FCFAF6' --splashBackgroundColorDark '#11151C' --assetPath store/assets
+      - name: Bildirim simgesi ve izinler
+        run: python3 ci/android_patch.py
+      - name: Eşitle
+        run: npx cap sync android
+      - name: Sürüm adı (yalnız deneme)
+        run: |
+          sed -i "s/versionCode 1$/versionCode 12/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.2.0-taslak\"/" android/app/build.gradle
+      - name: Test imzası
+        run: mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
+      - name: APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tabloom-taslak
+          path: android/app/build/outputs/apk/debug/app-debug.apk

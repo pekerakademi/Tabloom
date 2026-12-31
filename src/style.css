@@ -353,6 +353,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--brand);padding:10px 0
 .gd{flex:0 0 auto;height:clamp(76px,16dvh,130px)}.dots{display:block;width:100%;height:100%}.dots .da{fill:#1E7BE0}.dots .db{fill:#FF8A1F}.dots .dim{opacity:.25}
 [data-look=c] .dots .da{fill:var(--ok)}[data-look=c] .dots .db{fill:var(--gold)}
 #ge{margin:8px 0 6px;font-size:21px}button.tf{border:0;text-align:left;width:100%}.tf.cur{outline:3px solid var(--brand)}
+.sheet a.btn{display:block;text-align:center;text-decoration:none}
 .pnav .btn{min-width:84px}.lawn .lrnb{background:var(--card);color:var(--brand);flex:0 1 150px}[data-look=c] .lawn .lrnb{border:2px solid var(--gold)}
 .bees{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:4px}
 .bo{border:0;background:transparent;padding:0;height:clamp(110px,22dvh,190px);border-radius:28px}.bo svg{width:100%;height:100%;display:block}.bo:disabled{opacity:.3}.bo.hit{background:rgba(255,255,255,.6)}

@@ -23,7 +23,10 @@
     });
   })();
   const save = () => { try { localStorage.setItem(P.storageKey, JSON.stringify(S)); } catch (e) { /* kayıt yoksa da oyun çalışır */ } };
+  // değerlendirme sorusu için cihazın art arda kullanıldığı gün sayısı (kullanıcıya özel değil)
+  const used = () => { const T = today(), r = S.rv && typeof S.rv === 'object' ? S.rv : (S.rv = {}); if (r.d !== T) { r.n = r.d === T - 1 ? (r.n || 0) + 1 : 1; r.d = T; } };
   const record = (k, tier, ds) => {
+    used();
     const h = S.f[k] || [], was = statusOf(k), T = today(); h.push([tier, ds, T]); S.f[k] = h.slice(-6);
     // haftalık özet için gün gün sayım: { gün: [soru, doğru, o gün kalıcı ezbere geçen işlemler] }, son 28 gün
     const L = S.log && typeof S.log === 'object' ? S.log : (S.log = {}), d = L[T] || (L[T] = [0, 0, []]);
@@ -551,7 +554,7 @@
     head(); $('bt').textContent = t('bee.left', { n: BEE_S }); ask();
   }
   function beeEnd(pts) {
-    const rec = pts > (S.bee || 0), had = !!S.bee; if (rec) { S.bee = pts; save(); } beep('end');
+    const rec = pts > (S.bee || 0), had = !!S.bee; if (rec) S.bee = pts; used(); save(); beep('end');
     doc(th('bee.endTitle'), `${lookF() ? `<svg class="cele" viewBox="0 0 100 100" aria-hidden="true">${PET[1]}</svg>` : ''}<div class="big" style="text-align:center">${pts}</div><p style="text-align:center">${th('bee.end', { n: pts })}</p><p class="muted" style="text-align:center">${rec && had ? th('bee.rec') : S.bee ? th('bee.best', { n: S.bee }) : ''}</p><button type="button" class="btn pri" id="go">${th('bee.again')}</button><button type="button" class="btn ghost" id="hm">${th('app.home')}</button>`);
     $('go').addEventListener('click', beePlay); $('hm').addEventListener('click', home);
   }
@@ -627,6 +630,7 @@
     $('exam').addEventListener('click', () => examSetup()); $('duel').addEventListener('click', duelSetup); $('bee').addEventListener('click', beeGame); $('code').addEventListener('click', () => codeScreen());
     if ($('prac')) $('prac').addEventListener('click', () => practice(wk, lastSettings().ops, 'practice'));
     if (nw.length) { beep('end'); sheet(th(lookF() ? 'guest.title' : 'guest.titleC'), `<h2>${th(lookF() ? 'guest.title' : 'guest.titleC')}</h2>${welcomeHTML(nw)}`); }
+    else popups();
   }
 
   // ---------- Ayarlar sekmesi ----------
@@ -660,6 +664,36 @@
   }
   // mağaza sayfası: yalnız uygulamada. Bağlantı WebView’den çıkar, Android onu Play Store uygulamasında açar; uygulama kendisi ağ isteği yapmaz.
   const storeUrl = () => { let os = 'android'; try { os = Capacitor.getPlatform(); } catch (e) { /* tarayıcı ya da sınama */ } return (os === 'ios' ? P.iosUrl : P.playUrl) || ''; };
+  // ---------- açılan iki soru: yeni sürüm ve değerlendirme (yalnız mağaza uygulaması, yalnız Oyna ekranında; tur ortasında araya girmez) ----------
+  // Yeni sürüm haftada bir sorulur, hafta pazartesi başlar: pazartesi girilmezse o hafta ilk girilen gün bakılır. Bakılamazsa sonraki girişte yeniden denenir.
+  // Sorma işi cihazdaki Google Play’e aittir (App Update eklentisi); uygulama kendisi ağ isteği yapmaz.
+  const weekNo = (d) => Math.floor((d + 3) / 7); // 1.1.1970 perşembe
+  const RATE_DAYS = 4, RATE_GAP = 30, RATE_MAX = 3; // art arda 4 gün; “Sonra” denirse en erken 30 gün sonra, en çok 3 kez
+  let updNew = false, updBusy = false;
+  // yazılar kaçışlanmış (th) gelir. Google, değerlendirme istemeden önce “beğendiniz mi” diye sorulmamasını ister: soru tarafsız kalır.
+  function askBox(title, text, go, onGo) {
+    const ov = sheet(title, `<h2>${title}</h2><p>${text}</p><a class="btn pri" id="askGo" href="${esc(storeUrl())}" target="_blank" rel="noopener">${go}</a>`);
+    const c = ov.querySelector('[data-cancel]'); c.textContent = t('ask.later'); c.className = 'btn ghost';
+    ov.querySelector('#askGo').addEventListener('click', () => { if (onGo) onGo(); setTimeout(() => ov.remove(), 0); }); // bağlantı açılmadan kaldırılmaz
+  }
+  function popups() {
+    if (!atHome || !storeUrl() || document.querySelector('.ovl')) return;
+    const T = today(), r = S.rv || {};
+    if (updNew) { updNew = false; S.updW = weekNo(T); save(); askBox(th('ask.updTitle'), th('ask.updText'), th('about.update')); return; }
+    if (!r.off && r.n >= RATE_DAYS && r.d === T && !(r.next > T)) {
+      r.next = T + RATE_GAP; r.c = (r.c || 0) + 1; if (r.c >= RATE_MAX) r.off = 1; save();
+      askBox(th('ask.rateTitle'), th('ask.rateText'), th('about.rate'), () => { r.off = 1; save(); });
+    }
+  }
+  function updCheck() {
+    const U = plug('AppUpdate'), w = weekNo(today());
+    if (!U || !storeUrl() || updBusy || S.updW === w) return;
+    updBusy = true;
+    Promise.resolve().then(() => U.getAppUpdateInfo()).then((x) => {
+      // 2: yeni sürüm var (haftanın işareti pencere gösterilince konur) · 1: yok · 0: öğrenilemedi
+      if (x && x.updateAvailability === 2) { updNew = true; popups(); } else if (x && x.updateAvailability) { S.updW = w; save(); }
+    }).catch(() => {}).then(() => { updBusy = false; });
+  }
   // paylaşma, değerlendirme, güncelleme, iletişim, gizlilik; web sürümünde indirme bağlantısı
   function aboutPage() {
     const st = storeUrl(), stA = (id, k) => `<a class="btn ghost" id="${id}" href="${esc(st)}" target="_blank" rel="noopener">${th(k)}</a>`;
@@ -667,6 +701,7 @@
       ${st ? `<div class="row2" id="store">${stA('rate', 'about.rate')}${stA('upd', 'about.update')}</div><p class="muted">${th('about.storeText')}</p>` : ''}
       <div class="card" id="foot"><p>${th('about.contact')} <a href="mailto:${esc(P.contact)}">${esc(P.contact)}</a></p><p><a href="${esc(P.privacyUrl)}" target="_blank" rel="noopener" data-ext>${th('app.privacy')}</a>${P.showGet && P.downloadUrl ? ` · <a href="${esc(P.downloadUrl)}" target="_blank" rel="noopener">${th('app.getApp')}</a>` : ''}</p><p class="muted">${esc(P.fullName)}${st ? ' ' + esc(CT_VERSION) : ''}, ${esc(P.publisher)}</p></div>`, { back: prefsPage, tab: 'prefs' });
     if ($('shr')) $('shr').addEventListener('click', shareApp);
+    if ($('rate')) $('rate').addEventListener('click', () => { S.rv = Object.assign({}, S.rv, { off: 1 }); save(); }); // buradan giden bir daha sorulmaz
   }
 
   // ---------- Tablolar sekmesi ----------
@@ -1175,12 +1210,14 @@
   // mağaza uygulaması (Android): geri tuşu açık kutuyu kapatır; tur sürüyorsa önce sorar; başka ekrandan bir öncekine ya da Oyna’ya döner; Oyna’da uygulamadan çıkar
   try {
     const capApp = plug('App');
+    if (capApp && capApp.addListener) capApp.addListener('appStateChange', (s) => { if (s && s.isActive) updCheck(); }); // arka planda bekleyen uygulamaya dönülünce
     if (capApp && capApp.addListener) capApp.addListener('backButton', () => {
       const cancel = document.querySelector('.ovl [data-cancel]'); if (cancel) { cancel.click(); return; }
       if (!atHome) goBack(); else if (capApp.exitApp) capApp.exitApp();
     });
   } catch (e) { /* tarayıcıda App eklentisi yoktur */ }
   $('deco').innerHTML = DECO; LANG = pickLang(); applyLook(); applyLang(); route();
+  updCheck();
   remSchedule(); // hatırlatma açıksa önümüzdeki günler yeniden kurulur (dil ve o günün tekrarı hesaba katılır)
   // testler için
   window.CT_APP = { welcome, statusOf, histFrom, summary, dailyKeys, t, get S() { return S; } };

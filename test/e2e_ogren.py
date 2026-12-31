@@ -57,6 +57,49 @@ async def main():
         for look in ('f', 'c'):
             for loc in ('tr-TR', 'en-US'):
                 g = await page(360, 616, loc, "{ look: '%s', f: { '7x8': [['r', 0, T - 1]] } }" % look); check(f'Oyna {look} {loc}', await g.evaluate(FIT) and not await g.evaluate(OVER), await g.evaluate(OVER)); await g.screenshot(path=OUT / f'og_ev_{look}_{loc[:2]}.png'); await g.click('#tabs [data-tab=user]'); check(f'Kullanıcı {look} {loc}', not await g.evaluate(OVER), await g.evaluate(OVER)); await g.context.close()
+        # 1b) yeni sürüm sorusu (pazartesi) ve değerlendirme sorusu (art arda 4 gün) — Capacitor taklidiyle
+        from datetime import datetime, timedelta
+        MOCK = "window.__upd = 0; window.__ev = {}; window.Capacitor = { Plugins: { App: { addListener: (e, f) => { window.__ev[e] = f; return Promise.resolve({}); } }, AppUpdate: { getAppUpdateInfo: () => { window.__upd++; const a = +(localStorage.getItem('__a') || 1); return a < 0 ? Promise.reject(new Error('ağ yok')) : Promise.resolve({ updateAvailability: a }); } } } };"
+        async def asks(g): await g.wait_for_timeout(150); return await g.locator('#askGo').count()
+        async def at(g, day, avail):
+            await g.clock.set_fixed_time(day); await g.evaluate(f"localStorage.setItem('__a', '{avail}')"); await g.reload(); await g.wait_for_selector('#exam')
+            return await g.evaluate('window.__upd'), await asks(g)
+        mon = datetime(2027, 1, 4, 10, 0)  # pazartesi
+        for look in ('f', 'c'):
+            g = await page(360, 616, 'tr-TR', "{ look: '%s', f: {} }" % look); await g.add_init_script(MOCK)
+            check('pazartesi yeni sürüm sorulur', await at(g, mon, 2) == (1, 1), await g.inner_text('.sheet') if await asks(g) else ''); await g.screenshot(path=OUT / f'og_soru_guncelle_{look}.png')
+            check('Güncelle Play Store’a gider', 'play.google.com' in await g.get_attribute('#askGo', 'href')); check('pencere sığıyor', await g.evaluate(FIT)); await g.click('.sheet [data-cancel]'); check('Sonra kapatır', await asks(g) == 0)
+            if look == 'c': await g.context.close(); continue
+            check('aynı gün yeniden sorulmaz', await at(g, mon + timedelta(hours=5), 2) == (0, 0))
+            check('pazar günü sorulmaz', await at(g, mon + timedelta(days=6, hours=13), 2) == (0, 0))
+            check('sonraki pazartesi sorulur', await at(g, mon + timedelta(days=7), 1) == (1, 0))
+            check('pazartesi girilmedi: çarşamba bakılır', await at(g, mon + timedelta(days=16), 2) == (1, 1))
+            check('bağlantı yoksa pencere yok', await at(g, mon + timedelta(days=21), -1) == (1, 0))
+            check('bakılamadıysa sonraki girişte yeniden', await at(g, mon + timedelta(days=22), 2) == (1, 1))
+            check('o hafta bir daha bakılmaz', await at(g, mon + timedelta(days=23), 2) == (0, 0))
+            await g.clock.set_fixed_time(mon + timedelta(days=28)); await g.evaluate("window.__ev.appStateChange({ isActive: true })"); check('arka plandan dönünce de bakılır', await asks(g) == 1 and await g.evaluate('window.__upd') == 1)
+            await g.context.close()
+        async def day_round(g):  # bir çalışma turu yapıp Oyna’ya dön
+            await g.click('#tabs [data-tab=tables]'); await g.click('.tt[data-t="2"]'); await g.click('#tpr')
+            await g.wait_for_selector('.task')
+            if not await g.locator('#skip').count(): await warmup(g)
+            await answer(g); await g.click('#hm'); await g.wait_for_selector('#exam')
+            if await g.locator('.sheet .guest').count(): await g.click('.sheet [data-cancel]')
+        for name, gap, choose in (('Sonra', 1, 'later'), ('Değerlendir', 1, 'go'), ('gün atlanınca', 2, None)):
+            g = await page(360, 616, 'tr-TR', "{ look: 'f', f: {}, vis: { 2: 1 }, rv: { d: %s - %d, n: 3 } }" % (DAY, gap)); await g.add_init_script(MOCK)
+            check(f'{name}: tur bitmeden sorulmaz', await asks(g) == 0); await day_round(g)
+            check(f'{name}: 4. gün tur sonrası', await asks(g) == (1 if choose else 0), await g.evaluate('JSON.stringify(CT_APP.S.rv)'))
+            if choose:
+                check(f'{name}: pencere sığıyor', await g.evaluate(FIT)); await g.screenshot(path=OUT / 'og_soru_degerlendir.png')
+                if choose == 'later': await g.click('.sheet [data-cancel]')
+                else:
+                    async with g.context.expect_page() as pop: await g.click('#askGo')
+                    await (await pop.value).close()
+                await g.click('#tabs [data-tab=prefs]'); await g.click('#tabs [data-tab=play]'); check(f'{name}: yeniden sorulmaz', await asks(g) == 0)
+                rv = await g.evaluate('CT_APP.S.rv'); check(f'{name}: kayıt', rv.get('off') == 1 if choose == 'go' else (rv.get('c') == 1 and rv.get('next') == rv.get('d') + 30), rv)
+            await g.context.close()
+        # web sitesinde hiç sorulmaz
+        g = await b.new_page(); await g.add_init_script(MOCK); await g.goto((ROOT / 'dist/web/index.html').as_uri()); await g.wait_for_selector('#exam'); check('web: soru yok', await asks(g) == 0 and await g.evaluate('window.__upd') == 0); await g.close()
         # 2) misafir: 7’ler tamamlanınca gelir, bir kez duyurulur, işlem gerilese de kalır
         FULL = "{ f: Object.fromEntries([1,2,3,4,5,6,7,8,9,10].map((i) => [Math.min(i,7) + 'x' + Math.max(i,7), [['g', 20, T - 4], ['g', 20, T - 1]]])), name: 'Ela', warm: { day: T, a: 0, k: 3 } }"
         g = await page(360, 616, seed=FULL); check('misafir duyurulur', await g.locator('.ovl .guest').count() == 1, (await g.inner_text('.ovl')).replace('\n', ' | ')); await g.screenshot(path=OUT / 'og_misafir.png')

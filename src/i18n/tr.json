@@ -587,5 +587,12 @@
     "look": "Birlikte bakabileceğiniz işlemler:",
     "tip": "Yolda ya da sofrada bunlardan birkaçını sesli sorabilirsiniz.",
     "send": "Özeti gönder"
+  },
+  "ask": {
+    "updTitle": "Yeni sürüm hazır",
+    "updText": "Times Tabloom’un yeni sürümü Play Store’da.",
+    "rateTitle": "Times Tabloom’u değerlendirir misiniz?",
+    "rateText": "Anneler, babalar, öğretmenler: Play Store’daki yorumunuz başkalarının uygulamayı bulmasına yardım eder.",
+    "later": "Sonra"
   }
 }

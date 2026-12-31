@@ -587,5 +587,12 @@
     "look": "Facts to look at together:",
     "tip": "Try asking a few of these aloud on the way to school or at dinner.",
     "send": "Send the summary"
+  },
+  "ask": {
+    "updTitle": "A new version is ready",
+    "updText": "A new version of Times Tabloom is on the Play Store.",
+    "rateTitle": "Would you rate Times Tabloom?",
+    "rateText": "Grown-ups: your review on the Play Store helps others find the app.",
+    "later": "Later"
   }
 }

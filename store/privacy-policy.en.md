@@ -8,7 +8,7 @@ Publisher: Peker Academy · Contact: pekeracademy@gmail.com
 
 ## In short
 
-Times Tabloom does not collect, store or share any personal data. There are no accounts and no advertising, analytics or tracking tools. The app does not connect to the internet on its own.
+Times Tabloom does not collect, store or share any personal data. There are no accounts and no advertising, analytics or tracking tools. The app does not connect to the internet itself and sends us no data. Once a week the Android app asks Google Play on the device whether a new version is available; to answer, Google Play processes device and app version information under its own terms.
 
 ## Information kept on the device
 

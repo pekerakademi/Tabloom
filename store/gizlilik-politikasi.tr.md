@@ -8,7 +8,7 @@ Yayıncı: Peker Academy · İletişim: pekeracademy@gmail.com
 
 ## Kısaca
 
-Times Tabloom kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap açılmaz; reklam, analiz ve izleme aracı yoktur. Uygulama kendiliğinden internete bağlanmaz.
+Times Tabloom kişisel veri toplamaz, saklamaz ya da kimseyle paylaşmaz. Hesap açılmaz; reklam, analiz ve izleme aracı yoktur. Uygulama kendisi internete bağlanmaz ve bize veri göndermez. Android uygulaması haftada bir, yeni sürüm olup olmadığını cihazdaki Google Play’e sorar; bunu yanıtlamak için Google Play, cihaz ve uygulama sürümü bilgisini kendi koşullarına göre işler.
 
 ## Cihazda tutulan bilgiler
 
