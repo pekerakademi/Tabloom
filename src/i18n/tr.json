@@ -371,7 +371,8 @@
     "rem": "Günlük hatırlatma",
     "time": "Hatırlatma saati",
     "denied": "Bildirim izni verilmedi. İstersen telefonun ayarlarından Tabloom için bildirimlere izin verebilirsin.",
-    "rewarm": "Yazma hızımı yeniden ölç"
+    "rewarm": "Yazma hızımı yeniden ölç",
+    "tour": "Tanıtımı göster"
   },
   "rem": {
     "body": "Bugünkü çarpım tablosu turu seni bekliyor."
@@ -594,5 +595,20 @@
     "rateTitle": "Times Tabloom’u değerlendirir misiniz?",
     "rateText": "Anneler, babalar, öğretmenler: Play Store’daki yorumunuz başkalarının uygulamayı bulmasına yardım eder.",
     "later": "Sonra"
+  },
+  "tour": {
+    "title": "Tanıtım ister misin?",
+    "text": "Uygulamayı dört kısa adımda gösterelim. Sonra Ayarlar’dan da açabilirsin.",
+    "yes": "Evet, göster",
+    "no": "Hayır",
+    "next": "İleri",
+    "skip": "Geç",
+    "done": "Bitti",
+    "flowers": "Her çiçek bir tablo. Çalışmak istediğin çiçeğe dokun.",
+    "tables": "Tablolarım burada. Dokun, çalışacağın tabloyu seç.",
+    "table": "Tablonun içinde: Çalış soru sorar, Öğren sayıların nasıl arttığını gösterir.",
+    "pick": "Sınavda birkaç çiçeği birden seçebilirsin. Seçtiklerin işaretlenir.",
+    "pickC": "Sınavda birkaç tabloyu birden seçebilirsin. Seçtiklerin işaretlenir.",
+    "daily": "Her gün buradan 5 işlemi tekrar et. Bu tanıtımı Ayarlar’dan yine açabilirsin."
   }
 }

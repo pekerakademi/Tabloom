@@ -14,6 +14,8 @@
   let S = {}; try { S = JSON.parse(localStorage.getItem(P.storageKey)) || {}; } catch (e) { S = {}; }
   if (!S || typeof S !== 'object') S = {};
   if (!S.f || typeof S.f !== 'object') S.f = {};
+  // uygulamayı daha önce kullanmış kişiye tanıtım sorulmaz (S.tour: soruldu)
+  if (S.tour === undefined && (Object.keys(S.f).length || S.name || S.warm || S.us)) S.tour = 1;
   // eski kayıtları yeni biçime taşı: [kademe, süre, gün]
   (() => {
     const T = today(), valid = new Set(CT.KEYS);
@@ -224,6 +226,7 @@
   // o: { pg: 'tab' | 'page' | 'play' | 'doc' (kâğıt üstünde uzun içerik), title (kaçışlı), tab (alt düğmeler görünür, seçili olan), back (geri düğmesinin gideceği yer; yoksa Oyna), noBack, sun }
   // guard: sınav, rövanş ve ödev turu sürerken çıkmadan önce sorulur
   let nav = 0, keyH = null, atHome = false, guard = false, pausedMs = 0, backFn = null;
+  let touring = false; // tanıtım bir ekranı çizerken true
   function show(html, o) {
     o = o || {}; nav++; keyH = null; atHome = false; guard = false; backFn = o.back || null;
     document.querySelectorAll('.ovl').forEach((x) => x.remove());
@@ -615,7 +618,7 @@
   }
   const miniMap = () => `<button type="button" class="mini" id="mini"><span class="mh">${th('tbl.mine')}<span>${SMALL.reduce((s, n) => s + tMet(n, 10, statusOf), 0)} / ${SMALL.length * 10}</span></span><span class="mg" aria-hidden="true">${SMALL.map((n) => `<b>${n}</b>` + tkeys(n, 10).map((k) => { const s = statusOf(k); return `<i class="${s ? 't-' + s : ''}"></i>`; }).join('')).join('')}</span></button>`;
   function home() {
-    const nw = welcome();
+    const nw = touring ? [] : welcome(); // tanıtım sürerken misafir penceresi açılmaz
     const wk = weakKeys(), seen = Object.keys(S.f).length, dk = dailyKeys(), doneToday = !!S.daily && S.daily.day === today(), nm = S.name || t('usr.me');
     show(`<h1 class="vh">${th('app.title')}</h1><section class="sky"><div class="hrow">${lookF() ? '' : logoHTML()}<button type="button" class="who" id="who" aria-label="${th('home.who', { name: nm })}">${avatar(uIdx(), nm)}<span>${esc(nm)}</span></button></div>${lookF() ? garden() : miniMap()}</section>
       <div class="lawn">${HILL}${seen ? '' : `<p class="tip">${th(lookF() ? 'home.firstF' : 'home.firstC')}</p>`}
@@ -646,7 +649,7 @@
       <div class="set" id="prefs"><div class="srow2">${swRow('snd', t('pref.snd'), sndOn())}${canVib() ? swRow('vib', t('pref.vib'), vibOn()) : ''}</div>
       ${LN() ? `<div class="srow2">${swRow('rem', t('pref.rem'), !!S.rem)}${S.rem ? `<input type="time" id="remT" value="${esc(remTime())}" aria-label="${th('pref.time')}">` : ''}</div><p class="err" id="remErr">${err ? esc(err) : ''}</p>` : ''}
       ${langs.length > 1 ? `<div class="srow"><label for="langSel">${th('app.lang')}</label><select class="langsel" id="langSel">${langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${esc(CT_I18N[l].meta.name)}</option>`).join('')}</select></div>` : ''}
-      ${warmSaved() ? `<button type="button" class="srow" id="rewarm"><span>${th('pref.rewarm')}</span>${S.warm.a ? `<span class="muted">+${esc(sec(S.warm.a))} ${th('play.sec')}</span>` : ''}</button>` : ''}</div></section>
+      ${warmSaved() ? `<button type="button" class="srow" id="rewarm"><span>${th('pref.rewarm')}</span>${S.warm.a ? `<span class="muted">+${esc(sec(S.warm.a))} ${th('play.sec')}</span>` : ''}</button>` : ''}<button type="button" class="srow" id="tourBtn"><span>${th('pref.tour')}</span></button></div></section>
       <div class="lawn">${HILL}<div class="row2"><button type="button" class="btn ghost" id="tch">${th('hw.hubTitle')}</button><button type="button" class="btn ghost" id="abt">${th(storeUrl() ? 'about.btnStore' : 'about.btn')}</button></div></div>`, { pg: 'tab', tab: 'prefs' });
     $('lk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.look = b.dataset.v; save(); applyLook(); prefsPage(); });
     bindSeg('tone', (v) => { S.tone = v; save(); applyLook(); prefsPage(); });
@@ -660,6 +663,7 @@
     if ($('langSel')) $('langSel').addEventListener('change', (e) => { LANG = e.target.value; S.lang = LANG; save(); applyLang(); remSchedule(); prefsPage(); });
     if ($('rewarm')) $('rewarm').addEventListener('click', rewarm);
     if ($('remT')) $('remT').addEventListener('change', (e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) { S.remT = e.target.value; save(); remSchedule(); } });
+    $('tourBtn').addEventListener('click', () => tourStep(0));
     $('tch').addEventListener('click', teacherHub); $('abt').addEventListener('click', aboutPage);
   }
   // mağaza sayfası: yalnız uygulamada. Bağlantı WebView’den çıkar, Android onu Play Store uygulamasında açar; uygulama kendisi ağ isteği yapmaz.
@@ -677,7 +681,9 @@
     ov.querySelector('#askGo').addEventListener('click', () => { if (onGo) onGo(); setTimeout(() => ov.remove(), 0); }); // bağlantı açılmadan kaldırılmaz
   }
   function popups() {
-    if (!atHome || !storeUrl() || document.querySelector('.ovl')) return;
+    if (!atHome || touring || document.querySelector('.ovl')) return;
+    if (!S.tour) { S.tour = 1; tourAsk(); return; } // ilk açılış: web sürümünde de sorulur
+    if (!storeUrl()) return;
     const T = today(), r = S.rv || {};
     if (updNew) { updNew = false; S.updW = weekNo(T); save(); askBox(th('ask.updTitle'), th('ask.updText'), th('about.update')); return; }
     if (!r.off && r.n >= RATE_DAYS && r.d === T && !(r.next > T)) {
@@ -693,6 +699,49 @@
       // 2: yeni sürüm var (haftanın işareti pencere gösterilince konur) · 1: yok · 0: öğrenilemedi
       if (x && x.updateAvailability === 2) { updNew = true; popups(); } else if (x && x.updateAvailability) { S.updW = w; save(); }
     }).catch(() => {}).then(() => { updBusy = false; });
+  }
+  // ---------- tanıtım: ilk açılışta sorulur, Ayarlar’dan yeniden açılır ----------
+  // Gerçek ekranların üstünde dört kısa adım: anlatılan yer aydınlık kalır, yanında bir iki cümle çıkar. Hiçbir şey kaydedilmez.
+  const TOUR = [
+    { go: () => home(), sel: () => (lookF() ? '.garden' : '#mini'), text: () => (lookF() ? th('tour.flowers') : th('tour.tables')) },
+    { go: () => tablePage(2, 0, home), sel: () => '.lawn', text: () => th('tour.table') },
+    { go: () => examSetup(), sel: () => '#tb', text: () => (lookF() ? th('tour.pick') : th('tour.pickC')) },
+    { go: () => home(), sel: () => '#daily', text: () => th('tour.daily') }
+  ];
+  function tourAsk() {
+    // kayda yanıt verilince geçer: yanıtlanmadan uygulama kapanırsa bir dahaki açılışta yine sorulur
+    const ov = sheet(th('tour.title'), `<h2>${th('tour.title')}</h2><p>${th('tour.text')}</p><button type="button" class="btn pri" id="tgo">${th('tour.yes')}</button>`, save);
+    const no = ov.querySelector('[data-cancel]'); no.textContent = t('tour.no'); no.className = 'btn ghost';
+    ov.querySelector('#tgo').addEventListener('click', () => { save(); tourStep(0); });
+  }
+  function tourStep(i) {
+    const step = TOUR[i], last = i === TOUR.length - 1;
+    touring = true; step.go(); touring = false; // ekran çizilirken hiçbir pencere açılmasın
+    const el = document.querySelector(step.sel()); if (!el) return last ? home() : tourStep(i + 1);
+    const ov = document.createElement('div'); ov.className = 'ovl tour';
+    ov.innerHTML = `<div class="spot" aria-hidden="true"></div><div class="card" role="dialog" aria-modal="true" aria-label="${th('tour.title')}"><p>${step.text()}</p><div class="tourb"><span class="muted">${i + 1} / ${TOUR.length}</span>${last ? '' : `<button type="button" class="btn ghost" id="tsk" data-cancel>${th('tour.skip')}</button>`}<button type="button" class="btn pri" id="tnx"${last ? ' data-cancel' : ''}>${last ? th('tour.done') : th('tour.next')}</button></div></div>`;
+    document.body.appendChild(ov);
+    // kutu anlatılan yerin altına, üstüne ya da yanına (yatay ekran) konur
+    const place = () => {
+      if (!ov.isConnected) return removeEventListener('resize', place);
+      const r = el.getBoundingClientRect(), s = ov.firstElementChild, c = ov.lastElementChild, W = innerWidth, H = innerHeight, G = 12;
+      const x = Math.max(4, r.left - 6), y = Math.max(4, r.top - 6), x2 = Math.min(W - 4, r.right + 6), y2 = Math.min(H - 4, r.bottom + 6);
+      Object.assign(s.style, { left: x + 'px', top: y + 'px', width: x2 - x + 'px', height: y2 - y + 'px' });
+      c.style.width = Math.min(340, W - 24) + 'px';
+      const fit = (v, max) => Math.min(Math.max(12, v), Math.max(12, max - 12));
+      let ch = c.offsetHeight, px = fit((x + x2 - c.offsetWidth) / 2, W - c.offsetWidth), py;
+      if (H - y2 - G >= ch) py = y2 + G;
+      else if (y - G >= ch) py = y - G - ch;
+      else if (Math.max(x, W - x2) >= 224) { // yanda yer var
+        const left = x > W - x2; c.style.width = Math.min(340, (left ? x : W - x2) - 2 * G) + 'px'; ch = c.offsetHeight;
+        px = left ? x - G - c.offsetWidth : x2 + G; py = fit((y + y2 - ch) / 2, H - ch);
+      } else py = H - ch - 12;
+      c.style.left = px + 'px'; c.style.top = py + 'px';
+    };
+    place(); addEventListener('resize', place);
+    ov.querySelector('#tnx').addEventListener('click', () => (last ? home() : tourStep(i + 1)));
+    if (ov.querySelector('#tsk')) ov.querySelector('#tsk').addEventListener('click', () => home());
+    ov.querySelector('#tnx').focus({ preventScroll: true });
   }
   // paylaşma, değerlendirme, güncelleme, iletişim, gizlilik; web sürümünde indirme bağlantısı
   function aboutPage() {

@@ -5,6 +5,7 @@ import re
 # Tablolarım (tablo sayfası, Çalış, Sınav, 20 × 20 görünüm), turdan çıkma onayı
 import asyncio, os, re, random
 from playwright.async_api import async_playwright
+from tanitim import quiet
 WEB = 'file:///home/claude/harita/carpim/dist/web/index.html'
 STORE = 'file:///home/claude/harita/carpim/dist/www/index.html'
 OUT = '/home/claude/harita/carpim/test/shots'
@@ -89,6 +90,7 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        quiet(b)
         ca = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='tr-TR')
         A = await ca.new_page(); watch(A, 'A')
         await A.goto(WEB); await A.screenshot(path=f'{OUT}/01_ana_bos.png', full_page=True)

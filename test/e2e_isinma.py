@@ -3,6 +3,7 @@
 # yetersiz ölçüm kaydedilmez, Ayarlar'dan yeniden ölçülür; 360 × 640 ekrana sığar (tr, en)
 import asyncio, os
 from playwright.async_api import async_playwright
+from tanitim import quiet
 STORE = 'file:///home/claude/harita/carpim/dist/www/index.html'
 OUT = '/home/claude/harita/carpim/test/shots'
 errs = []
@@ -32,6 +33,7 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        quiet(b)
         for lang, loc in (('tr', 'tr-TR'), ('en', 'en-US')):
             ctx = await b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2, is_mobile=True, has_touch=True, locale=loc)
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e)))

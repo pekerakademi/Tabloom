@@ -371,7 +371,8 @@
     "rem": "Daily reminder",
     "time": "Reminder time",
     "denied": "Notifications are not allowed. You can allow them for Tabloom in your phone’s settings.",
-    "rewarm": "Measure my typing speed again"
+    "rewarm": "Measure my typing speed again",
+    "tour": "Show the tour"
   },
   "rem": {
     "body": "Today’s times tables round is waiting for you."
@@ -594,5 +595,20 @@
     "rateTitle": "Would you rate Times Tabloom?",
     "rateText": "Grown-ups: your review on the Play Store helps others find the app.",
     "later": "Later"
+  },
+  "tour": {
+    "title": "Would you like a quick tour?",
+    "text": "We’ll show you the app in four short steps. You can also open it later from Settings.",
+    "yes": "Yes, show me",
+    "no": "No",
+    "next": "Next",
+    "skip": "Skip",
+    "done": "Done",
+    "flowers": "Each flower is a times table. Tap the one you want to practise.",
+    "tables": "Your tables are here. Tap to choose the one you want to practise.",
+    "table": "Inside a table: Practise asks questions, Learn shows how the numbers grow.",
+    "pick": "For a test you can pick several flowers at once. The ones you pick are marked.",
+    "pickC": "For a test you can pick several tables at once. The ones you pick are marked.",
+    "daily": "Revise 5 facts here every day. You can open this tour again from Settings."
   }
 }

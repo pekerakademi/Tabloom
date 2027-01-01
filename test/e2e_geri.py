@@ -2,6 +2,7 @@
 # paylaşma eklentisi (kapı yok), titreşim (Haptics) ve günlük hatırlatma (LocalNotifications) eklentileri, ses ayarı
 import asyncio, json
 from playwright.async_api import async_playwright
+from tanitim import quiet
 STORE = 'file:///home/claude/harita/carpim/dist/www/index.html'
 MOCK = """window.__shared = []; window.__exited = 0; window.__vib = []; window.__sched = []; window.__cancel = []; window.__perm = 'prompt'; window.__permAsk = 0;
 window.Capacitor = { Plugins: {
@@ -33,6 +34,7 @@ async def answer_one(pg, right=True):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        quiet(b)
         pg = await b.new_page(viewport={'width': 390, 'height': 800}, locale='tr-TR')
         pg.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e)))
         await pg.add_init_script(MOCK)

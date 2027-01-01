@@ -2,6 +2,7 @@
 # (sınıf listesi, değiştirilmiş mesaj, sınıf tablosu), sonuç bağlantısı, mağaza biçiminde O-/R- kodları
 import asyncio, os, re, random
 from urllib.parse import unquote
+from tanitim import quiet
 src = open(os.path.join(os.path.dirname(__file__), 'e2e.py'), encoding='utf-8').read()
 exec(src[:src.index('async def main')])  # qparts, solve, answer_all, warm_if, watch, errs, WEB, STORE, OUT
 
@@ -18,6 +19,7 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        quiet(b)
         T = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='tr-TR')
         tp = await T.new_page(); watch(tp, 'öğretmen')
         await tp.goto(WEB); await tab(tp, 'prefs'); await tp.click('#tch'); await tp.screenshot(path=f'{OUT}/odev_01_hub.png')

@@ -1,6 +1,6 @@
 # Öğren (çiçeği büyüt), misafirler, Arı oyunu, haftalık özet ve yatay ekran — tarayıcı sınaması (mağaza biçimi, 1.2.0)
 #   node build.js && python3 test/e2e_ogren.py
-import asyncio, os, pathlib, re
+import asyncio, functools, http.server, os, pathlib, re, threading
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]; STORE = (ROOT / 'dist/www/index.html').as_uri(); OUT = ROOT / 'test/shots'; OUT.mkdir(exist_ok=True)
 errs = []
@@ -36,7 +36,8 @@ async def main():
         b = await p.chromium.launch()
         async def page(w, h, loc='tr-TR', seed=None):
             c = await b.new_context(viewport={'width': w, 'height': h}, locale=loc, has_touch=True); g = await c.new_page(); g.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e))); await g.goto(STORE)
-            if seed: await g.evaluate(f"(() => {{ const T = {DAY}; localStorage.setItem('pk-carpim-v1', JSON.stringify({seed})); }})()"); await g.goto(STORE)
+            seed = seed or '{ f: {} }'  # kayıtsız açılışta tanıtım sorulur; bu bölümler onu görmüş sayar
+            if seed: await g.evaluate(f"(() => {{ const T = {DAY}; localStorage.setItem('pk-carpim-v1', JSON.stringify(Object.assign({{ tour: 1 }}, {seed}))); }})()"); await g.goto(STORE)
             await g.wait_for_timeout(150); return g
         # 1) Öğren (çiçeği büyüt): isteğe bağlı, on dokunuş, kayda girmez; Çalış doğrudan ısınma ve sorulara gider
         for w, h, loc, look, n in ((360, 616, 'tr-TR', 'f', 7), (360, 616, 'en-US', 'f', 10), (390, 800, 'tr-TR', 'f', 4), (360, 616, 'tr-TR', 'c', 7), (360, 616, 'tr-TR', 'f', 17), (360, 616, 'tr-TR', 'f', 20)):
@@ -100,6 +101,37 @@ async def main():
             await g.context.close()
         # web sitesinde hiç sorulmaz
         g = await b.new_page(); await g.add_init_script(MOCK); await g.goto((ROOT / 'dist/web/index.html').as_uri()); await g.wait_for_selector('#exam'); check('web: soru yok', await asks(g) == 0 and await g.evaluate('window.__upd') == 0); await g.close()
+        # 1c) tanıtım: ilk açılışta sorulur; dört adımın her birinde kutu ekranda ve anlatılan yerin üstüne binmiyor
+        GEO = """() => { const a = document.querySelector('.tour .spot').getBoundingClientRect(), c = document.querySelector('.tour .card').getBoundingClientRect();
+          return { icerde: c.left >= 0 && c.top >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1,
+            ustunde: Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top)) > 4, alan: a.width > 40 && a.height > 30 }; }"""
+        # kayıt yeniden yüklemede kalsın diye sayfa yerel sunucudan açılır (file:// için başsız tarayıcı hemen yenilemede kaydı bazen yitiriyor)
+        class Q(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a): pass
+        srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
+        HTTP = f'http://127.0.0.1:{srv.server_port}/dist/www/index.html'
+        for w, h, loc, look in ((360, 616, 'tr-TR', 'f'), (360, 616, 'tr-TR', 'c'), (360, 616, 'en-US', 'f'), (640, 360, 'tr-TR', 'f'), (800, 360, 'tr-TR', 'c')):
+            c = await b.new_context(viewport={'width': w, 'height': h}, locale=loc, has_touch=True); g = await c.new_page(); g.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e)))
+            if look == 'c': await g.add_init_script("if (!localStorage.getItem('pk-carpim-v1')) localStorage.setItem('pk-carpim-v1', JSON.stringify({ look: 'c' }))")
+            await g.goto(HTTP); await g.wait_for_selector('#exam'); tag = f'tanıtım {loc[:2]} {w}×{h} {look}'
+            if look == 'c' and await g.locator('#tgo').count() == 0:  # yalnız görünüm kayıtlıyken de sorulur
+                check(tag + ' soruldu', False)
+            check(tag + ' ilk açılışta sorulur', await g.locator('#tgo').count() == 1, await g.inner_text('.sheet')); await g.screenshot(path=OUT / f'og_tanitim0_{w}_{loc[:2]}_{look}.png')
+            await g.click('#tgo')
+            for i in range(4):
+                m = await g.evaluate(GEO); txt = await g.inner_text('.tour .card')
+                check(f'{tag} adım {i + 1}', m['icerde'] and m['alan'] and not m['ustunde'] and 'tour.' not in txt and f'{i + 1} / 4' in txt, (m, txt.replace('\n', ' ')))
+                await g.screenshot(path=OUT / f'og_tanitim{i + 1}_{w}_{loc[:2]}_{look}.png'); await g.click('#tnx')
+            check(tag + ' bitince Oyna', await g.locator('.ovl').count() == 0 and await g.locator('#exam').count() == 1)
+            check(tag + ' kayda bir şey girmez', await g.evaluate('Object.keys(CT_APP.S.f).length') == 0)
+            await g.reload(); await g.wait_for_selector('#exam'); check(tag + ' yeniden sorulmaz', await g.locator('.ovl').count() == 0)
+            await g.click('#tabs [data-tab=prefs]'); await g.screenshot(path=OUT / f'og_tanitim_ayar_{w}_{loc[:2]}_{look}.png')
+            if h > w: check(tag + ' Ayarlar sığıyor', await g.evaluate(FIT) and not await g.evaluate(OVER), await g.evaluate(OVER))
+            await g.click('#tourBtn'); check(tag + ' Ayarlar’dan açılır', await g.locator('.tour').count() == 1); await g.click('#tsk'); check(tag + ' Geç kapatır', await g.locator('.ovl').count() == 0 and await g.locator('#exam').count() == 1)
+            await c.close()
+        c = await b.new_context(viewport={'width': 360, 'height': 616}, locale='tr-TR'); g = await c.new_page(); await g.goto(HTTP); await g.click('.sheet [data-cancel]')
+        check('tanıtım: Hayır kapatır', await g.locator('.ovl').count() == 0); await g.reload(); await g.wait_for_selector('#exam'); check('tanıtım: Hayır denince yeniden sorulmaz', await g.locator('.ovl').count() == 0); await c.close()
+        g = await page(360, 616, 'tr-TR', "{ tour: undefined, f: { '7x8': [['g', 20, T]] } }"); check('önceden kullanana sorulmaz', await g.locator('#tgo').count() == 0); await g.context.close()
         # 2) misafir: 7’ler tamamlanınca gelir, bir kez duyurulur, işlem gerilese de kalır
         FULL = "{ f: Object.fromEntries([1,2,3,4,5,6,7,8,9,10].map((i) => [Math.min(i,7) + 'x' + Math.max(i,7), [['g', 20, T - 4], ['g', 20, T - 1]]])), name: 'Ela', warm: { day: T, a: 0, k: 3 } }"
         g = await page(360, 616, seed=FULL); check('misafir duyurulur', await g.locator('.ovl .guest').count() == 1, (await g.inner_text('.ovl')).replace('\n', ' | ')); await g.screenshot(path=OUT / 'og_misafir.png')

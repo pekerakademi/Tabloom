@@ -2,6 +2,7 @@
 # ekleme, geçiş, ayrı tablo / günün tekrarı / yazma hızı / ödev, ad değiştirme, silme, hatırlatma, davet ve ödev bağlantısında seçim
 import asyncio, os, re
 from playwright.async_api import async_playwright
+from tanitim import quiet
 STORE = 'file:///home/claude/harita/carpim/dist/www/index.html'
 OUT = '/home/claude/harita/carpim/test/shots'
 MOCK = "window.__sched = []; window.Capacitor = { Plugins: { LocalNotifications: { checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), schedule: (o) => { window.__sched.push(o.notifications); return Promise.resolve(); }, cancel: () => Promise.resolve() } } };"
@@ -36,6 +37,7 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        quiet(b)
         ctx = await b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='tr-TR')
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append('sayfa hatası: ' + str(e))); await pg.add_init_script(MOCK)
         # tek kullanıcı, ilerlemesi olan eski kayıt
