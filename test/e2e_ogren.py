@@ -137,6 +137,9 @@ async def main():
         g = await page(360, 616, seed=FULL); check('misafir duyurulur', await g.locator('.ovl .guest').count() == 1, (await g.inner_text('.ovl')).replace('\n', ' | ')); await g.screenshot(path=OUT / 'og_misafir.png')
         await g.click('.ovl [data-cancel]'); check('bahçede görünür', await g.locator('.garden .pet').count() == 1); await g.screenshot(path=OUT / 'og_misafir_bahce.png'); await g.goto(STORE); check('ikinci kez duyurulmaz', await g.locator('.ovl').count() == 0)
         await g.evaluate(f"CT_APP.S.f['7x8'].push(['r', 0, {DAY}]); localStorage.setItem('pk-carpim-v1', JSON.stringify(CT_APP.S))"); await g.goto(STORE); check('işlem gerileyince misafir gitmez', await g.locator('.garden .pet').count() == 1); await g.click('#tabs [data-tab=tables]'); check('Tablolar’da da görünür', await g.locator('.tt .pet').count() == 1)
+        # 2b) bahçedeki dokuz çiçeğin her birine ayrı misafir
+        ALL = "{ vis: { 2: T, 3: T, 4: T, 5: T, 6: T, 7: T, 8: T, 9: T, 10: T }, f: Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((n) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => [CT.key(n, i), [['g', 20, T - 3], ['g', 20, T]]]))) }"
+        gx = await page(360, 616, 'tr-TR', ALL); pets = await gx.eval_on_selector_all('.garden .pet', 'l => l.map(x => x.innerHTML)'); check('bahçede dokuz ayrı misafir', len(pets) == 9 and len(set(pets)) == 9, (len(pets), len(set(pets)))); await gx.screenshot(path=OUT / 'og_dokuz_misafir.png'); await gx.context.close()
         # 3) Arı oyunu
         await g.click('#tabs [data-tab=play]'); before = await g.evaluate('JSON.stringify([CT_APP.S.f, CT_APP.S.log])'); await g.click('#bee'); await g.screenshot(path=OUT / 'og_ari0.png'); await g.click('#go')
         for i in range(6):

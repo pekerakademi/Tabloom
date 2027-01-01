@@ -572,7 +572,10 @@
       "2": "A snail came to your flower.",
       "3": "A butterfly landed on your flower.",
       "4": "A frog came to your flower.",
-      "5": "A caterpillar came to your flower."
+      "5": "A caterpillar came to your flower.",
+      "6": "A bird has landed on your flower.",
+      "7": "A turtle has come to your flower.",
+      "8": "A hedgehog has come to your flower."
     }
   },
   "week": {
