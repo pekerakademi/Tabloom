@@ -7,7 +7,7 @@ W, H = 390, 800
 NAMES = {'tr': ('Yıldız', 'Roket', 'Minik'), 'en': ('Star', 'Rocket', 'Tiny')}
 SEED = """([lang, names, look, tone]) => { const T = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), f = {};
   'gggggggggg,gggggggngg,gggghggngg,gggggggggg,gggggnhggg,ggggnghrgg,ggggnghgng,gghgnrgn_g,gggggggggg'.split(',').forEach((r, i) => [...r].forEach((s, j) => { const a = Math.min(i + 2, j + 1), b = Math.max(i + 2, j + 1), k = a + 'x' + b; if (s === '_' || f[k]) return; f[k] = s === 'g' ? [['g', 20, T - 5], ['g', 20, T - 3]] : s === 'n' ? [['g', 20, T - 1]] : [[s, 60, T - 1]]; }));
-  localStorage.setItem('pk-carpim-v1', JSON.stringify({ lang, f, name: names[0], warm: { day: T, a: 0, k: 3 }, vis: { 2: T - 1, 10: T - 1 }, look, tone, tables: [6, 9], upTo: 10, ops: ['x', 'e', 'd'], us: [{ id: 'a', nm: names[0] }, { id: 'b', nm: names[1], d: { f: {}, name: names[1] } }, { id: 'c', nm: names[2], d: { f: {}, name: names[2] } }], uid: 'a' })); }"""
+  localStorage.setItem('pk-carpim-v1', JSON.stringify({ lang, f, name: names[0], warm: { day: T, a: 0, k: 3 }, vis: { 2: T - 1, 3: T - 1, 4: T - 1, 5: T - 1, 10: T - 1 }, look, tone, tables: [6, 9], upTo: 10, ops: ['x', 'e', 'd'], us: [{ id: 'a', nm: names[0] }, { id: 'b', nm: names[1], d: { f: {}, name: names[1] } }, { id: 'c', nm: names[2], d: { f: {}, name: names[2] } }], uid: 'a' })); }"""
 FIND = """([a1, b1, a2, b2]) => { for (let s = 1; s < 4e6; s++) { const q = CT.makeSet(s, { upTo: 10, tables: [7, 8], ops: ['x', 'e', 'd'] }, 20); const m = (p, a, b) => p[0] === a && p[1] === 'x' && p[2] === b && p[4] === null; if (m(q[0].parts, a1, b1) && m(q[1].parts, a2, b2)) return s; } return 0; }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -23,6 +23,13 @@ with sync_playwright() as p:
         pg.evaluate(f'Math.random = () => ({seed} + 0.5) / 4294967295'); tap('basla', '#go'); shot('s0')
         tap('k5', '.key[data-k="5"]'); shot('s1'); tap('k6', '.key[data-k="6"]'); shot('s2'); pg.wait_for_timeout(400); tap('ok', '.key[data-k="ok"]'); shot('s3')
         pg.wait_for_timeout(900); shot('y0'); print(pg.inner_text('#q').replace('\n', ' ')); tap('k4', '.key[data-k="4"]'); shot('y1'); pg.click('.key[data-k="6"]'); shot('y2'); pg.click('.key[data-k="ok"]'); shot('y3'); taps['devam'] = [0.5, 0.9]
+        start(); pg.click('#tabs [data-tab=tables]'); pg.click('.tt[data-t="7"]'); pg.click('#tlrn')
+        for _ in range(6): pg.click('#add'); pg.wait_for_timeout(120)
+        pg.wait_for_timeout(600); shot('buyut')
+        start(); pg.evaluate('Math.random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })()'); pg.click('#bee'); pg.click('#go')
+        for _ in range(4):
+            x, y = [int(v) for v in __import__('re').findall(r'\d+', pg.inner_text('#q'))[:2]]; pg.click(f'.bo[data-v="{x * y}"]'); pg.wait_for_timeout(450)
+        shot('ari')
         start(); tap('c7', '.garden g[data-t="7"]'); shot('yedi'); start(); pg.click('#tabs [data-tab=tables]'); shot('tablolar'); pg.click('#tabs [data-tab=user]'); shot('kullanici')
         start('f', 'd'); shot('gece'); start('c', 'l'); shot('klasik'); start(); pg.click('#tabs [data-tab=prefs]'); shot('ayarlar')
         # öğretmen: sınıf sonuçları (örnek öğrenciler, cevaplar kodla üretilir)

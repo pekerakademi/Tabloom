@@ -20,6 +20,10 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 
 2’lerden 20’lere her tablonun kendi çiçeği var. Çiçeğe dokun; işlemlerini gör, çalış ya da sınav ol.
 
+• Öğren: “Çiçeği büyüt” ile her dokunuşta bir yaprak açılır, tablonun nasıl büyüdüğünü görürsün.
+• Bahçe misafirleri: Bir tabloyu tamamlayınca çiçeğine bir hayvan gelir: uğur böceği, arı, kelebek, kirpi…
+• Arı oyunu: 60 saniyede doğru cevabın çiçeğine dokun.
+• Haftalık özet: Son 7 günde kaç soru çözüldü, hangi işlemler ezbere geçti.
 • Günün tekrarı: Her gün 5 işlem. Zamanı gelen, zorlandığın ve yeni işlemler sırayla gelir.
 • Sınav: Çalışacağın tabloları seç, 20 soruyu çöz. Sonunda hangi işlemlerin ezberden, hangilerinin hesaplayarak geldiğini görürsün.
 • Ezber mi, hesap mı? Her cevabın süresi ölçülür. Bir işlemi iki farklı günde ezber hızında yaparsan kalıcı olur.
@@ -33,7 +37,7 @@ Karakter sınırları mağazanın güncel sayfasından teyit edilmelidir.
 • Kısık sesler ve hafif titreşim (ikisi de kapatılabilir), istersen günlük hatırlatma.
 • Tablonu bir kodla başka bir cihaza taşıyabilirsin.
 
-Reklam yok, satın alma yok, hesap yok. Uygulama kendiliğinden internete bağlanmaz; ilerlemen yalnız cihazında kalır.
+Reklam yok, satın alma yok, hesap yok. İlerlemen yalnız cihazında kalır.
 
 Türkçe ve İngilizce.
 
@@ -83,6 +87,27 @@ First release on Google Play. Practise the 2 to 20 times tables in a garden wher
 <tr-TR>
 Google Play’deki ilk sürüm. 2’lerden 20’lere çarpım tablosunu, öğrendiğin her işlemde bir yaprağın açıldığı bahçede çalış.
 </tr-TR>
+```
+
+**Google Play sürüm notu** (1.2.0, sürüm kodu 6):
+
+```
+<tr-TR>
+• Çiçeği büyüt: tablonun nasıl büyüdüğünü gör.
+• Tamamladığın tabloların çiçeğine hayvan misafirler geliyor.
+• Arı oyunu: 60 saniyede doğru çiçeği bul.
+• Kullanıcı sayfasında haftalık özet.
+• İlk açılışta kısa tanıtım.
+• Yeni sürüm çıkınca uygulama haber verir.
+</tr-TR>
+<en-US>
+• Grow the flower: see how a table builds up.
+• Animal guests visit the flowers of the tables you complete.
+• Bee game: find the right flower in 60 seconds.
+• Weekly summary on the Players page.
+• A short intro on first launch.
+• The app now tells you when a new version is ready.
+</en-US>
 ```
 
 **YouTube tanıtım videosu (Türkçe, `tabloom-tanitim-tr.mp4`)**

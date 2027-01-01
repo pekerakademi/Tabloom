@@ -172,7 +172,7 @@ Ad değişse de kayıt anahtarı (`pk-carpim-v1`) ve ödev kodlarının denetim 
 - [ ] Telefonda test sürümü denendi (geri tuşu ve çıkış onayı, paylaşma, ödev, yazı tipi, ses, titreşim, hatırlatma bildirimi ve simgesi)
 - [x] Play Store sürümü için yükleme anahtarı oluşturuldu (parola GitHub Secrets’ta, şifreli anahtar depoda)
 - [x] Ekran görüntüleri (Türkçe ve İngilizce), öne çıkan görsel (iki dil), tanıtım videosu (iki dil)
-- [x] Android: imzalı `.aab` (en yeni: play-5, sürüm 1.1.1, kod 5)
+- [x] Android: imzalı `.aab` (en yeni: play-6, sürüm 1.2.0, kod 6)
 - [ ] Tanıtım videosu YouTube’a yüklendi (herkese açık ya da liste dışı, reklamsız, gömülebilir)
 - [ ] Android: kapalı test (kişisel hesap: 12 kişi × 14 gün), sonra üretime başvuru
 - [ ] iOS: arşiv yüklendi, gizlilik etiketi ve yaş derecelendirmesi dolduruldu
@@ -239,9 +239,9 @@ Play Console → Uygulama bütünlüğü → Uygulama imzalama sayfasındaki yü
 - **Üretimdeki ilk sürüm budur.** Play Console üretim erişimini 25.12.2026’da verdi; 1.1.0 (kod 4) incelemeye gönderilmeden 1.1.1 ile değiştirildi. Kapalı test 5.12.2026’dan beri 1.0.0 (kod 2) ile açık. Üretimde ülke seçimi tamamlandı (sayısı Play Console’dan teyit edilmeli).
 - **Yayına girince:** `site/indir.html` ve mesajlardaki indirme bağlantısı Play Store sayfasına çevrilir.
 
-## 16. Sıradaki sürüm 1.2.0 (taslak, 30.12.2026)
+## 16. Sürüm 1.2.0 (kod 6) — 2.1.2027
 
-Rakip uygulamalar incelendikten sonra Peker Hoca'nın onayladığı beş iş. Yayımlanmadı: `ci/play.json` 1.1.1 / 5'te duruyor.
+Rakip uygulamalar incelendikten sonra Peker Hoca'nın onayladığı işler. Peker Hoca'nın 2.1.2027 isteğiyle Play paketi hazırlandı (play-6).
 
 - **Ekran yönü.** `ci/android_patch.py` ana etkinliği dikeye kilitler. Android 16'da tablet ve katlanır cihazlar kilidi yok sayabilir; web, tablet ve bölünmüş ekran için `style.css` sonunda yatay düzen var (solda içerik, sağda düğmeler, sekmeler sağ kenarda).
 - **Öğren: “Çiçeği büyüt”** (`growPage`). Tablo sayfasındaki Öğren düğmesiyle açılır, isteğe bağlıdır. Her dokunuşta bir yaprak açılır, tablo sayısı kadar nokta eklenir (7, 14, 21…); açık yaprağa dokununca o işleme bakılır. Soru, süre ve kayıt yok. On yaprak açılınca düğme Çalış olur. (İlk taslaktaki resim + dört seçenekli “Önce öğren” adımı Peker Hoca’nın isteğiyle kaldırıldı; Çalış ve Günün tekrarı 1.1.1’deki gibidir.)
@@ -253,4 +253,4 @@ Rakip uygulamalar incelendikten sonra Peker Hoca'nın onayladığı beş iş. Ya
 - **Arı oyunu** (`beeGame`, `S.bee`). 60 saniye, dört çiçekten doğrusuna dokunma; ilk denemede bulunan sayılır, yanlışta puan düşmez, tablo kayıtları değişmez.
 - **Haftalık özet** (`weekPage`, `S.log`). Kullanıcı sekmesinde; son 7 gün, soru ve doğru sayısı, kalıcı ezbere geçenler, birlikte bakılacak işlemler; istenirse mesajla gönderilir. Sayım bu sürümle başlar.
 - **Sınama:** `python3 test/e2e_ogren.py`; ayrıca `npm test` ve öteki `e2e*.py`.
-- **Yayımlarken:** `ci/play.json` → 1.2.0 / 6; gizlilik metninin yürürlük tarihi; `site/indir.html` ve `downloadUrl` Play Store'a; mağaza açıklaması ve görselleri; sürüm notu.
+- **Yayımlanırken yapılanlar:** `ci/play.json` → 1.2.0 / 6; gizlilik metni 2 Ocak 2027; mağaza açıklamasından “kendiliğinden internete bağlanmaz” cümlesi çıkarıldı; yeni özellikler eklendi; sürüm notu `store/magaza-metni.tr.md` içinde; yeni görseller `store/play/v120/<dil>/` (1.1.x görselleri `store/play/<dil>/` içinde duruyor). Tanıtım videosu 1.1.0'dan kaldı, yeni özellikleri göstermiyor.

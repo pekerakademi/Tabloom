@@ -20,6 +20,10 @@ Made for primary and middle school pupils. Teachers can send homework to their c
 
 Every table from the 2s to the 20s has its own flower. Tap it to see its facts, practise it or take a test.
 
+• Learn: tap “Grow the flower” and watch a petal open with every step of the table.
+• Garden guests: complete a table and an animal visits its flower: a ladybird, a bee, a butterfly, a hedgehog…
+• Bee game: tap the flower with the right answer for 60 seconds.
+• Weekly summary: how many questions in the last 7 days and which facts became permanent.
 • Daily review: 5 facts a day: the ones that are due, the ones you found hard, and new ones.
 • Test: pick the tables you need and answer 20 questions. At the end you see which facts came from memory and which you worked out.
 • From memory or worked out? Every answer is timed. Answer a fact at memory speed on two different days and it becomes permanent.
@@ -33,7 +37,7 @@ Every table from the 2s to the 20s has its own flower. Tap it to see its facts, 
 • Quiet sounds and a light vibration (both can be turned off), and an optional daily reminder.
 • Move your table to another device with a code.
 
-No ads, no purchases, no accounts. The app does not connect to the internet on its own; your progress stays on your device.
+No ads, no purchases, no accounts. Your progress stays on your device.
 
 English and Turkish.
 
