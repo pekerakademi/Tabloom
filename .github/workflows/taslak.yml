@@ -37,10 +37,14 @@ jobs:
         run: python3 ci/android_patch.py
       - name: Eşitle
         run: npx cap sync android
-      - name: Sürüm adı (yalnız deneme)
+      # ayrı paket kimliği ve adı: Play’deki uygulamanın yanına kurulur, onu ve ilerlemesini etkilemez
+      - name: Deneme kimliği ve sürüm adı
         run: |
-          sed -i "s/versionCode 1$/versionCode 12/" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"1.2.0-taslak\"/" android/app/build.gradle
+          sed -i "s/applicationId \"com.pekerakademi.tabloom\"/applicationId \"com.pekerakademi.tabloom.deneme\"/" android/app/build.gradle
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.2.0-deneme.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i -E "s#(<string name=\"(app_name|title_activity_main)\">)[^<]*#\1Tabloom Deneme#" android/app/src/main/res/values/strings.xml
+          grep -q 'com.pekerakademi.tabloom.deneme' android/app/build.gradle && grep -q 'Tabloom Deneme' android/app/src/main/res/values/strings.xml
       - name: Test imzası
         run: mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
       - name: APK
